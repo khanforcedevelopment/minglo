@@ -21,21 +21,20 @@
 - **Integration**: see [DATABASE.md](DATABASE.md#verified-behaviour-integration-tests).
 - **Load** (k6): `smoke.js` (local), `baseline-api.js` (staging only, requires `BASE_URL`), `realtime-connections.js` (50 sockets).
 
-## Latest results (2026-12-03, Phase 2, sandbox container, real runs)
+## Latest results (2026-12-03, Phase 3, sandbox container, real runs)
 
-| Suite                                                                       | Result                                                                                         |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 14 / 4 / 6 / 2 / 6 / 11 passed                                                             |
-| api / realtime / worker (unit)                                              | 7 / 8 / 10 passed                                                                              |
-| mobile (Jest)                                                               | 14 passed                                                                                      |
-| integration: database + Redis                                               | 10 passed                                                                                      |
-| integration: API auth (real Postgres + Redis)                               | 13 passed                                                                                      |
-| integration: worker deletion + cleanup jobs                                 | 2 passed                                                                                       |
-| lint + typecheck                                                            | 53/53 Turbo tasks green (lint, typecheck, test across all workspaces)                          |
-| builds                                                                      | 13/13 (packages, api, realtime, worker, admin, landing); Android Hermes bundle export OK       |
-| manual API run (curl)                                                       | register, wrong code, verify, refresh rotation + reuse, MFA, recovery code, under-18 rejection |
-| manual worker run                                                           | OTP delivered through the dev console provider                                                 |
+| Suite                                                                          | Result                                                                  |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| ui / security / database / api-client / observability / config / validation    | 8 / 16 / 4 / 6 / 2 / 6 / 11 passed                                      |
+| api / realtime / worker (unit)                                                 | 7 / 8 / 12 passed (worker: 3 integration tests skipped in the unit run) |
+| mobile (Jest)                                                                  | 17 passed (incl. profile view and photo grid)                           |
+| integration: database + Redis                                                  | 10 passed                                                               |
+| integration: API auth + profiles (real Postgres + Redis, local storage driver) | 20 passed (13 auth, 7 profiles)                                         |
+| integration: worker deletion, cleanup, media + storage deletion                | 3 passed                                                                |
+| lint + typecheck + test                                                        | 53/53 Turbo tasks green; Prettier clean                                 |
+| builds                                                                         | 13/13; Android Hermes bundle export OK                                  |
+| `pnpm audit --prod --audit-level high`                                         | no high/critical (7 moderate, transitive) after upgrading sharp         |
 
-The API auth integration suite covers: email registration + consent records + single-use codes, under-18 / disposable email / Gmail alias duplicates, device account cap, refresh rotation and reuse detection, logout, lockout after repeated failures, suspicious sign-in step-up, TOTP MFA with replay protection and recovery codes, password reset signing out every device, suspension blocking sign-in and revoking sessions, session listing and revoke-others, deletion scheduling and cancel, Google sign-in (registration, repeat sign-in, no auto-linking, forged token) with a local JWKS.
+The profiles integration suite covers: editing and completion %, contact-info rejection, photo upload through a signed URL with crop and EXIF/GPS removal, visibility only after approval, tampered signed URLs, wrong type / oversized / non-image uploads, the 9-photo limit, reorder and delete, duplicate photos, privacy (pause, incognito, hidden distance, bucketed distance, hidden online status), share links and revoke, the verification badge (trigger refuses a badge without an approved request; selfie challenge, submission and decision), intro video duration and metadata stripping.
 
-**Not run:** native Android/iOS builds, tests on a physical device, real Google/Apple tokens (no client IDs configured), real SMS/email delivery (no provider keys), end-to-end UI automation, staging load tests. k6 was not re-run in Phase 2 (`realtime-connections.js` now needs `ACCESS_TOKEN`).
+**Not run:** native Android/iOS builds, tests on a physical device (camera, picker, location), the S3 driver against a real bucket, real moderation or ID providers, end-to-end UI automation, staging load tests.

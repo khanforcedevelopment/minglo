@@ -57,7 +57,36 @@ Auth error codes include `INVALID_CREDENTIALS`, `INVALID_CODE` (with `attemptsLe
 
 In development only, `OTP_DEV_ECHO=true` adds `challenge.devCode` to responses so you can test without a provider; it is ignored in every other environment.
 
-Not implemented yet: profiles editing, discovery, matching, messaging, payments.
+## Profiles, media and verification (Phase 3)
+
+All routes need a signed-in user (`Authorization: Bearer`).
+
+| Method        | Path                                            | Purpose                                                                                                                            |
+| ------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GET / PATCH   | `/v1/profiles/me`                               | Own profile with completion %, missing items, privacy, preferences, verification state. PATCH is partial (date of birth is fixed). |
+| PATCH         | `/v1/profiles/me/preferences`                   | Discovery preferences (interested in, age range, max distance).                                                                    |
+| PATCH         | `/v1/profiles/me/privacy`                       | `showInDiscovery`, `hideDistance`, `hideOnlineStatus`, `incognito`, `paused`.                                                      |
+| PUT / DELETE  | `/v1/profiles/me/location`                      | Approximate location (stored server-side only, never returned). 30 updates/hour.                                                   |
+| PUT           | `/v1/profiles/me/prompts`                       | Up to 3 prompt answers.                                                                                                            |
+| GET           | `/v1/profiles/me/preview`                       | Own profile exactly as others see it.                                                                                              |
+| POST / DELETE | `/v1/profiles/me/share-link`                    | Create (or reuse) / revoke the share link.                                                                                         |
+| GET           | `/v1/profiles/options`                          | Interest, prompt and language catalogues.                                                                                          |
+| GET           | `/v1/profiles/share/:code`                      | Open a shared profile (signed-in members only).                                                                                    |
+| GET           | `/v1/profiles/:userId`                          | Another member's public profile (approved photos only; 404 when paused, incognito, hidden or not active).                          |
+| POST          | `/v1/media/uploads`                             | Upload ticket: short-lived signed PUT URL. 60/hour.                                                                                |
+| POST          | `/v1/profiles/me/photos`                        | Turn an upload into a photo (optional crop as fractions). Max 9.                                                                   |
+| PUT           | `/v1/profiles/me/photos/order`                  | Reorder photos.                                                                                                                    |
+| DELETE        | `/v1/profiles/me/photos/:id`                    | Remove a photo (file deleted by the worker).                                                                                       |
+| PUT / DELETE  | `/v1/profiles/me/video`                         | Intro video, MP4/MOV up to 30 s (flag `profile.introVideo`).                                                                       |
+| POST          | `/v1/profiles/me/verification/selfie/challenge` | Random pose, valid 10 minutes (flag `verification.selfie`).                                                                        |
+| POST          | `/v1/profiles/me/verification/selfie`           | Submit the selfie upload for human review.                                                                                         |
+| POST          | `/v1/profiles/me/verification/identity`         | `FEATURE_DISABLED` / `PROVIDER_NOT_CONFIGURED` until a provider is chosen.                                                         |
+
+With `STORAGE_DRIVER=local` (development/test only) the API also serves `PUT /v1/media/upload/:token` and `GET /v1/media/files/:token` with HMAC-signed, expiring tokens. With `s3` the URLs are presigned by the storage service.
+
+Profile error codes: `INVALID_IMAGE`, `PHOTO_LIMIT`, `DUPLICATE_PHOTO`, `CONTACT_INFO_NOT_ALLOWED`, `FEATURE_DISABLED`, `PHOTO_REQUIRED`, `VERIFICATION_PENDING`, `ALREADY_VERIFIED`, `VIDEO_TOO_LONG`, `VIDEO_TOO_SHORT`, `INVALID_VIDEO`, `UPLOAD_TOO_LARGE`, `UPLOAD_NOT_FOUND`, `UPLOAD_MISSING`, `UPLOAD_RATE_LIMITED`, `CHALLENGE_EXPIRED`, `PROFILE_UNAVAILABLE`.
+
+Not implemented yet: discovery, matching, messaging, payments, admin review endpoints.
 
 ## Conventions
 

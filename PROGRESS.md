@@ -1,6 +1,27 @@
 # Progress
 
-## Phase 2 — Authentication and account security · status: complete, awaiting owner approval (2026-12-03)
+## Phase 3 — Complete user profile system · status: complete, awaiting owner approval (2026-12-03)
+
+### Done
+
+- Migration 6: photos (max 9), intro video, prompt catalogue + answers, share links, verification requests, upload tracking, storage deletion queue, badge trigger, 3 new feature flags (off).
+- API: profile read/edit with calculated age and completion %, preferences, privacy (discovery, hide distance, hide online status, incognito, pause), approximate location, prompts, preview, share links, public profile with visibility rules; signed uploads; photo processing (crop, rotate, resize, EXIF/GPS strip, duplicate check), reorder, delete; intro video (MP4/MOV ≤ 30 s, metadata stripped); selfie verification with random pose; identity verification disabled until a provider is chosen.
+- Storage: S3-compatible driver + local development driver; worker drains deletions and expires unused uploads; account deletion now removes media files.
+- Moderation: queue via outbox; manual by default; dev auto-approve in development only; verification never auto-approved.
+- Presence: realtime marks users online in Redis; API shows coarse activity (online / today / this week) unless hidden.
+- Mobile: edit profile (photo grid with add/reorder/remove and crop in the picker, intro video when enabled, all fields, interests, hobbies, languages, prompts, location, preferences), profile preview, privacy & visibility (incl. pause, incognito, share and revoke link), selfie verification (flag-gated), shared-profile deep link `minglo://u/<code>`, real profile tab with completion and next step; 6 locales.
+- Landing: `/open` page for share links (no profile data, noindex).
+- Tests: 7 new API integration tests (20 total), profile UI tests, validation/security/worker/realtime additions.
+
+### Session log
+
+- 2026-12-03: Phase 3 implemented. Tests caught: signed upload URLs exceeding Fastify's default 100-char param limit (raised to 1024); a wrong completion expectation in my own test (fixed the test, not the code). `pnpm audit` flagged high-severity libvips/libheif issues in sharp 0.34 — upgraded to sharp 0.35.6 and re-ran the API tests. MinIO could not be pulled in the sandbox, so the S3 driver is not tested live.
+
+### Next
+
+Phase 4 starts only after owner approval.
+
+## Phase 2 — Authentication and account security · status: approved and merged (2026-12-03)
 
 ### Done
 

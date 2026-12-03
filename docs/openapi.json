@@ -628,6 +628,461 @@
           "me"
         ]
       }
+    },
+    "/v1/profiles/me": {
+      "get": {
+        "operationId": "ProfilesController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My full profile, completion and privacy settings",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "patch": {
+        "operationId": "ProfilesController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit profile fields (date of birth cannot change)",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/preferences": {
+      "patch": {
+        "operationId": "ProfilesController_preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dating preferences (who, ages, distance)",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/privacy": {
+      "patch": {
+        "operationId": "ProfilesController_privacy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Visibility: discovery, hide distance/online, incognito, pause",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/location": {
+      "put": {
+        "operationId": "ProfilesController_location",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set approximate location (kept private; others only see a distance range)",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfilesController_clearLocation",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/prompts": {
+      "put": {
+        "operationId": "ProfilesController_prompts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace profile prompt answers (up to 3)",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/preview": {
+      "get": {
+        "operationId": "ProfilesController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "See my profile exactly as other members see it",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/share-link": {
+      "post": {
+        "operationId": "ProfilesController_share",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get my share link (opens the app; no public web profile)",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfilesController_revokeShare",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/options": {
+      "get": {
+        "operationId": "ProfilesController_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Choices for the profile editor: interests, prompts, languages",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/media/uploads": {
+      "post": {
+        "operationId": "ProfilesController_createUpload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a short-lived signed URL to upload a photo, video or selfie",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/photos": {
+      "post": {
+        "operationId": "ProfilesController_addPhoto",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an uploaded photo (optional crop); it is reviewed before others see it",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/photos/order": {
+      "put": {
+        "operationId": "ProfilesController_reorder",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reorder photos; the first one is the main photo",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/photos/{id}": {
+      "delete": {
+        "operationId": "ProfilesController_removePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/video": {
+      "put": {
+        "operationId": "ProfilesController_setVideo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the intro video (MP4/MOV, up to 30 s); reviewed before others see it",
+        "tags": [
+          "profiles"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfilesController_removeVideo",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/verification/selfie/challenge": {
+      "post": {
+        "operationId": "ProfilesController_selfieChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start selfie verification: returns a pose to copy",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/verification/selfie": {
+      "post": {
+        "operationId": "ProfilesController_submitSelfie",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit the selfie for review",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/me/verification/identity": {
+      "post": {
+        "operationId": "ProfilesController_identity",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Optional ID verification (external provider; not available yet)",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/share/{code}": {
+      "get": {
+        "operationId": "ProfilesController_openShared",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open a shared profile (signed-in members only)",
+        "tags": [
+          "profiles"
+        ]
+      }
+    },
+    "/v1/profiles/{userId}": {
+      "get": {
+        "operationId": "ProfilesController_view",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Another member's profile (approved photos, coarse distance, no contact details)",
+        "tags": [
+          "profiles"
+        ]
+      }
     }
   },
   "info": {

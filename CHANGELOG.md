@@ -2,7 +2,25 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.2.0] — 2026-12-03 — Phase 2: Authentication and account security (pending owner approval)
+## [0.3.0] — 2026-12-03 — Phase 3: Complete user profile system (pending owner approval)
+
+### Added
+
+- Profile editing: pronouns, bio, job, education, height, city/country, relationship goal, languages, interests, hobbies, up to 3 prompts, discovery preferences, approximate location.
+- Up to 9 photos with in-app cropping, server-side processing (EXIF/GPS removed), reordering and removal; optional 30-second intro video (behind `profile.introVideo`).
+- Moderation queue for photos and videos; only approved media is shown to others.
+- Privacy: hide from discovery, hide distance, hide online status, incognito, pause profile.
+- Profile preview, completion percentage with next-step hints, online / last-active status.
+- Share links (app-only) with revoke, and a landing `/open` page.
+- Selfie verification with random pose and human review (behind `verification.selfie`); badge enforced by a database trigger. Identity verification visibly disabled.
+- Object storage service (S3-compatible + local dev driver), storage deletion queue, upload expiry.
+
+### Changed
+
+- Account hard-delete now also deletes the user's media files.
+- `sharp` 0.35.6 (security fixes in bundled libvips/libheif).
+
+## [0.2.0] — 2026-12-03 — Phase 2: Authentication and account security (approved)
 
 ### Added
 

@@ -1,6 +1,6 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-03 (end of Phase 2)._
+_Last updated: 2026-12-03 (end of Phase 3)._
 
 ## Not implemented (by design, later phases)
 
@@ -24,9 +24,23 @@ _Last updated: 2026-12-03 (end of Phase 2)._
 - **No device attestation** (Play Integrity / App Attest) yet; device limits rely on the app-generated installation id, which a determined abuser can reset by reinstalling.
 - **Age assurance** is self-declared date of birth plus explicit 18+ confirmation. Document/selfie age verification for flagged accounts needs a provider decision (planned with verification in a later phase).
 
+## Phase 3 (profiles) gaps
+
+- **No admin review screens yet.** Photos, videos and selfie verifications stay `pending` in production until someone reviews them; the admin moderation and verification queues are planned for Phase 13 (`VerificationService.decide()` exists and is tested). Locally, `MODERATION_PROVIDER=dev_auto_approve` approves photos and videos (never verifications).
+- **No automated content moderation** (nudity/violence detection). Needs a provider decision (e.g. AWS Rekognition, Hive, Sightengine) and cost approval.
+- **Identity (document) verification is disabled**; it needs an external provider and legal review.
+- **S3 storage driver is not tested against a real bucket.** Only the local driver was exercised (MinIO image could not be pulled in the sandbox). Needs a bucket and keys.
+- **Intro video is not transcoded or thumbnailed**; MP4/MOV files are checked, metadata is neutralised and stored as uploaded. Flag `profile.introVideo` is off.
+- **Selfie verification is off** (`verification.selfie`) until a review process exists.
+- **Incognito** currently hides the profile from everyone; "visible to people you liked" needs likes (Phase 4). Blocking also arrives with Phase 4.
+- **Photo reordering** uses move earlier/later buttons, not drag and drop.
+- **HEIC** is not accepted by the API; the image picker converts to JPEG on the device.
+- **Dev synthetic cards** on Match/Discover still show verified badges from fake data (dev builds only).
+- Prompt, interest and profile strings in ar/ur/es/fr/pt were written without professional review.
+
 ## Verification gaps
 
-- **Not tested on a physical Android or iOS device** (Phase 1 and Phase 2 screens), and no native build (`expo run:android` / EAS) was run — the sandbox has no Android SDK or EAS account. Verified instead: Android Hermes JS bundle export succeeds, Jest component tests pass, and screens were visually checked via react-native-web screenshots (dark, light, Arabic).
+- **Not tested on a physical Android or iOS device** (Phase 1–3 screens; camera, image picker and location only run on a device), and no native build (`expo run:android` / EAS) was run — the sandbox has no Android SDK or EAS account. Verified instead: Android Hermes JS bundle export succeeds, Jest component tests pass, and screens were visually checked via react-native-web screenshots (dark, light, Arabic).
 - Load tests ran only locally on one container; no staging environment exists.
 - `expo-doctor` could not run fully because docs.expo.dev / api.expo.dev are blocked in the sandbox.
 

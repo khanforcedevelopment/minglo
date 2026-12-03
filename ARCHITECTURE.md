@@ -22,6 +22,9 @@
 - **Realtime** (`apps/realtime`): WebSocket gateway at `/ws`. Frame size cap 16 KB, backpressure disconnect at 1 MB buffered, heartbeat reaps dead sockets, per-instance connection cap (close 1013), restart drain (close 1012). Instance presence in Redis hash `realtime:instances`. Clients authenticate with the first frame (`auth` + access token, 10 s deadline); the gateway verifies the Ed25519 JWT with the public key only and checks Redis revocation markers on every heartbeat.
 - **Worker** (`apps/worker`): BullMQ. Transactional outbox relay (`FOR UPDATE SKIP LOCKED`, deterministic job ids → idempotent), domain-event queue, dead-letter queue after final failure, schedulers via `upsertJobScheduler`, health server on 4200.
 
+- **Object storage**: `StorageService` with two drivers. `s3` (any S3-compatible service: AWS S3, Cloudflare R2, Supabase Storage, MinIO) uses presigned URLs; `local` (development/test only) stores files on disk behind HMAC-signed API URLs. Uploads become photos/videos only after server-side processing; the worker drains `storage_deletions` and expires unused uploads.
+- **Presence**: realtime writes `presence:user:{id}` (TTL ≈ 2.5 heartbeats); the API combines it with `last_active_at` (touched at most every 5 minutes) into a coarse activity status.
+
 ## Shared packages
 
 `types` (wire contracts), `config` (brand, feature flags, tier limits, locales, zod env schemas), `validation` (zod schemas shared by app and API), `security` (age, redaction, masking, constant-time compare, location coarsening), `api-client` (typed fetch client with timeouts), `observability` (logger, request ids), `database` (pool, transactions, migrator), `ui` (design tokens + contrast checks).
