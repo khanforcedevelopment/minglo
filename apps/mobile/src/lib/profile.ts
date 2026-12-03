@@ -5,7 +5,11 @@ import { api } from './api';
 export const MY_PROFILE_KEY = ['profile', 'me'] as const;
 
 export function useMyProfile() {
-  return useQuery({ queryKey: MY_PROFILE_KEY, queryFn: () => api.profiles.me(), staleTime: 30_000 });
+  return useQuery({
+    queryKey: MY_PROFILE_KEY,
+    queryFn: () => api.profiles.me(),
+    staleTime: 30_000,
+  });
 }
 
 export function useProfileOptions() {

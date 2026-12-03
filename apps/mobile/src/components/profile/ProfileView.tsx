@@ -6,11 +6,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip, GlassCard, Text, VerifiedBadge } from '@/components/ui';
+import { languageName } from '@/lib/labels';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Read-only profile, as another member sees it. Used by preview and shared links. */
 export function ProfileView({ profile }: { profile: PublicProfile }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, gradients, radii, spacing } = useTheme();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
@@ -29,7 +30,9 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
 
   return (
     <View onLayout={onLayout}>
-      <View style={[styles.hero, { borderRadius: radii.xl, backgroundColor: colors.surfaceElevated }]}>
+      <View
+        style={[styles.hero, { borderRadius: radii.xl, backgroundColor: colors.surfaceElevated }]}
+      >
         {profile.photos.length > 0 && width > 0 ? (
           <ScrollView
             horizontal
@@ -61,7 +64,10 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
             {profile.photos.map((p, i) => (
               <View
                 key={p.id}
-                style={[styles.dot, { backgroundColor: i === index ? '#fff' : 'rgba(255,255,255,0.4)' }]}
+                style={[
+                  styles.dot,
+                  { backgroundColor: i === index ? '#fff' : 'rgba(255,255,255,0.4)' },
+                ]}
               />
             ))}
           </View>
@@ -81,7 +87,9 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
           <Text variant="footnote" style={styles.heroSub}>
             {[
               profile.city ?? profile.countryCode,
-              profile.distance ? t('profileView.distance', { label: profile.distance.label }) : null,
+              profile.distance
+                ? t('profileView.distance', { label: profile.distance.label })
+                : null,
               profile.activity !== 'hidden' && profile.activity !== 'inactive'
                 ? t(`profileView.activity.${profile.activity}`)
                 : null,
@@ -97,7 +105,9 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
           <View style={styles.row}>
             <Ionicons name="videocam-outline" size={18} color={colors.textMuted} />
             <Text style={{ marginStart: spacing.sm }}>
-              {t('profileView.introVideo', { seconds: Math.round(profile.introVideo.durationMs / 1000) })}
+              {t('profileView.introVideo', {
+                seconds: Math.round(profile.introVideo.durationMs / 1000),
+              })}
             </Text>
           </View>
         </GlassCard>
@@ -129,7 +139,7 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
         <Section title={t('profileView.interests')}>
           <View style={styles.wrap}>
             {profile.interests.map((i) => (
-              <Chip key={i} label={t(`interests.${i}`, { defaultValue: i })} />
+              <Chip key={i} label={t(`interests.${i}`)} />
             ))}
             {profile.hobbies.map((h) => (
               <Chip key={h} label={h} />
@@ -142,7 +152,7 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
         <Section title={t('profileView.languages')}>
           <View style={styles.wrap}>
             {profile.languages.map((l) => (
-              <Chip key={l} label={t(`languages.${l}`, { defaultValue: l.toUpperCase() })} />
+              <Chip key={l} label={languageName(l, i18n.language)} />
             ))}
           </View>
         </Section>

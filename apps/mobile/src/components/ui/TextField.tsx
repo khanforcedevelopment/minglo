@@ -35,6 +35,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
               backgroundColor: colors.inputBackground,
               paddingHorizontal: spacing.lg,
             },
+            rest.multiline ? styles.multiline : null,
           ]}
         >
           {icon ? (
@@ -99,4 +100,5 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, height: 54 },
   input: { flex: 1, height: '100%', textAlign: 'auto' },
+  multiline: { height: undefined, minHeight: 110, alignItems: 'flex-start', paddingVertical: 12 },
 });

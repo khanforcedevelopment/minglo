@@ -52,6 +52,11 @@ function AppStack() {
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="wallet" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="profile-preview" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="privacy" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="verify" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="u/[code]" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <OfflineBanner />
     </>
