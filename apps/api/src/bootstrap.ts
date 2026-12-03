@@ -27,6 +27,8 @@ export async function createApp(): Promise<NestFastifyApplication> {
     logger: false,
     trustProxy: true,
     bodyLimit: 1_048_576,
+    // Signed media URLs carry their grant in a path segment.
+    maxParamLength: 1024,
     genReqId: (req: { headers: Record<string, string | string[] | undefined> }) =>
       sanitizeRequestId(req.headers['x-request-id']),
     // Request timeout guard; long-running work belongs in background workers.
@@ -54,6 +56,14 @@ export async function createApp(): Promise<NestFastifyApplication> {
     skipOnError: true,
     allowList: (req) => req.url === '/health' || req.url === '/ready',
   });
+
+  // Raw media bodies for the local storage driver's signed upload URLs.
+  fastify.addContentTypeParser(
+    /^(image|video)\//,
+    { parseAs: 'buffer', bodyLimit: 52_428_800 },
+    (_req: unknown, body: Buffer, done: (err: Error | null, body?: Buffer) => void) =>
+      done(null, body),
+  );
 
   fastify.addHook('onRequest', async (req, reply) => {
     void reply.header('x-request-id', req.id);

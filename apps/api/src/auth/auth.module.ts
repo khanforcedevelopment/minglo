@@ -30,6 +30,6 @@ import { TokenService } from './token.service';
     SocialAuthService,
     TokenService,
   ],
-  exports: [AuthGuard, TokenService, SessionService, AccountService],
+  exports: [AuthGuard, TokenService, SessionService, AccountService, AuthCrypto, RiskService],
 })
 export class AuthModule {}

@@ -8,6 +8,22 @@ export interface DeliveryDeps {
   email: EmailProvider;
   sms: SmsProvider;
   logger: Logger;
+  /** Needed for moderation events; optional so delivery-only callers stay simple. */
+  moderation?: ModerationDeps;
+}
+
+export interface ModerationDeps {
+  db: { query(sql: string, params?: unknown[]): Promise<{ rowCount: number | null }> };
+  /** dev_auto_approve only takes effect in development/test. */
+  provider: 'manual' | 'dev_auto_approve';
+  appEnv: string;
+}
+
+interface ModerationEvent {
+  mediaType: 'photo' | 'video';
+  id: string;
+  userId: string;
+  duplicateAccounts?: number;
 }
 
 interface OtpDeliveryEvent {
@@ -53,6 +69,42 @@ export async function handleDomainEvent(
       deps.logger.info({ challengeId: event.challengeId, channel: event.channel }, 'otp delivered');
       return true;
     }
+    case 'media.moderation.requested': {
+      const event = envelope.payload as ModerationEvent;
+      const m = deps.moderation;
+      if (!m || !event?.id) throw new PermanentDeliveryError('malformed moderation event');
+      const autoApprove =
+        m.provider === 'dev_auto_approve' && (m.appEnv === 'development' || m.appEnv === 'test');
+      if (!autoApprove) {
+        // Stays pending until a reviewer decides (admin moderation tools, Phase 13).
+        deps.logger.info(
+          {
+            mediaType: event.mediaType,
+            id: event.id,
+            duplicateAccounts: event.duplicateAccounts ?? 0,
+          },
+          'media queued for manual review',
+        );
+        return true;
+      }
+      const sql =
+        event.mediaType === 'photo'
+          ? `UPDATE profile_photos SET moderation_status = 'approved', moderation_reason = 'dev auto-approve', moderated_at = now()
+              WHERE id = $1 AND moderation_status = 'pending'`
+          : `UPDATE profile_videos SET moderation_status = 'approved', moderation_reason = 'dev auto-approve', moderated_at = now()
+              WHERE user_id = $1 AND moderation_status = 'pending'`;
+      await m.db.query(sql, [event.id]);
+      deps.logger.warn(
+        { mediaType: event.mediaType, id: event.id },
+        '[DEV ONLY] media auto-approved',
+      );
+      return true;
+    }
+    case 'verification.requested':
+      // Selfies are always reviewed by a person (or a provider later); never auto-approved.
+      deps.logger.info({ event: name }, 'verification queued for manual review');
+      return true;
+    case 'verification.decided':
     case 'auth.suspicious_login':
     case 'auth.password_changed':
     case 'account.deletion_scheduled':

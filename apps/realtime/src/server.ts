@@ -19,7 +19,12 @@ export interface PresenceStore {
   ping(): Promise<string>;
   hset(key: string, field: string, value: string): Promise<number>;
   hdel(key: string, ...fields: string[]): Promise<number>;
+  set(key: string, value: string, mode: 'EX', seconds: number): Promise<unknown>;
+  del(...keys: string[]): Promise<number>;
 }
+
+/** Per-user "online" marker read by the API. Refreshed every heartbeat, expires on its own. */
+export const userPresenceKey = (userId: string) => `presence:user:${userId}`;
 
 export const INSTANCES_KEY = 'realtime:instances';
 
@@ -69,8 +74,17 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     socket.send(JSON.stringify(frame));
   };
 
+  const presenceTtl = Math.ceil((env.REALTIME_HEARTBEAT_MS * 2.5) / 1000);
+  const markOnline = (userIds: Iterable<string>) =>
+    Promise.all(
+      [...new Set(userIds)].map((id) => presence.set(userPresenceKey(id), '1', 'EX', presenceTtl)),
+    );
+
   const publishPresence = async () => {
     try {
+      await markOnline(
+        [...clients.values()].flatMap((c) => (c.principal ? [c.principal.userId] : [])),
+      );
       await presence.hset(
         INSTANCES_KEY,
         instanceId,
@@ -127,6 +141,7 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       msLeft,
     );
     client.authTimer.unref();
+    void markOnline([principal.userId]).catch(() => undefined);
     send(client.socket, {
       type: 'welcome',
       id: frameId,
@@ -211,6 +226,12 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     socket.on('close', () => {
       clearTimeout(client.authTimer);
       clients.delete(client.id);
+      const userId = client.principal?.userId;
+      // Last socket for this user on this instance: go offline now (other instances
+      // re-mark the user on their next heartbeat if still connected there).
+      if (userId && ![...clients.values()].some((c) => c.principal?.userId === userId)) {
+        void presence.del(userPresenceKey(userId)).catch(() => undefined);
+      }
     });
     socket.on('error', (err: Error) => {
       logger.warn({ err: err.message }, 'socket error');

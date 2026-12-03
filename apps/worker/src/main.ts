@@ -6,7 +6,13 @@ import { type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { type OutboxEnvelope, handleDomainEvent } from './delivery/handlers';
 import { PermanentDeliveryError, createProviders } from './delivery/providers';
-import { cleanupAuthArtifacts, processDueDeletions } from './maintenance';
+import {
+  cleanupAuthArtifacts,
+  cleanupMedia,
+  drainStorageDeletions,
+  processDueDeletions,
+} from './maintenance';
+import { createStorageDeleter } from './storage';
 import { relayOutboxBatch } from './outbox';
 import { type DeadLetterPayload, QUEUES, defaultJobOptions, isFinalFailure } from './queues';
 
@@ -30,6 +36,7 @@ async function main(): Promise<void> {
   });
 
   const providers = createProviders(env, logger);
+  const storage = createStorageDeleter(env);
 
   const systemQueue = new Queue(QUEUES.system, { connection, defaultJobOptions });
   const domainEvents = new Queue(QUEUES.domainEvents, { connection, defaultJobOptions });
@@ -46,6 +53,16 @@ async function main(): Promise<void> {
     'auth-cleanup',
     { every: 60 * 60_000 },
     { name: 'auth.cleanup' },
+  );
+  await systemQueue.upsertJobScheduler(
+    'media-cleanup',
+    { every: 15 * 60_000 },
+    { name: 'media.cleanup' },
+  );
+  await systemQueue.upsertJobScheduler(
+    'storage-deletions',
+    { every: 60_000 },
+    { name: 'storage.drain-deletions' },
   );
   await systemQueue.upsertJobScheduler(
     'heartbeat',
@@ -73,6 +90,18 @@ async function main(): Promise<void> {
         }
         case 'auth.cleanup':
           return cleanupAuthArtifacts(pool);
+        case 'media.cleanup':
+          return cleanupMedia(pool);
+        case 'storage.drain-deletions': {
+          let removed = 0;
+          for (let i = 0; i < 10; i++) {
+            const n = await drainStorageDeletions(pool, storage);
+            removed += n;
+            if (n === 0) break;
+          }
+          if (removed > 0) logger.info({ removed }, 'stored files deleted');
+          return { removed };
+        }
         case 'system.heartbeat':
           await connection.set('worker:heartbeat', new Date().toISOString(), 'EX', 120);
           return { ok: true };
@@ -94,6 +123,7 @@ async function main(): Promise<void> {
           email: providers.email,
           sms: providers.sms,
           logger,
+          moderation: { db: pool, provider: env.MODERATION_PROVIDER, appEnv: env.APP_ENV },
         });
         return { handled };
       } catch (err) {

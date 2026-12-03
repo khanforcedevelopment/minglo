@@ -3,6 +3,7 @@ import { AppConfigModule } from './app-config/app-config.module';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
 import { InfraModule } from './infra/infra.module';
+import { ProfilesModule } from './profiles/profiles.module';
 
 /**
  * Modular monolith root. Each domain (auth, profiles, match, discover, social,
@@ -10,6 +11,6 @@ import { InfraModule } from './infra/infra.module';
  * Nest module here as phases are delivered.
  */
 @Module({
-  imports: [InfraModule, HealthModule, AppConfigModule, AuthModule],
+  imports: [InfraModule, HealthModule, AppConfigModule, AuthModule, ProfilesModule],
 })
 export class AppModule {}

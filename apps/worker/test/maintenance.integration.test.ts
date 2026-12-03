@@ -7,7 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { type Pool, createPool, migrate } from '@minglo/database';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cleanupAuthArtifacts, processDueDeletions } from '../src/maintenance';
+import {
+  cleanupAuthArtifacts,
+  cleanupMedia,
+  drainStorageDeletions,
+  processDueDeletions,
+} from '../src/maintenance';
 
 const adminUrl = process.env.DATABASE_URL;
 const migrationsDir = path.resolve(
@@ -61,7 +66,28 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
       [due, notYet],
     );
 
+    await pool.query(
+      `INSERT INTO profile_photos (user_id, position, object_key, thumb_key, width, height, content_hash)
+       VALUES ($1, 0, $2, $3, 100, 100, 'h')`,
+      [due, `photos/${due}/a.jpg`, `photos/${due}/a_thumb.jpg`],
+    );
+
     expect(await processDueDeletions(pool)).toBe(1);
+
+    // The user's files are queued for removal from storage.
+    const queued = await pool.query<{ object_key: string }>(
+      'SELECT object_key FROM storage_deletions ORDER BY id',
+    );
+    expect(queued.rows.map((r) => r.object_key).sort()).toEqual([
+      `photos/${due}/a.jpg`,
+      `photos/${due}/a_thumb.jpg`,
+    ]);
+    const deleted: string[] = [];
+    expect(
+      await drainStorageDeletions(pool, { delete: async (keys) => void deleted.push(...keys) }),
+    ).toBe(2);
+    expect(deleted).toHaveLength(2);
+    expect((await pool.query('SELECT 1 FROM storage_deletions')).rowCount).toBe(0);
 
     const users = await pool.query('SELECT id FROM users WHERE id = ANY($1::uuid[])', [
       [due, notYet],
@@ -80,6 +106,43 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
     expect(events.rows[0].n).toBeGreaterThanOrEqual(1);
 
     expect(await processDueDeletions(pool)).toBe(0);
+  });
+
+  it('expires unused uploads and old selfies, and retries failed storage deletes', async () => {
+    const user = await createUser('media@example.com');
+    await pool.query(
+      `INSERT INTO media_uploads (user_id, kind, content_type, byte_size, object_key, expires_at)
+       VALUES ($1, 'photo', 'image/jpeg', 10, $2, now() - interval '1 hour'),
+              ($1, 'photo', 'image/jpeg', 10, $3, now() + interval '1 hour')`,
+      [user, `incoming/${user}/old.jpg`, `incoming/${user}/new.jpg`],
+    );
+    await pool.query(
+      `INSERT INTO verification_requests (user_id, kind, status, evidence_key, decided_at)
+       VALUES ($1, 'selfie', 'rejected', $2, now() - interval '31 days')`,
+      [user, `verification/${user}/s.jpg`],
+    );
+    expect(await cleanupMedia(pool)).toEqual({ uploads: 1, evidence: 1 });
+    const keys = await pool.query<{ object_key: string }>(
+      'SELECT object_key FROM storage_deletions ORDER BY object_key',
+    );
+    expect(keys.rows.map((r) => r.object_key)).toEqual([
+      `incoming/${user}/old.jpg`,
+      `verification/${user}/s.jpg`,
+    ]);
+    const ev = await pool.query(
+      'SELECT evidence_key, evidence_deleted_at FROM verification_requests WHERE user_id = $1',
+      [user],
+    );
+    expect(ev.rows[0].evidence_key).toBeNull();
+    expect(ev.rows[0].evidence_deleted_at).not.toBeNull();
+
+    const failing = { delete: async () => Promise.reject(new Error('storage down')) };
+    expect(await drainStorageDeletions(pool, failing)).toBe(0);
+    const attempts = await pool.query<{ attempts: number }>(
+      'SELECT attempts FROM storage_deletions',
+    );
+    expect(attempts.rows.every((r) => r.attempts === 1)).toBe(true);
+    expect(await drainStorageDeletions(pool, { delete: async () => undefined })).toBe(2);
   });
 
   it('removes expired OTP challenges', async () => {
