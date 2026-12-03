@@ -6,6 +6,7 @@
 
 ```bash
 pnpm install && cp .env.example .env
+pnpm setup:dev-secrets   # generates local JWT keys, pepper and sealing key into .env
 pnpm docker:up && pnpm build:packages && pnpm db:migrate && pnpm db:seed:dev
 pnpm --filter @minglo/api dev        # :4000
 pnpm --filter @minglo/realtime dev   # :4100
@@ -33,7 +34,7 @@ The app uses native modules (Reanimated 4, Gesture Handler 3, SecureStore, etc.)
 2. `cd apps/mobile && eas build --profile development --platform android` → download/install the APK from the link on the phone.
 3. `pnpm mobile`, then open the app and connect to the dev server (scan the QR / enter URL). Use the LAN IP values from step 2 above.
 
-Dev preview: with `EXPO_PUBLIC_APP_ENV=development` the app shows synthetic, labelled data and lets you walk through auth screens without a backend account. Release builds never show it.
+Sign-up and sign-in now talk to the real API. With no SMS/email provider configured, the worker prints codes to its own log (`[DEV ONLY — not sent]`), and with `OTP_DEV_ECHO=true` (development only) the code is also returned to the app. Synthetic, labelled data is still shown on tabs that have no backend yet, in development builds only.
 
 ## Planned release path (later phases, needs owner approval)
 

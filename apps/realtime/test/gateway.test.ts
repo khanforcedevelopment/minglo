@@ -1,6 +1,9 @@
+import { generateKeyPairSync } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
+import { SignJWT, importPKCS8 } from 'jose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
+import { createAuthenticator } from '../src/auth';
 import { type Gateway, createGateway } from '../src/server';
 
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -10,37 +13,88 @@ const presence = {
   hdel: vi.fn(async () => 1),
 };
 
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+const PRIVATE_PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+const PUBLIC_PEM = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+const AUTH_ENV = {
+  AUTH_JWT_PUBLIC_KEY: PUBLIC_PEM,
+  AUTH_ISSUER: 'minglo-api',
+  AUTH_AUDIENCE: 'minglo-app',
+};
+
+/** In-memory stand-in for the Redis revocation keys written by the API. */
+const revokedKeys = new Set<string>();
+const store = {
+  mget: vi.fn(async (...keys: string[]) => keys.map((k) => (revokedKeys.has(k) ? '1' : null))),
+};
+
+async function token(
+  opts: { sub?: string; sid?: string; ttl?: number; typ?: string; aud?: string } = {},
+) {
+  const key = await importPKCS8(PRIVATE_PEM, 'EdDSA');
+  const now = Math.floor(Date.now() / 1000);
+  return new SignJWT({ sid: opts.sid ?? 'sess-1', typ: opts.typ ?? 'access', amr: ['pwd'] })
+    .setProtectedHeader({ alg: 'EdDSA' })
+    .setSubject(opts.sub ?? 'user-1')
+    .setIssuer('minglo-api')
+    .setAudience(opts.aud ?? 'minglo-app')
+    .setIssuedAt(now)
+    .setExpirationTime(now + (opts.ttl ?? 900))
+    .sign(key);
+}
+
 let gateway: Gateway | undefined;
 
-async function start(overrides: Partial<Parameters<typeof createGateway>[0]['env']> = {}) {
+async function start(
+  overrides: { maxConnections?: number; heartbeatMs?: number; authTimeoutMs?: number } = {},
+) {
   gateway = await createGateway({
     env: {
       APP_ENV: 'test',
       APP_VERSION: 't',
-      REALTIME_MAX_CONNECTIONS: 2,
-      REALTIME_HEARTBEAT_MS: 60_000,
-      ...overrides,
+      REALTIME_MAX_CONNECTIONS: overrides.maxConnections ?? 3,
+      REALTIME_HEARTBEAT_MS: overrides.heartbeatMs ?? 60_000,
     },
     logger,
     presence,
+    auth: createAuthenticator(AUTH_ENV, store),
     instanceId: 'test-instance',
+    authTimeoutMs: overrides.authTimeoutMs ?? 2_000,
   });
   await gateway.app.listen({ port: 0, host: '127.0.0.1' });
   const { port } = gateway.app.server.address() as AddressInfo;
   return `ws://127.0.0.1:${port}/ws`;
 }
 
-function nextMessage(ws: WebSocket): Promise<Record<string, unknown>> {
-  return new Promise((resolve) => ws.once('message', (d) => resolve(JSON.parse(d.toString()))));
-}
-
-function closeInfo(ws: WebSocket): Promise<{ code: number; reason: string }> {
-  return new Promise((resolve) =>
+/** Collects frames so tests never miss one that arrives before they await it. */
+function connect(url: string) {
+  const ws = new WebSocket(url);
+  const queue: Array<Record<string, unknown>> = [];
+  const waiters: Array<(m: Record<string, unknown>) => void> = [];
+  ws.on('message', (d) => {
+    const msg = JSON.parse(d.toString()) as Record<string, unknown>;
+    const w = waiters.shift();
+    if (w) w(msg);
+    else queue.push(msg);
+  });
+  const closed = new Promise<{ code: number; reason: string }>((resolve) =>
     ws.once('close', (code, reason) => resolve({ code, reason: reason.toString() })),
   );
+  return {
+    ws,
+    closed,
+    next: () =>
+      new Promise<Record<string, unknown>>((resolve) => {
+        const m = queue.shift();
+        if (m) resolve(m);
+        else waiters.push(resolve);
+      }),
+    send: (frame: unknown) => ws.send(JSON.stringify(frame)),
+  };
 }
 
 afterEach(async () => {
+  revokedKeys.clear();
   await gateway?.app.close();
   gateway = undefined;
 });
@@ -54,57 +108,81 @@ describe('realtime gateway', () => {
     expect(ready.statusCode).toBe(200);
   });
 
-  it('welcomes clients and answers ping', async () => {
+  it('requires an auth frame before anything else, then answers ping', async () => {
+    const c = connect(await start());
+    expect(await c.next()).toMatchObject({ type: 'hello' });
+    c.send({ type: 'ping', id: 'early' });
+    expect(await c.next()).toMatchObject({ type: 'error', data: { code: 'AUTH_REQUIRED' } });
+    c.send({ type: 'auth', id: 'a1', data: { accessToken: await token() } });
+    expect(await c.next()).toMatchObject({ type: 'welcome', id: 'a1', data: { userId: 'user-1' } });
+    c.send({ type: 'ping', id: 'p1' });
+    expect(await c.next()).toMatchObject({ type: 'pong', id: 'p1' });
+    c.ws.close();
+  });
+
+  it('rejects invalid, wrong-audience and non-access tokens with 4401', async () => {
     const url = await start();
-    const ws = new WebSocket(url);
-    const welcome = await nextMessage(ws);
-    expect(welcome.type).toBe('welcome');
-    ws.send(JSON.stringify({ type: 'ping', id: 'p1' }));
-    const pong = await nextMessage(ws);
-    expect(pong).toMatchObject({ type: 'pong', id: 'p1' });
-    ws.close();
+    for (const bad of ['not-a-jwt', await token({ aud: 'other' }), await token({ typ: 'mfa' })]) {
+      const c = connect(url);
+      await c.next();
+      c.send({ type: 'auth', data: { accessToken: bad } });
+      expect((await c.closed).code).toBe(4401);
+    }
+  });
+
+  it('closes sockets that never authenticate', async () => {
+    const c = connect(await start({ authTimeoutMs: 100 }));
+    await c.next();
+    expect(await c.closed).toMatchObject({ code: 4401, reason: 'authentication required' });
+  });
+
+  it('refuses revoked sessions and disconnects on later revocation', async () => {
+    revokedKeys.add('auth:revoked:sid:sess-dead');
+    const url = await start({ heartbeatMs: 150 });
+    const dead = connect(url);
+    await dead.next();
+    dead.send({ type: 'auth', data: { accessToken: await token({ sid: 'sess-dead' }) } });
+    expect((await dead.closed).code).toBe(4401);
+
+    const live = connect(url);
+    await live.next();
+    live.send({
+      type: 'auth',
+      data: { accessToken: await token({ sub: 'user-2', sid: 'sess-2' }) },
+    });
+    expect(await live.next()).toMatchObject({ type: 'welcome' });
+    revokedKeys.add('auth:blocked:user:user-2'); // e.g. account suspended
+    expect(await live.closed).toMatchObject({ code: 4401, reason: 'session revoked' });
   });
 
   it('rejects unknown events explicitly and invalid frames', async () => {
-    const url = await start();
-    const ws = new WebSocket(url);
-    await nextMessage(ws);
-    ws.send(JSON.stringify({ type: 'message.send', id: 'm1', data: { text: 'hi' } }));
-    expect(await nextMessage(ws)).toMatchObject({
-      type: 'error',
-      data: { code: 'NOT_IMPLEMENTED' },
-    });
-    ws.send('not json');
-    expect(await nextMessage(ws)).toMatchObject({ type: 'error', data: { code: 'INVALID_FRAME' } });
-    ws.close();
+    const c = connect(await start());
+    await c.next();
+    c.send({ type: 'auth', data: { accessToken: await token() } });
+    await c.next();
+    c.send({ type: 'message.send', id: 'm1', data: { text: 'hi' } });
+    expect(await c.next()).toMatchObject({ type: 'error', data: { code: 'NOT_IMPLEMENTED' } });
+    c.ws.send('not json');
+    expect(await c.next()).toMatchObject({ type: 'error', data: { code: 'INVALID_FRAME' } });
+    c.ws.close();
   });
 
   it('enforces the per-instance connection limit', async () => {
-    const url = await start();
-    const a = new WebSocket(url);
-    const b = new WebSocket(url);
-    await Promise.all([nextMessage(a), nextMessage(b)]);
-    const c = new WebSocket(url);
-    const info = await closeInfo(c);
-    expect(info.code).toBe(1013);
-    a.close();
-    b.close();
-  });
-
-  it('refuses unauthenticated connections outside development', async () => {
-    const url = await start({ APP_ENV: 'production' });
-    const ws = new WebSocket(url);
-    const info = await closeInfo(ws);
-    expect(info.code).toBe(4401);
+    const url = await start({ maxConnections: 2 });
+    const a = connect(url);
+    const b = connect(url);
+    await Promise.all([a.next(), b.next()]);
+    const c = connect(url);
+    expect((await c.closed).code).toBe(1013);
+    a.ws.close();
+    b.ws.close();
   });
 
   it('drains connections with a reconnect hint', async () => {
-    const url = await start();
-    const ws = new WebSocket(url);
-    await nextMessage(ws);
-    const closed = closeInfo(ws);
+    const c = connect(await start());
+    await c.next();
     await gateway!.drain();
-    expect((await closed).code).toBe(1012);
+    expect((await c.closed).code).toBe(1012);
     const ready = await gateway!.app.inject({ method: 'GET', url: '/ready' });
     expect(ready.statusCode).toBe(503);
   });

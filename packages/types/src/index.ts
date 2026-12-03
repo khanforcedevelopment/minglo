@@ -76,3 +76,98 @@ export interface PublicAppConfig {
   minimumSupportedAppVersion: string;
   features: Record<string, boolean>;
 }
+
+/* ----------------------------- Authentication ---------------------------- */
+
+export type OtpChannel = 'email' | 'sms';
+
+export type OtpPurpose =
+  | 'register'
+  | 'login'
+  | 'step_up'
+  | 'password_reset'
+  | 'verify_email'
+  | 'verify_phone'
+  | 'account_deletion';
+
+export interface OtpChallengeInfo {
+  challengeId: string;
+  purpose: OtpPurpose;
+  channel: OtpChannel;
+  /** Masked destination, e.g. j•••@gmail.com or +92•••••4567. */
+  destination: string;
+  expiresAt: string;
+  resendAvailableAt: string;
+  /** Development only (APP_ENV=development and OTP_DEV_ECHO=true). Never present in staging/production. */
+  devCode?: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
+  sessionId: string;
+}
+
+export interface AuthUser {
+  id: string;
+  status: AccountStatus;
+  displayName: string | null;
+  email: string | null;
+  phone: string | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  mfaEnabled: boolean;
+  hasPassword: boolean;
+  linkedProviders: Array<'google' | 'apple'>;
+  /** Set while an account deletion is scheduled (grace period). */
+  deletionScheduledFor: string | null;
+}
+
+export type AuthResult =
+  | { status: 'authenticated'; tokens: AuthTokens; user: AuthUser }
+  | {
+      status: 'challenge_required';
+      reason: 'verify_contact' | 'suspicious_login' | 'otp_login';
+      challenge: OtpChallengeInfo;
+    }
+  | { status: 'mfa_required'; mfaToken: string; expiresAt: string }
+  | {
+      status: 'registration_required';
+      socialToken: string;
+      email: string | null;
+      expiresAt: string;
+    };
+
+export interface SessionInfo {
+  id: string;
+  current: boolean;
+  authMethod: string;
+  platform: string | null;
+  deviceModel: string | null;
+  country: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+export interface TotpSetupResponse {
+  secret: string;
+  otpauthUrl: string;
+}
+
+export interface RecoveryCodesResponse {
+  recoveryCodes: string[];
+}
+
+/** Access-token claims. `sid` lets services check session revocation cheaply. */
+export interface AccessTokenClaims {
+  sub: string;
+  sid: string;
+  typ: 'access';
+  amr: string[];
+  iat: number;
+  exp: number;
+  iss: string;
+  aud: string;
+}

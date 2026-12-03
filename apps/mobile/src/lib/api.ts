@@ -1,8 +1,16 @@
 import { createApiClient } from '@minglo/api-client';
 import { useQuery } from '@tanstack/react-query';
+import { configureRefresh, refreshSession, useSession } from '@/stores/session';
 import { env } from './env';
 
-export const api = createApiClient({ baseUrl: env.apiUrl, timeoutMs: 10_000 });
+export const api = createApiClient({
+  baseUrl: env.apiUrl,
+  timeoutMs: 15_000,
+  getAccessToken: () => useSession.getState().accessToken,
+  refreshAccessToken: refreshSession,
+});
+
+configureRefresh((refreshToken) => api.auth.refresh(refreshToken));
 
 export function useApiHealth() {
   return useQuery({

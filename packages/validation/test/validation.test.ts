@@ -3,6 +3,9 @@ import {
   cursorPaginationSchema,
   dateOfBirthSchema,
   emailSchema,
+  forgotPasswordRequestSchema,
+  mfaVerifyRequestSchema,
+  registerEmailRequestSchema,
   fieldErrors,
   idempotencyKeySchema,
   otpSchema,
@@ -80,5 +83,64 @@ describe('validation schemas', () => {
       true,
     );
     expect(idempotencyKeySchema.safeParse('short').success).toBe(false);
+  });
+});
+
+describe('auth request schemas', () => {
+  const base = {
+    displayName: 'Sara',
+    dateOfBirth: '1996-04-12',
+    gender: 'woman',
+    countryCode: 'PK',
+    preferences: { interestedIn: 'men', ageMin: 22, ageMax: 35, maxDistanceKm: 40 },
+    acceptTerms: true,
+    email: 'sara@example.com',
+    password: 'Strong-pass-12',
+    device: { installationId: 'abcdefghijklmnop1234', platform: 'android' },
+  };
+
+  it('accepts a complete email registration', () => {
+    expect(registerEmailRequestSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('requires accepted terms, an adult birth date and a valid device id', () => {
+    expect(registerEmailRequestSchema.safeParse({ ...base, acceptTerms: false }).success).toBe(
+      false,
+    );
+    expect(
+      registerEmailRequestSchema.safeParse({ ...base, dateOfBirth: '2012-01-01' }).success,
+    ).toBe(false);
+    expect(
+      registerEmailRequestSchema.safeParse({
+        ...base,
+        device: { installationId: 'short', platform: 'android' },
+      }).success,
+    ).toBe(false);
+    expect(
+      registerEmailRequestSchema.safeParse({
+        ...base,
+        preferences: { ...base.preferences, ageMin: 40, ageMax: 30 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('takes exactly one of authenticator code or recovery code', () => {
+    const mfaToken = 'x'.repeat(40);
+    expect(mfaVerifyRequestSchema.safeParse({ mfaToken, code: '123456' }).success).toBe(true);
+    expect(mfaVerifyRequestSchema.safeParse({ mfaToken }).success).toBe(false);
+    expect(
+      mfaVerifyRequestSchema.safeParse({ mfaToken, code: '123456', recoveryCode: 'ABCDE-FGHIJ' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('takes exactly one of email or phone for password recovery', () => {
+    expect(forgotPasswordRequestSchema.safeParse({ email: 'a@example.com' }).success).toBe(true);
+    expect(forgotPasswordRequestSchema.safeParse({ phone: '+923001234567' }).success).toBe(true);
+    expect(forgotPasswordRequestSchema.safeParse({}).success).toBe(false);
+    expect(
+      forgotPasswordRequestSchema.safeParse({ email: 'a@example.com', phone: '+923001234567' })
+        .success,
+    ).toBe(false);
   });
 });

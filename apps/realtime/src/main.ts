@@ -1,6 +1,7 @@
 import { parseEnv, realtimeEnvSchema } from '@minglo/config';
 import { createLogger } from '@minglo/observability';
 import { Redis } from 'ioredis';
+import { createAuthenticator } from './auth';
 import { createGateway } from './server';
 
 async function main(): Promise<void> {
@@ -16,7 +17,12 @@ async function main(): Promise<void> {
     connectionName: 'minglo-realtime',
   });
 
-  const gateway = await createGateway({ env, logger, presence: redis });
+  const gateway = await createGateway({
+    env,
+    logger,
+    presence: redis,
+    auth: createAuthenticator(env, redis),
+  });
   await gateway.app.listen({ port: env.REALTIME_PORT, host: env.REALTIME_HOST });
   logger.info({ port: env.REALTIME_PORT }, 'Minglo realtime gateway listening');
 

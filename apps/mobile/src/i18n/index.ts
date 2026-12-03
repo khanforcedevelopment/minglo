@@ -64,3 +64,9 @@ export function applyLocale(locale: SupportedLocale): boolean {
 }
 
 export default i18n;
+
+/** The active app language as a supported locale code (sent to the API for messages). */
+export function i18nLocale(): SupportedLocale {
+  const lng = (i18n.language ?? 'en').slice(0, 2);
+  return (Object.keys(resources).includes(lng) ? lng : 'en') as SupportedLocale;
+}

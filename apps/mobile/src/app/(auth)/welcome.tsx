@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SocialButtons } from '@/components/SocialButtons';
 import { Button, Screen, Text, Wordmark } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -69,32 +70,9 @@ export default function Welcome() {
           label={t('welcome.continueWithPhone')}
           variant="secondary"
           icon="call-outline"
-          onPress={() => router.push('/(auth)/verify-otp')}
+          onPress={() => router.push({ pathname: '/(auth)/login', params: { mode: 'phone' } })}
         />
-        <View style={styles.socialRow}>
-          <View style={styles.flex}>
-            <Button
-              label="Google"
-              variant="outline"
-              icon="logo-google"
-              size="md"
-              disabled
-              accessibilityHint={t('common.comingSoon')}
-            />
-          </View>
-          {Platform.OS === 'ios' ? (
-            <View style={styles.flex}>
-              <Button
-                label="Apple"
-                variant="outline"
-                icon="logo-apple"
-                size="md"
-                disabled
-                accessibilityHint={t('common.comingSoon')}
-              />
-            </View>
-          ) : null}
-        </View>
+        <SocialButtons />
         <Button
           label={t('welcome.haveAccount')}
           variant="ghost"
@@ -126,6 +104,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.3)',
   },
-  socialRow: { flexDirection: 'row', gap: 12 },
-  flex: { flex: 1 },
 });

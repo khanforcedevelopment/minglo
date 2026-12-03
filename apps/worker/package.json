@@ -10,17 +10,21 @@
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run test/maintenance.integration.test.ts"
   },
   "dependencies": {
     "@minglo/config": "workspace:*",
     "@minglo/database": "workspace:*",
     "@minglo/observability": "workspace:*",
+    "@minglo/security": "workspace:*",
     "@minglo/types": "workspace:*",
     "bullmq": "^5.61.0",
     "ioredis": "^5.8.0"
   },
   "devDependencies": {
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "pg": "^8.16.0",
+    "@types/pg": "^8.15.0"
   }
 }

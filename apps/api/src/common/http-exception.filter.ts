@@ -22,11 +22,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let code = 'INTERNAL_ERROR';
     let message = 'Something went wrong. Please try again.';
+    let details: unknown;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const res = exception.getResponse();
       code = HttpStatus[status] ?? 'HTTP_ERROR';
+      if (
+        typeof res === 'object' &&
+        res !== null &&
+        typeof (res as { code?: unknown }).code === 'string'
+      ) {
+        code = (res as { code: string }).code;
+        details = (res as { details?: unknown }).details;
+      }
       message =
         typeof res === 'string'
           ? res
@@ -53,7 +62,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       );
     }
 
-    const body: ApiErrorBody = { error: { code, message, requestId: String(request.id) } };
+    const body: ApiErrorBody = {
+      error: { code, message, requestId: String(request.id), ...(details ? { details } : {}) },
+    };
+    const retryAfter = (details as { retryAfterSeconds?: number } | undefined)?.retryAfterSeconds;
+    if (status === 429 && retryAfter) void reply.header('retry-after', String(retryAfter));
     void reply.status(status).send(body);
   }
 }

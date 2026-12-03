@@ -115,6 +115,174 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ProfileSetupInput = z.infer<typeof profileSetupSchema>;
 export type CursorPaginationInput = z.infer<typeof cursorPaginationSchema>;
 
+/* ------------------------------------------------------------------ */
+/* Phase 2: authentication request schemas (shared by API and mobile) */
+/* ------------------------------------------------------------------ */
+
+export const devicePlatformSchema = z.enum(['android', 'ios', 'web', 'unknown']);
+
+/** Describes the app installation. installationId is generated once per install and kept in SecureStore. */
+export const deviceInfoSchema = z.object({
+  installationId: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/, 'Invalid installation id'),
+  platform: devicePlatformSchema,
+  model: z.string().trim().max(80).optional(),
+  osVersion: z.string().trim().max(40).optional(),
+  appVersion: z.string().trim().max(40).optional(),
+});
+
+export const discoveryPreferencesSchema = z
+  .object({
+    interestedIn: interestedInSchema,
+    ageMin: z.number().int().min(MINIMUM_USER_AGE).max(99).default(MINIMUM_USER_AGE),
+    ageMax: z.number().int().min(MINIMUM_USER_AGE).max(99).default(60),
+    maxDistanceKm: z.number().int().min(1).max(500).default(80),
+  })
+  .refine((v) => v.ageMin <= v.ageMax, {
+    message: 'Minimum age must not exceed maximum age',
+    path: ['ageMax'],
+  });
+
+export const interestSlugSchema = z.string().regex(/^[a-z0-9_]{2,40}$/);
+
+/** Profile data every new account must provide at registration. */
+export const registrationProfileSchema = z.object({
+  displayName: displayNameSchema,
+  dateOfBirth: dateOfBirthSchema,
+  gender: genderSchema,
+  countryCode: countryCodeSchema,
+  relationshipGoal: relationshipGoalSchema.optional(),
+  interests: z.array(interestSlugSchema).max(10).optional(),
+  bio: z.string().trim().max(500).optional(),
+  preferences: discoveryPreferencesSchema,
+  acceptTerms: z.literal(true, { message: 'You must accept the Terms and Privacy Policy' }),
+  locale: z.enum(['en', 'ar', 'ur', 'es', 'fr', 'pt']).optional(),
+});
+
+const captchaTokenSchema = z.string().min(1).max(4096).optional();
+
+export const registerEmailRequestSchema = registrationProfileSchema.extend({
+  email: emailSchema,
+  password: passwordSchema,
+  device: deviceInfoSchema,
+  captchaToken: captchaTokenSchema,
+});
+
+export const registerPhoneRequestSchema = registrationProfileSchema.extend({
+  phone: phoneSchema,
+  device: deviceInfoSchema,
+  captchaToken: captchaTokenSchema,
+});
+
+export const challengeIdSchema = z.uuid({ message: 'Invalid challenge' });
+
+export const otpVerifyRequestSchema = z.object({
+  challengeId: challengeIdSchema,
+  code: otpSchema,
+  device: deviceInfoSchema.optional(),
+});
+
+export const otpResendRequestSchema = z.object({ challengeId: challengeIdSchema });
+
+export const emailLoginRequestSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Enter your password').max(128),
+  device: deviceInfoSchema,
+  captchaToken: captchaTokenSchema,
+});
+
+export const phoneLoginRequestSchema = z.object({
+  phone: phoneSchema,
+  device: deviceInfoSchema,
+  captchaToken: captchaTokenSchema,
+});
+
+export const recoveryCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/, 'Invalid recovery code');
+
+export const mfaVerifyRequestSchema = z
+  .object({
+    mfaToken: z.string().min(20).max(4096),
+    code: otpSchema.optional(),
+    recoveryCode: recoveryCodeSchema.optional(),
+  })
+  .refine((v) => Boolean(v.code) !== Boolean(v.recoveryCode), {
+    message: 'Provide either an authenticator code or a recovery code',
+    path: ['code'],
+  });
+
+export const refreshRequestSchema = z.object({
+  refreshToken: z.string().min(20).max(512),
+});
+
+export const forgotPasswordRequestSchema = z
+  .object({
+    email: emailSchema.optional(),
+    phone: phoneSchema.optional(),
+    captchaToken: captchaTokenSchema,
+  })
+  .refine((v) => Boolean(v.email) !== Boolean(v.phone), {
+    message: 'Provide an email or a phone number',
+    path: ['email'],
+  });
+
+export const resetPasswordRequestSchema = z.object({
+  challengeId: challengeIdSchema,
+  code: otpSchema,
+  newPassword: passwordSchema,
+});
+
+export const changePasswordRequestSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: passwordSchema,
+});
+
+export const googleLoginRequestSchema = z.object({
+  idToken: z.string().min(20).max(8192),
+  device: deviceInfoSchema,
+});
+
+export const appleLoginRequestSchema = z.object({
+  identityToken: z.string().min(20).max(8192),
+  /** The raw nonce whose SHA-256 was passed to Sign in with Apple. */
+  rawNonce: z.string().min(16).max(128),
+  device: deviceInfoSchema,
+});
+
+export const socialCompleteRequestSchema = registrationProfileSchema.extend({
+  socialToken: z.string().min(20).max(4096),
+  device: deviceInfoSchema,
+});
+
+export const totpCodeRequestSchema = z.object({ code: otpSchema });
+
+export const changeEmailRequestSchema = z.object({ email: emailSchema });
+export const changePhoneRequestSchema = z.object({ phone: phoneSchema });
+
+export const accountDeletionRequestSchema = z.object({
+  /** Required for accounts with a password; OTP-only accounts confirm with a challenge instead. */
+  password: z.string().min(1).max(128).optional(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export type DeviceInfo = z.infer<typeof deviceInfoSchema>;
+export type DiscoveryPreferencesInput = z.infer<typeof discoveryPreferencesSchema>;
+export type RegistrationProfileInput = z.infer<typeof registrationProfileSchema>;
+export type RegisterEmailRequest = z.infer<typeof registerEmailRequestSchema>;
+export type RegisterPhoneRequest = z.infer<typeof registerPhoneRequestSchema>;
+export type OtpVerifyRequest = z.infer<typeof otpVerifyRequestSchema>;
+export type EmailLoginRequest = z.infer<typeof emailLoginRequestSchema>;
+export type PhoneLoginRequest = z.infer<typeof phoneLoginRequestSchema>;
+export type MfaVerifyRequest = z.infer<typeof mfaVerifyRequestSchema>;
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
+export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+export type GoogleLoginRequest = z.infer<typeof googleLoginRequestSchema>;
+export type AppleLoginRequest = z.infer<typeof appleLoginRequestSchema>;
+export type SocialCompleteRequest = z.infer<typeof socialCompleteRequestSchema>;
+export type AccountDeletionRequest = z.infer<typeof accountDeletionRequestSchema>;
+
 /** Converts a zod error into a `{ field: message }` map for forms. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

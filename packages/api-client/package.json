@@ -31,7 +31,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@minglo/types": "workspace:*"
+    "@minglo/types": "workspace:*",
+    "@minglo/validation": "workspace:*"
   },
   "devDependencies": {}
 }

@@ -1,5 +1,8 @@
 /**
  * Realtime wire protocol (v1). Every frame is JSON: { type, id?, data? }.
+ * Authentication: the first frame must be `auth` with an API access token
+ * (tokens are never put in the URL, which ends up in proxy logs). Sending
+ * `auth` again with a fresh token extends the connection past expiry.
  * Messaging events arrive in Phase 7; unknown types get an explicit error,
  * never a silent success.
  */
@@ -7,7 +10,18 @@ export type ClientFrame =
   { type: 'ping'; id?: string } | { type: string; id?: string; data?: unknown };
 
 export type ServerFrame =
-  | { type: 'welcome'; data: { connectionId: string; heartbeatMs: number; protocol: 1 } }
+  | { type: 'hello'; data: { connectionId: string; authTimeoutMs: number; protocol: 1 } }
+  | {
+      type: 'welcome';
+      id?: string;
+      data: {
+        connectionId: string;
+        heartbeatMs: number;
+        protocol: 1;
+        userId: string;
+        expiresAt: string;
+      };
+    }
   | { type: 'pong'; id?: string; data: { serverTime: string } }
   | { type: 'error'; id?: string; data: { code: string; message: string } };
 
@@ -22,6 +36,9 @@ export const CLOSE_CODES = {
 } as const;
 
 export const MAX_FRAME_BYTES = 16 * 1024;
+
+/** Clients must send { type: 'auth', data: { accessToken } } within this window. */
+export const AUTH_TIMEOUT_MS = 10_000;
 
 export function parseClientFrame(raw: string): ClientFrame | null {
   try {

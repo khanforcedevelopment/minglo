@@ -11,7 +11,53 @@ Base URL (local): `http://localhost:4000`. OpenAPI spec: `docs/openapi.json` (re
 | GET    | `/v1/version`    | Service version, environment, minimum supported app version.                                                                                                        |
 | GET    | `/v1/app-config` | Public feature flags and public app settings (Redis-cached 30 s). Used by the app to gate features such as Live.                                                    |
 
-Not implemented yet: authentication, profiles, discovery, matching, messaging, payments. The mobile app shows these screens in dev preview with synthetic data only.
+## Authentication (Phase 2)
+
+All responses that sign a user in have the shape `AuthResult` (`packages/types`):
+
+- `{ status: 'authenticated', tokens, user }`: `tokens.accessToken` is an Ed25519-signed JWT (15 min), `tokens.refreshToken` is an opaque rotating token (30 days, session hard limit 90 days).
+- `{ status: 'challenge_required', reason, challenge }`: a code was sent. `reason` is `verify_contact`, `otp_login` or `suspicious_login`. Send it to `POST /v1/auth/otp/verify`.
+- `{ status: 'mfa_required', mfaToken }`: send an authenticator or recovery code to `POST /v1/auth/mfa/verify`.
+- `{ status: 'registration_required', socialToken }`: Google/Apple sign-in for a new person; finish with `POST /v1/auth/social/complete`.
+
+| Method | Path                       | Purpose                                                           | Per-IP limit |
+| ------ | -------------------------- | ----------------------------------------------------------------- | ------------ |
+| POST   | `/v1/auth/register/email`  | Profile + email + password + device; sends a code                 | 10 / 10 min  |
+| POST   | `/v1/auth/register/phone`  | Profile + phone + device; sends an SMS code                       | 10 / 10 min  |
+| POST   | `/v1/auth/otp/verify`      | Verify a registration, login or step-up code                      | 30 / 10 min  |
+| POST   | `/v1/auth/otp/resend`      | New code for an open challenge (60 s cooldown, max 5 sends)       | 10 / 10 min  |
+| POST   | `/v1/auth/login/email`     | Email + password                                                  | 20 / 10 min  |
+| POST   | `/v1/auth/login/phone`     | Request an SMS sign-in code (same response for unknown numbers)   | 10 / 10 min  |
+| POST   | `/v1/auth/mfa/verify`      | Complete sign-in with TOTP or recovery code                       | 20 / 10 min  |
+| POST   | `/v1/auth/social/google`   | Google ID token                                                   | 20 / 10 min  |
+| POST   | `/v1/auth/social/apple`    | Apple identity token + raw nonce                                  | 20 / 10 min  |
+| POST   | `/v1/auth/social/complete` | Create the account after social sign-in (profile + consent)       | 10 / 10 min  |
+| POST   | `/v1/auth/refresh`         | Rotate refresh token; reusing an old token revokes the session    | 60 / 10 min  |
+| POST   | `/v1/auth/password/forgot` | Send reset code (same response whether or not the account exists) | 5 / 10 min   |
+| POST   | `/v1/auth/password/reset`  | Code + new password; signs out every device                       | 10 / 10 min  |
+| POST   | `/v1/auth/logout`          | Revoke the current session (bearer)                               | global       |
+
+Signed-in (`Authorization: Bearer <accessToken>`):
+
+| Method        | Path                                                | Purpose                                           |
+| ------------- | --------------------------------------------------- | ------------------------------------------------- |
+| GET           | `/v1/me`                                            | Account summary (`AuthUser`)                      |
+| GET           | `/v1/me/sessions`                                   | Signed-in devices                                 |
+| DELETE        | `/v1/me/sessions/:id`                               | Sign out one device                               |
+| POST          | `/v1/me/sessions/revoke-others`                     | Sign out every other device                       |
+| POST          | `/v1/me/password`                                   | Change password (signs out other devices)         |
+| POST          | `/v1/me/mfa/totp/setup` · `/enable` · `/disable`    | Authenticator app (TOTP) two-step verification    |
+| POST          | `/v1/me/mfa/recovery-codes`                         | Replace the 10 recovery codes                     |
+| POST          | `/v1/me/email` · `/email/verify`                    | Change email with a code sent to the new address  |
+| POST          | `/v1/me/phone` · `/phone/verify`                    | Change phone with an SMS code                     |
+| POST / DELETE | `/v1/me/identities` · `/v1/me/identities/:provider` | Link / unlink Google or Apple                     |
+| POST / DELETE | `/v1/me/deletion`                                   | Schedule (30-day grace) / cancel account deletion |
+
+Auth error codes include `INVALID_CREDENTIALS`, `INVALID_CODE` (with `attemptsLeft`), `ACCOUNT_EXISTS`, `ACCOUNT_EXISTS_LINK_REQUIRED`, `DISPOSABLE_EMAIL`, `DEVICE_ACCOUNT_LIMIT`, `CAPTCHA_REQUIRED`, `ACCOUNT_TEMPORARILY_LOCKED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_BANNED`, `PROVIDER_NOT_CONFIGURED`.
+
+In development only, `OTP_DEV_ECHO=true` adds `challenge.devCode` to responses so you can test without a provider; it is ignored in every other environment.
+
+Not implemented yet: profiles editing, discovery, matching, messaging, payments.
 
 ## Conventions
 
@@ -23,4 +69,4 @@ Not implemented yet: authentication, profiles, discovery, matching, messaging, p
 
 ## Realtime protocol (`ws://localhost:4100/ws`)
 
-JSON frames `{ "type": string, "id"?: string, "data"?: unknown }`, max 16 KB. Server sends `welcome` on connect; `ping` → `pong`; other types → `error: NOT_IMPLEMENTED`. Close codes: 1012 restart/drain, 1013 at capacity, 4401 unauthorized, 1009 frame too large.
+JSON frames `{ "type": string, "id"?: string, "data"?: unknown }`, max 16 KB. Server sends `hello` on connect; the client must send `{ "type": "auth", "data": { "accessToken" } }` within 10 s, then gets `welcome` with `userId` and `expiresAt`. The socket is closed (4401) when the token expires unless the client re-sends `auth` with a fresh token, and within one heartbeat of the session being revoked; `ping` → `pong`; other types → `error: NOT_IMPLEMENTED`. Close codes: 1012 restart/drain, 1013 at capacity, 4401 unauthorized, 1009 frame too large.

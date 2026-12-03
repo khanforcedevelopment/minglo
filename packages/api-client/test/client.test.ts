@@ -66,3 +66,50 @@ describe('compareVersions', () => {
     expect(compareVersions('0.9.9', '1.0.0')).toBe(-1);
   });
 });
+
+describe('token refresh', () => {
+  it('refreshes once on 401 and retries with the new token', async () => {
+    const seen: string[] = [];
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>).Authorization ?? '';
+      seen.push(auth);
+      return auth === 'Bearer fresh'
+        ? jsonResponse(200, { ok: true })
+        : jsonResponse(401, { error: { code: 'UNAUTHORIZED', message: 'x', requestId: 'r' } });
+    });
+    const refreshAccessToken = vi.fn(async () => 'fresh');
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getAccessToken: () => 'stale',
+      refreshAccessToken,
+    });
+    await expect(client.request('/v1/me')).resolves.toEqual({ ok: true });
+    expect(seen).toEqual(['Bearer stale', 'Bearer fresh']);
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+  });
+
+  it('never refreshes for anonymous requests and gives up when refresh fails', async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(401, { error: { code: 'INVALID_CREDENTIALS', message: 'x', requestId: 'r' } }),
+    );
+    const refreshAccessToken = vi.fn(async () => null);
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getAccessToken: () => 'tok',
+      refreshAccessToken,
+    });
+    await expect(
+      client.request('/v1/auth/login/email', { method: 'POST', body: {}, anonymous: true }),
+    ).rejects.toBeInstanceOf(ApiClientError);
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+    expect(
+      (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].headers,
+    ).not.toHaveProperty('Authorization');
+
+    await expect(client.request('/v1/me')).rejects.toBeInstanceOf(ApiClientError);
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});

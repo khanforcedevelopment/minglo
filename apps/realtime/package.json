@@ -18,7 +18,8 @@
     "@minglo/observability": "workspace:*",
     "@minglo/types": "workspace:*",
     "fastify": "^5.6.0",
-    "ioredis": "^5.8.0"
+    "ioredis": "^5.8.0",
+    "jose": "^6.2.19"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1",
