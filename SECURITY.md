@@ -11,16 +11,32 @@
 - **Age**: 18+ enforced in shared validation, in the API layer (`isAdult`) and by a DB trigger on `users` (defence in depth).
 - **Logging**: pino redaction of passwords, tokens, OTP codes, auth headers, cookies, emails/phones in known paths. DB/Redis connection strings are scrubbed from readiness errors.
 - **HTTP**: helmet headers, CORS allow-list from env, 1 MB body limit, 30 s connection timeout, Redis-backed rate limiting, sanitized request ids, uniform error bodies (no stack traces).
-- **Realtime**: unauthenticated sockets rejected outside dev/test (4401), frame cap 16 KB, backpressure disconnect, connection cap.
+- **Realtime**: every socket must authenticate with an access token within 10 s (4401 otherwise, in every environment), frame cap 16 KB, backpressure disconnect, connection cap.
 - **Database**: RLS enabled everywhere (deny by default), append-only audit and consent tables, partitioned audit log, synthetic-data flag, seed refuses outside dev/test.
 - **Location privacy**: helpers to coarsen coordinates and bucket distances so exact location never leaves the server.
 - **Admin**: no public signup; Phase 1 UI reachable only when `NODE_ENV !== 'production'` and `ADMIN_DEV_PREVIEW=true`. Admin RBAC + MFA schema is in place; real admin auth is Phase 13. Security headers + `noindex`.
-- **Mobile**: preferences persisted in SecureStore; no tokens stored yet (auth is Phase 2). Unimplemented actions are disabled rather than faked.
+- **Mobile**: refresh token and installation id in SecureStore; access token in memory only. Unimplemented actions are disabled rather than faked.
 - **Supply chain**: lockfile committed, `pnpm audit` in CI, Dependabot, restricted `onlyBuiltDependencies`.
+
+## Authentication and account security (Phase 2)
+
+- **Passwords**: argon2id (19 MiB, t=2, p=1). Unknown accounts still run a dummy verify so timing does not reveal whether an email exists. Minimum 10 characters with a letter and a digit.
+- **Tokens**: Ed25519 JWT access tokens (15 min, `iss`/`aud` checked, `sid` claim). Opaque refresh tokens are stored as SHA-256 hashes and rotate on every use; presenting a used token revokes the whole session (theft detection). Sessions have a 90-day absolute limit.
+- **Revocation**: logout, password change/reset, suspension, MFA changes and deletion revoke sessions in Postgres and push a short-lived marker to Redis, so access tokens stop working immediately on the API and realtime gateway. If Redis is down the check fails open (logged) and tokens still expire within 15 minutes.
+- **OTP**: 6-digit codes, HMAC-hashed with a server pepper, 10-minute expiry, 5 attempts, 60 s resend cooldown, max 5 sends, per-destination (5/h) and per-IP (30/h) send limits. Codes travel to the worker only inside AES-256-GCM sealed outbox payloads bound to the challenge id. Phone login and password reset answer identically for unknown accounts (no enumeration).
+- **MFA**: optional TOTP (RFC 6238) with replay protection (a time step can be used once) and 10 single-use recovery codes (HMAC-stored). TOTP secrets are sealed with AES-256-GCM at rest. MFA tokens are single-use and expire in 5 minutes.
+- **Suspicious sign-in**: a new device combined with a new country (from a trusted edge header) or recent failed attempts triggers an emailed/SMS step-up code and a `auth.suspicious_login` event.
+- **Brute force**: account lockout after 10 failures in 15 minutes, per-IP login limit, Redis-backed per-route rate limits.
+- **Registration abuse**: max 2 accounts per app installation in 30 days, disposable-email blocklist, normalised-email uniqueness (Gmail dots/`+tags`), per-IP velocity risk score with CAPTCHA (Cloudflare Turnstile or hCaptcha) when configured. Without a CAPTCHA provider, high-risk sign-ups are refused.
+- **Age**: 18+ checked in validation, API and a DB trigger; the explicit 18+ confirmation is stored as a consent record with terms and privacy acceptance (document version recorded).
+- **Social sign-in**: Google and Apple tokens verified against the providers' JWKS (issuer, audience, expiry; Apple nonce). An existing email account is never linked automatically; the person signs in and links from settings.
+- **Accounts**: suspensions/bans block sign-in and revoke sessions (expired suspensions lift automatically). Deletion has a 30-day grace period, then a worker job hard-deletes the user (cascade) and keeps an anonymised completion record.
+- **Logging**: identifiers, IPs and install ids are stored only as HMACs in `auth_events`; the log is append-only.
+- **Secrets**: `pnpm setup:dev-secrets` generates local keys into `.env` (gitignored). Production keys must come from a secret manager.
 
 ## Not yet implemented (tracked)
 
-Authentication/session management, admin authentication + MFA, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Admin authentication + MFA (Phase 13), admin UI for suspensions, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Reporting
 

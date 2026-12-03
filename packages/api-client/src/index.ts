@@ -1,10 +1,29 @@
 import type {
   ApiErrorBody,
+  AuthResult,
+  AuthUser,
   HealthResponse,
+  OtpChallengeInfo,
   PublicAppConfig,
   ReadinessResponse,
+  RecoveryCodesResponse,
+  SessionInfo,
+  TotpSetupResponse,
   VersionResponse,
 } from '@minglo/types';
+import type {
+  AppleLoginRequest,
+  EmailLoginRequest,
+  ForgotPasswordRequest,
+  GoogleLoginRequest,
+  MfaVerifyRequest,
+  OtpVerifyRequest,
+  PhoneLoginRequest,
+  RegisterEmailRequest,
+  RegisterPhoneRequest,
+  ResetPasswordRequest,
+  SocialCompleteRequest,
+} from '@minglo/validation';
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -13,6 +32,12 @@ export interface ApiClientOptions {
   getAccessToken?: () => string | null | Promise<string | null>;
   fetchImpl?: typeof fetch;
   defaultHeaders?: Record<string, string>;
+  /**
+   * Called once when an authenticated request gets 401. Should rotate the
+   * refresh token (single-flight) and return the new access token, or null
+   * when the user must sign in again.
+   */
+  refreshAccessToken?: () => Promise<string | null>;
 }
 
 export class ApiClientError extends Error {
@@ -21,6 +46,7 @@ export class ApiClientError extends Error {
     public readonly status: number,
     public readonly code: string,
     public readonly requestId?: string,
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -37,6 +63,8 @@ export interface RequestOptions {
   query?: Record<string, string | number | boolean | undefined>;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  /** Skip the Authorization header (public auth endpoints). */
+  anonymous?: boolean;
 }
 
 export function createApiClient(options: ApiClientOptions) {
@@ -45,6 +73,27 @@ export function createApiClient(options: ApiClientOptions) {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
 
   async function request<T>(path: string, req: RequestOptions = {}): Promise<T> {
+    try {
+      return await send<T>(path, req, null);
+    } catch (err) {
+      if (
+        err instanceof ApiClientError &&
+        err.status === 401 &&
+        !req.anonymous &&
+        options.refreshAccessToken
+      ) {
+        const fresh = await options.refreshAccessToken();
+        if (fresh) return send<T>(path, req, fresh);
+      }
+      throw err;
+    }
+  }
+
+  async function send<T>(
+    path: string,
+    req: RequestOptions,
+    tokenOverride: string | null,
+  ): Promise<T> {
     const url = new URL(`${baseUrl}${path.startsWith('/') ? path : `/${path}`}`);
     for (const [k, v] of Object.entries(req.query ?? {})) {
       if (v !== undefined) url.searchParams.set(k, String(v));
@@ -56,7 +105,7 @@ export function createApiClient(options: ApiClientOptions) {
     };
     if (req.body !== undefined) headers['Content-Type'] = 'application/json';
     if (req.idempotencyKey) headers['Idempotency-Key'] = req.idempotencyKey;
-    const token = await options.getAccessToken?.();
+    const token = req.anonymous ? null : (tokenOverride ?? (await options.getAccessToken?.()));
     if (token) headers.Authorization = `Bearer ${token}`;
 
     const controller = new AbortController();
@@ -92,6 +141,7 @@ export function createApiClient(options: ApiClientOptions) {
         response.status,
         body?.error?.code ?? 'HTTP_ERROR',
         body?.error?.requestId ?? response.headers.get('x-request-id') ?? undefined,
+        (body?.error?.details as Record<string, unknown> | undefined) ?? undefined,
       );
     }
     return data as T;
@@ -103,7 +153,71 @@ export function createApiClient(options: ApiClientOptions) {
     ready: () => request<ReadinessResponse>('/ready'),
     version: () => request<VersionResponse>('/v1/version'),
     appConfig: () => request<PublicAppConfig>('/v1/app-config'),
+    auth: {
+      registerEmail: (body: RegisterEmailRequest) =>
+        post<AuthResult>('/v1/auth/register/email', body),
+      registerPhone: (body: RegisterPhoneRequest) =>
+        post<AuthResult>('/v1/auth/register/phone', body),
+      verifyOtp: (body: OtpVerifyRequest) => post<AuthResult>('/v1/auth/otp/verify', body),
+      resendOtp: (challengeId: string) =>
+        post<OtpChallengeInfo>('/v1/auth/otp/resend', { challengeId }),
+      loginEmail: (body: EmailLoginRequest) => post<AuthResult>('/v1/auth/login/email', body),
+      loginPhone: (body: PhoneLoginRequest) => post<AuthResult>('/v1/auth/login/phone', body),
+      verifyMfa: (body: MfaVerifyRequest) => post<AuthResult>('/v1/auth/mfa/verify', body),
+      google: (body: GoogleLoginRequest) => post<AuthResult>('/v1/auth/social/google', body),
+      apple: (body: AppleLoginRequest) => post<AuthResult>('/v1/auth/social/apple', body),
+      completeSocial: (body: SocialCompleteRequest) =>
+        post<AuthResult>('/v1/auth/social/complete', body),
+      refresh: (refreshToken: string) => post<AuthResult>('/v1/auth/refresh', { refreshToken }),
+      forgotPassword: (body: ForgotPasswordRequest) =>
+        post<OtpChallengeInfo>('/v1/auth/password/forgot', body),
+      resetPassword: (body: ResetPasswordRequest) =>
+        post<{ status: 'ok' }>('/v1/auth/password/reset', body),
+      logout: () => request<void>('/v1/auth/logout', { method: 'POST' }),
+    },
+    me: {
+      get: () => request<AuthUser>('/v1/me'),
+      sessions: () => request<{ items: SessionInfo[] }>('/v1/me/sessions'),
+      revokeSession: (id: string) =>
+        request<void>(`/v1/me/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      revokeOtherSessions: () =>
+        request<{ revoked: number }>('/v1/me/sessions/revoke-others', { method: 'POST' }),
+      changePassword: (currentPassword: string, newPassword: string) =>
+        request<void>('/v1/me/password', {
+          method: 'POST',
+          body: { currentPassword, newPassword },
+        }),
+      mfaSetup: () => request<TotpSetupResponse>('/v1/me/mfa/totp/setup', { method: 'POST' }),
+      mfaEnable: (code: string) =>
+        request<RecoveryCodesResponse>('/v1/me/mfa/totp/enable', {
+          method: 'POST',
+          body: { code },
+        }),
+      mfaDisable: (code: string) =>
+        request<void>('/v1/me/mfa/totp/disable', { method: 'POST', body: { code } }),
+      regenerateRecoveryCodes: (code: string) =>
+        request<RecoveryCodesResponse>('/v1/me/mfa/recovery-codes', {
+          method: 'POST',
+          body: { code },
+        }),
+      startEmailChange: (email: string) =>
+        request<OtpChallengeInfo>('/v1/me/email', { method: 'POST', body: { email } }),
+      confirmEmailChange: (challengeId: string, code: string) =>
+        request<AuthUser>('/v1/me/email/verify', { method: 'POST', body: { challengeId, code } }),
+      startPhoneChange: (phone: string) =>
+        request<OtpChallengeInfo>('/v1/me/phone', { method: 'POST', body: { phone } }),
+      confirmPhoneChange: (challengeId: string, code: string) =>
+        request<AuthUser>('/v1/me/phone/verify', { method: 'POST', body: { challengeId, code } }),
+      requestDeletion: (body: { password?: string; reason?: string }) =>
+        request<{ scheduledFor: string }>('/v1/me/deletion', { method: 'POST', body }),
+      cancelDeletion: () =>
+        request<{ cancelled: boolean }>('/v1/me/deletion', { method: 'DELETE' }),
+    },
   };
+
+  function post<T>(path: string, body: unknown): Promise<T> {
+    return request<T>(path, { method: 'POST', body, anonymous: true });
+  }
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

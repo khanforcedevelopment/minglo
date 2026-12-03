@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
     "lint": "eslint src test",
     "test": "vitest run",
-    "openapi": "node dist/openapi.js"
+    "openapi": "node dist/openapi.js",
+    "test:integration": "vitest run --config vitest.integration.mts"
   },
   "dependencies": {
     "@fastify/helmet": "^13.0.1",
@@ -19,12 +20,16 @@
     "@minglo/config": "workspace:*",
     "@minglo/database": "workspace:*",
     "@minglo/observability": "workspace:*",
+    "@minglo/security": "workspace:*",
     "@minglo/types": "workspace:*",
+    "@minglo/validation": "workspace:*",
     "@nestjs/common": "^11.1.6",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-fastify": "^11.1.6",
     "@nestjs/swagger": "^11.2.0",
+    "@node-rs/argon2": "^2.2.2",
     "ioredis": "^5.8.0",
+    "jose": "^6.2.19",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -33,6 +38,8 @@
     "@nestjs/testing": "^11.1.6",
     "@swc/cli": "^0.7.8",
     "@swc/core": "^1.13.5",
-    "unplugin-swc": "^1.5.7"
+    "unplugin-swc": "^1.5.7",
+    "pg": "^8.16.0",
+    "@types/pg": "^8.15.0"
   }
 }

@@ -5,13 +5,14 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Chip, ListGroup, ListItem, PreviewBanner, Screen, Text } from '@/components/ui';
 import { applyLocale } from '@/i18n';
-import { useApiHealth } from '@/lib/api';
+import { api, useApiHealth } from '@/lib/api';
 import { env } from '@/lib/env';
 import { type ThemePreference, usePreferences } from '@/stores/preferences';
+import { signOutLocally } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function Settings() {
@@ -27,6 +28,13 @@ export default function Settings() {
       ? t('settings.online')
       : t('settings.offline');
   const switchColors = { true: colors.primary, false: colors.border };
+
+  const logout = async () => {
+    // Revoke server-side first (best effort), then always clear local tokens.
+    await api.auth.logout().catch(() => undefined);
+    await signOutLocally();
+    router.replace('/(auth)/welcome');
+  };
 
   return (
     <Screen scroll>
@@ -127,17 +135,25 @@ export default function Settings() {
           }}
         />
         <ListItem
+          icon="shield-checkmark-outline"
+          title={t('security.title')}
+          onPress={() => router.push('/security')}
+        />
+        <ListItem
           icon="log-out-outline"
           title={t('settings.logout')}
-          subtitle={t('settings.availableLater')}
-          disabled
+          onPress={() =>
+            Alert.alert(t('settings.logout'), t('security.logoutConfirm'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('settings.logout'), style: 'destructive', onPress: () => void logout() },
+            ])
+          }
         />
         <ListItem
           icon="trash-outline"
           title={t('settings.deleteAccount')}
-          subtitle={t('settings.availableLater')}
           destructive
-          disabled
+          onPress={() => router.push('/security')}
         />
       </ListGroup>
 

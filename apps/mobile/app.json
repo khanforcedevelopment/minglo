@@ -9,15 +9,18 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#07060B",
     "primaryColor": "#6C2BD9",
-    "description": "Minglo — Meet. Match. Mingle.",
+    "description": "Minglo \u2014 Meet. Match. Mingle.",
     "ios": {
       "bundleIdentifier": "com.minglo.app",
       "buildNumber": "1",
       "supportsTablet": false,
-      "config": { "usesNonExemptEncryption": false },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.minglo.app",
@@ -47,14 +50,18 @@
           "imageWidth": 140,
           "resizeMode": "contain",
           "backgroundColor": "#07060B",
-          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#07060B" }
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#07060B"
+          }
         }
       ],
       "expo-status-bar",
       "expo-font",
       "expo-secure-store",
       "expo-localization",
-      "expo-image"
+      "expo-image",
+      "expo-apple-authentication"
     ],
     "extra": {
       "supportsRTL": true

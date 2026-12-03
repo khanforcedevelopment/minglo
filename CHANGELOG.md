@@ -2,7 +2,28 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.1.0] — 2026-12-03 — Phase 1: Foundation (pending owner approval)
+## [0.2.0] — 2026-12-03 — Phase 2: Authentication and account security (pending owner approval)
+
+### Added
+
+- Own authentication service: argon2id passwords, Ed25519 JWT access tokens, rotating refresh tokens with reuse detection, 90-day session limit, Redis-backed instant revocation.
+- Email and phone registration with display name, date of birth (18+), gender, country, discovery preferences and recorded consent; OTP verification and resend.
+- Google and Apple ID-token sign-in, account linking/unlinking, no automatic linking by email.
+- Password recovery, password change, email/phone change with verification.
+- Optional TOTP two-step verification with recovery codes.
+- Device and session management; suspicious sign-in step-up codes; lockout; device account cap; disposable email block; risk-based CAPTCHA (server side).
+- Account suspension/ban service and account deletion with a 30-day grace period and worker hard-delete.
+- Worker OTP delivery (dev console, Resend and Twilio adapters) and maintenance jobs.
+- Realtime first-frame authentication.
+- Mobile auth flows, security screen and translations in 6 languages.
+- `pnpm setup:dev-secrets` for local key generation; API and worker integration tests.
+
+### Changed
+
+- Realtime no longer accepts anonymous connections in development.
+- `users` may have neither email nor phone (Apple accounts with hidden email).
+
+## [0.1.0] — 2026-12-03 — Phase 1: Foundation (approved)
 
 ### Added
 

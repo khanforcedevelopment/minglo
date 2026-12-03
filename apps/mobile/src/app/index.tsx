@@ -15,6 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useTranslation } from 'react-i18next';
 import { LogoMark, Text } from '@/components/ui';
 import { usePreferences } from '@/stores/preferences';
+import { refreshSession, useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Animated brand splash shown after the native splash, then routes onward. */
@@ -30,7 +31,14 @@ export default function Splash() {
   const glow = useSharedValue(0);
 
   useEffect(() => {
-    const go = () => router.replace(onboardingComplete ? '/(auth)/welcome' : '/(auth)/onboarding');
+    // Restore the session (refresh-token rotation) while the animation plays.
+    const restored = refreshSession();
+    const go = () => {
+      void restored.then(() => {
+        if (useSession.getState().status === 'signedIn') router.replace('/(tabs)/match');
+        else router.replace(onboardingComplete ? '/(auth)/welcome' : '/(auth)/onboarding');
+      });
+    };
     logoOpacity.value = withTiming(1, { duration: 320 });
     logoScale.value = withSequence(
       withSpring(1.08, motion.spring.bouncy),

@@ -1,0 +1,69 @@
+import { ApiClientError } from '@minglo/api-client';
+import type { AuthResult } from '@minglo/types';
+import { router } from 'expo-router';
+import type { TFunction } from 'i18next';
+import { useAuthFlow } from '@/stores/authFlow';
+import { applyTokens } from '@/stores/session';
+
+/** Moves the user to the next screen for any sign-in/sign-up result. */
+export async function handleAuthResult(result: AuthResult): Promise<void> {
+  const flow = useAuthFlow.getState();
+  switch (result.status) {
+    case 'authenticated':
+      await applyTokens(result.tokens, result.user);
+      flow.reset();
+      router.replace('/(tabs)/match');
+      return;
+    case 'challenge_required':
+      flow.setChallenge(result.challenge, result.reason);
+      router.push('/(auth)/verify-otp');
+      return;
+    case 'mfa_required':
+      flow.setMfaToken(result.mfaToken);
+      router.push('/(auth)/mfa');
+      return;
+    case 'registration_required':
+      flow.setDraft({
+        method: 'social',
+        socialToken: result.socialToken,
+        email: result.email ?? undefined,
+      });
+      router.push('/(auth)/profile-setup');
+      return;
+  }
+}
+
+const CODE_TO_KEY: Record<string, string> = {
+  INVALID_CREDENTIALS: 'authFlow.errors.invalidCredentials',
+  INVALID_CODE: 'authFlow.errors.invalidCode',
+  OTP_ATTEMPTS_EXCEEDED: 'authFlow.errors.locked',
+  ACCOUNT_EXISTS: 'authFlow.errors.accountExists',
+  ACCOUNT_EXISTS_LINK_REQUIRED: 'authFlow.errors.linkRequired',
+  ACCOUNT_TEMPORARILY_LOCKED: 'authFlow.errors.locked',
+  RATE_LIMITED: 'authFlow.errors.locked',
+  OTP_RATE_LIMITED: 'authFlow.errors.locked',
+  OTP_RESEND_TOO_SOON: 'authFlow.errors.locked',
+  LOGIN_RATE_LIMITED: 'authFlow.errors.locked',
+  TEMPORARILY_BLOCKED: 'authFlow.errors.locked',
+  ACCOUNT_SUSPENDED: 'authFlow.errors.suspended',
+  ACCOUNT_BANNED: 'authFlow.errors.banned',
+  DEVICE_ACCOUNT_LIMIT: 'authFlow.errors.deviceLimit',
+  DISPOSABLE_EMAIL: 'authFlow.errors.disposableEmail',
+  REAUTH_REQUIRED: 'authFlow.errors.reauth',
+  UNAUTHORIZED: 'authFlow.errors.sessionExpired',
+  PROVIDER_NOT_CONFIGURED: 'authFlow.socialNotConfigured',
+};
+
+/** Translates API errors into user-facing text; field errors are returned separately. */
+export function describeError(
+  err: unknown,
+  t: TFunction,
+): { message: string; fields: Record<string, string> } {
+  if (err instanceof ApiClientError) {
+    if (err.isNetworkError) return { message: t('authFlow.errors.network'), fields: {} };
+    const fields = (err.details?.fields as Record<string, string> | undefined) ?? {};
+    const key = CODE_TO_KEY[err.code];
+    return { message: key ? t(key) : err.message || t('authFlow.errors.generic'), fields };
+  }
+  return { message: t('authFlow.errors.generic'), fields: {} };
+}

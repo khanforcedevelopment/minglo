@@ -14,6 +14,56 @@ const common = {
   GIT_COMMIT: z.string().optional(),
 };
 
+const csv = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
+/** PEM values are often stored with literal "\n" in env files; normalise them. */
+const pem = z
+  .string()
+  .min(1)
+  .transform((v) => v.replace(/\\n/g, '\n'));
+
+/**
+ * Authentication settings. Generate local values with `pnpm setup:dev-secrets`.
+ * Staging/production values come from the secret manager, never from git.
+ */
+const authEnv = {
+  AUTH_JWT_PRIVATE_KEY: pem.refine((v) => v.includes('PRIVATE KEY'), 'Must be a PEM private key'),
+  AUTH_JWT_PUBLIC_KEY: pem.refine((v) => v.includes('PUBLIC KEY'), 'Must be a PEM public key'),
+  AUTH_JWT_KEY_ID: z.string().min(1).default('minglo-dev-1'),
+  AUTH_ISSUER: z.string().default('minglo-api'),
+  AUTH_AUDIENCE: z.string().default('minglo-app'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  SESSION_MAX_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+  /** HMAC key for hashing identifiers (IPs, install ids, contacts, OTP codes). */
+  AUTH_HASH_PEPPER: z.string().min(32, 'Use at least 32 characters'),
+  /** base64 32-byte key for AES-256-GCM sealing (TOTP secrets, OTP delivery payloads). */
+  DATA_SEALING_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/, 'Must be 32 bytes, base64 encoded'),
+  OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(1800).default(600),
+  OTP_RESEND_SECONDS: z.coerce.number().int().min(15).max(600).default(60),
+  OTP_MAX_SENDS: z.coerce.number().int().min(1).max(10).default(5),
+  /** Development convenience: return the OTP in the API response. Ignored outside development. */
+  OTP_DEV_ECHO: bool,
+  LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(50).default(10),
+  LOGIN_LOCKOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+  MAX_ACCOUNTS_PER_DEVICE: z.coerce.number().int().min(1).max(20).default(2),
+  ACCOUNT_DELETION_GRACE_DAYS: z.coerce.number().int().min(0).max(90).default(30),
+  GOOGLE_OAUTH_CLIENT_IDS: csv,
+  APPLE_CLIENT_IDS: csv,
+  CAPTCHA_PROVIDER: z.enum(['none', 'turnstile', 'hcaptcha']).default('none'),
+  CAPTCHA_SECRET: z.string().optional(),
+  /** Header set by the edge/CDN with the client country (e.g. cf-ipcountry). Empty = unknown. */
+  TRUSTED_COUNTRY_HEADER: z.string().default(''),
+};
+
 export const apiEnvSchema = z.object({
   ...common,
   API_HOST: z.string().default('0.0.0.0'),
@@ -34,10 +84,14 @@ export const apiEnvSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
   REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).default(15000),
   ENABLE_API_DOCS: bool,
+  ...authEnv,
 });
 
 export const realtimeEnvSchema = z.object({
   ...common,
+  AUTH_JWT_PUBLIC_KEY: authEnv.AUTH_JWT_PUBLIC_KEY,
+  AUTH_ISSUER: authEnv.AUTH_ISSUER,
+  AUTH_AUDIENCE: authEnv.AUTH_AUDIENCE,
   REALTIME_HOST: z.string().default('0.0.0.0'),
   REALTIME_PORT: port.default(4100),
   REDIS_URL: z.string().url(),
@@ -51,6 +105,15 @@ export const workerEnvSchema = z.object({
   REDIS_URL: z.string().url(),
   DATABASE_URL: z.string().url(),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(5),
+  DATA_SEALING_KEY: authEnv.DATA_SEALING_KEY,
+  /** console (development only), resend, smtp-disabled. */
+  EMAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
+  EMAIL_FROM: z.string().default('Minglo <no-reply@minglo.example>'),
+  RESEND_API_KEY: z.string().optional(),
+  SMS_PROVIDER: z.enum(['console', 'twilio']).default('console'),
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  TWILIO_FROM_NUMBER: z.string().optional(),
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

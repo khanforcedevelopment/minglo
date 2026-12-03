@@ -4,6 +4,9 @@ import { createPool, pingDatabase } from '@minglo/database';
 import { createLogger } from '@minglo/observability';
 import { type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
+import { type OutboxEnvelope, handleDomainEvent } from './delivery/handlers';
+import { PermanentDeliveryError, createProviders } from './delivery/providers';
+import { cleanupAuthArtifacts, processDueDeletions } from './maintenance';
 import { relayOutboxBatch } from './outbox';
 import { type DeadLetterPayload, QUEUES, defaultJobOptions, isFinalFailure } from './queues';
 
@@ -26,12 +29,24 @@ async function main(): Promise<void> {
     applicationName: 'minglo-worker',
   });
 
+  const providers = createProviders(env, logger);
+
   const systemQueue = new Queue(QUEUES.system, { connection, defaultJobOptions });
   const domainEvents = new Queue(QUEUES.domainEvents, { connection, defaultJobOptions });
   const deadLetter = new Queue(QUEUES.deadLetter, { connection });
 
   // Repeating schedulers are idempotent upserts, safe across many replicas.
   await systemQueue.upsertJobScheduler('outbox-relay', { every: 5_000 }, { name: 'outbox.relay' });
+  await systemQueue.upsertJobScheduler(
+    'account-deletions',
+    { every: 10 * 60_000 },
+    { name: 'account.process-deletions' },
+  );
+  await systemQueue.upsertJobScheduler(
+    'auth-cleanup',
+    { every: 60 * 60_000 },
+    { name: 'auth.cleanup' },
+  );
   await systemQueue.upsertJobScheduler(
     'heartbeat',
     { every: 30_000 },
@@ -51,6 +66,13 @@ async function main(): Promise<void> {
           if (count > 0) logger.info({ count }, 'outbox events relayed');
           return { relayed: count };
         }
+        case 'account.process-deletions': {
+          const deleted = await processDueDeletions(pool);
+          if (deleted > 0) logger.info({ deleted }, 'scheduled account deletions completed');
+          return { deleted };
+        }
+        case 'auth.cleanup':
+          return cleanupAuthArtifacts(pool);
         case 'system.heartbeat':
           await connection.set('worker:heartbeat', new Date().toISOString(), 'EX', 120);
           return { ok: true };
@@ -61,16 +83,29 @@ async function main(): Promise<void> {
     { connection, concurrency: 1 },
   );
 
-  // Domain events have no consumers until later phases; they are acknowledged
-  // and counted so the pipeline can be verified end-to-end.
+  // Domain events from the outbox. Unknown events are acknowledged so the
+  // pipeline never blocks; permanent delivery failures are not retried.
   const domainWorker = new Worker(
     QUEUES.domainEvents,
     async (job: Job) => {
-      logger.info(
-        { event: job.name, jobId: job.id },
-        'domain event received (no handlers registered yet)',
-      );
-      return { handled: false };
+      try {
+        const handled = await handleDomainEvent(job.name, job.data as OutboxEnvelope, {
+          sealingKey: env.DATA_SEALING_KEY,
+          email: providers.email,
+          sms: providers.sms,
+          logger,
+        });
+        return { handled };
+      } catch (err) {
+        if (err instanceof PermanentDeliveryError) {
+          logger.error(
+            { event: job.name, jobId: job.id, err: err.message },
+            'permanent delivery failure',
+          );
+          await job.discard();
+        }
+        throw err;
+      }
     },
     { connection, concurrency: env.WORKER_CONCURRENCY },
   );

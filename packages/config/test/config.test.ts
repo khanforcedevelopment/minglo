@@ -24,6 +24,13 @@ describe('feature flags', () => {
   });
 });
 
+const authVars = {
+  AUTH_JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----',
+  AUTH_JWT_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\\nabc\\n-----END PUBLIC KEY-----',
+  AUTH_HASH_PEPPER: 'x'.repeat(32),
+  DATA_SEALING_KEY: 'A'.repeat(43) + '=',
+};
+
 describe('parseEnv', () => {
   it('applies defaults and coerces numbers', () => {
     const env = parseEnv(apiEnvSchema, {
@@ -31,11 +38,31 @@ describe('parseEnv', () => {
       REDIS_URL: 'redis://localhost:6379',
       API_PORT: '4001',
       CORS_ORIGINS: 'http://a.test, http://b.test',
+      GOOGLE_OAUTH_CLIENT_IDS: 'a.apps.googleusercontent.com',
+      ...authVars,
     });
     expect(env.API_PORT).toBe(4001);
     expect(env.APP_ENV).toBe('development');
     expect(env.CORS_ORIGINS).toEqual(['http://a.test', 'http://b.test']);
     expect(env.ENABLE_API_DOCS).toBe(false);
+    expect(env.ACCESS_TOKEN_TTL_SECONDS).toBe(900);
+    expect(env.GOOGLE_OAUTH_CLIENT_IDS).toEqual(['a.apps.googleusercontent.com']);
+    expect(env.AUTH_JWT_PRIVATE_KEY).toBe(
+      '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----',
+    );
+    expect(env.CAPTCHA_PROVIDER).toBe('none');
+  });
+
+  it('rejects weak auth secrets', () => {
+    expect(() =>
+      parseEnv(apiEnvSchema, {
+        DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+        REDIS_URL: 'redis://localhost:6379',
+        ...authVars,
+        AUTH_HASH_PEPPER: 'short',
+        DATA_SEALING_KEY: 'bm90LTMyLWJ5dGVz',
+      }),
+    ).toThrow(/AUTH_HASH_PEPPER[\s\S]*DATA_SEALING_KEY/);
   });
 
   it('reports missing variables without leaking values', () => {

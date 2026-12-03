@@ -28,6 +28,7 @@ Requirements: Node >= 22.12, pnpm 10, Docker.
 ```bash
 pnpm install
 cp .env.example .env            # local-only values, never commit .env
+pnpm setup:dev-secrets          # local auth keys (JWT, pepper, sealing key) into .env
 pnpm docker:up                  # Postgres 16 + PostGIS, Redis 7
 pnpm build:packages
 pnpm db:migrate

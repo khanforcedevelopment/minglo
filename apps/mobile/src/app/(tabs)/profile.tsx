@@ -14,13 +14,17 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function ProfileScreen() {
+  const user = useSession((st) => st.user);
   const { t } = useTranslation();
   const { colors, gradients, radii, spacing } = useTheme();
   // No signed-in user exists until Phase 2; completion shows the empty starting point.
   const completion = 0;
+
+  const displayName = user?.displayName ?? t('profile.previewName');
 
   return (
     <Screen scroll>
@@ -36,9 +40,9 @@ export default function ProfileScreen() {
         }
       />
       <Animated.View entering={FadeInDown.duration(400)} style={styles.center}>
-        <Avatar name={t('profile.previewName')} size={112} ring />
+        <Avatar name={displayName} size={112} ring />
         <Text variant="title2" style={{ marginTop: spacing.md }}>
-          {t('profile.previewName')}
+          {displayName}
         </Text>
         <Text variant="footnote" tone="muted" style={{ marginTop: 2 }}>
           {t('profile.completion', { percent: completion })}

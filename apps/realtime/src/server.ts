@@ -5,7 +5,14 @@ import type { Logger } from '@minglo/observability';
 import type { HealthResponse, ReadinessResponse } from '@minglo/types';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { RawData, WebSocket } from 'ws';
-import { CLOSE_CODES, MAX_FRAME_BYTES, type ServerFrame, parseClientFrame } from './protocol';
+import type { SocketAuthenticator, SocketPrincipal } from './auth';
+import {
+  AUTH_TIMEOUT_MS,
+  CLOSE_CODES,
+  MAX_FRAME_BYTES,
+  type ServerFrame,
+  parseClientFrame,
+} from './protocol';
 
 /** Minimal Redis surface used by the gateway (eases testing). */
 export interface PresenceStore {
@@ -20,8 +27,8 @@ interface Client {
   id: string;
   socket: WebSocket;
   isAlive: boolean;
-  /** Phase 1 has no user auth; dev connections are explicitly anonymous. */
-  principal: 'anonymous-dev';
+  principal: SocketPrincipal | null;
+  authTimer?: NodeJS.Timeout;
 }
 
 export interface GatewayDeps {
@@ -31,7 +38,9 @@ export interface GatewayDeps {
   >;
   logger: Pick<Logger, 'info' | 'warn' | 'error'>;
   presence: PresenceStore;
+  auth: SocketAuthenticator;
   instanceId?: string;
+  authTimeoutMs?: number;
 }
 
 export interface Gateway {
@@ -100,14 +109,40 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     };
   });
 
+  const authTimeoutMs = deps.authTimeoutMs ?? AUTH_TIMEOUT_MS;
+
+  const authenticate = async (client: Client, token: unknown, frameId?: string) => {
+    const principal =
+      typeof token === 'string' && token.length < 4096 ? await deps.auth.verify(token) : null;
+    if (!principal || (client.principal && client.principal.userId !== principal.userId)) {
+      client.socket.close(CLOSE_CODES.unauthorized, 'authentication failed');
+      return;
+    }
+    clearTimeout(client.authTimer);
+    client.principal = principal;
+    // Close at token expiry unless the client re-authenticates with a fresh token.
+    const msLeft = principal.exp * 1000 - Date.now();
+    client.authTimer = setTimeout(
+      () => client.socket.close(CLOSE_CODES.unauthorized, 'token expired'),
+      msLeft,
+    );
+    client.authTimer.unref();
+    send(client.socket, {
+      type: 'welcome',
+      id: frameId,
+      data: {
+        connectionId: client.id,
+        heartbeatMs: env.REALTIME_HEARTBEAT_MS,
+        protocol: 1,
+        userId: principal.userId,
+        expiresAt: new Date(principal.exp * 1000).toISOString(),
+      },
+    });
+  };
+
   app.get('/ws', { websocket: true }, (socket: WebSocket) => {
     if (draining) {
       socket.close(CLOSE_CODES.serviceRestart, 'draining');
-      return;
-    }
-    if (env.APP_ENV !== 'development' && env.APP_ENV !== 'test') {
-      // Authenticated connections arrive with Phase 2 (short-lived signed tickets).
-      socket.close(CLOSE_CODES.unauthorized, 'authentication required');
       return;
     }
     if (clients.size >= env.REALTIME_MAX_CONNECTIONS) {
@@ -115,11 +150,15 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       return;
     }
 
-    const client: Client = { id: randomUUID(), socket, isAlive: true, principal: 'anonymous-dev' };
+    const client: Client = { id: randomUUID(), socket, isAlive: true, principal: null };
     clients.set(client.id, client);
+    client.authTimer = setTimeout(() => {
+      if (!client.principal) socket.close(CLOSE_CODES.unauthorized, 'authentication required');
+    }, authTimeoutMs);
+    client.authTimer.unref();
     send(socket, {
-      type: 'welcome',
-      data: { connectionId: client.id, heartbeatMs: env.REALTIME_HEARTBEAT_MS, protocol: 1 },
+      type: 'hello',
+      data: { connectionId: client.id, authTimeoutMs, protocol: 1 },
     });
 
     socket.on('pong', () => {
@@ -140,6 +179,19 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
         });
         return;
       }
+      if (frame.type === 'auth') {
+        const data = (frame as { data?: { accessToken?: unknown } }).data;
+        void authenticate(client, data?.accessToken, frame.id);
+        return;
+      }
+      if (!client.principal) {
+        send(socket, {
+          type: 'error',
+          id: frame.id,
+          data: { code: 'AUTH_REQUIRED', message: 'Send an auth frame first' },
+        });
+        return;
+      }
       if (frame.type === 'ping') {
         send(socket, {
           type: 'pong',
@@ -157,12 +209,28 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     });
 
     socket.on('close', () => {
+      clearTimeout(client.authTimer);
       clients.delete(client.id);
     });
     socket.on('error', (err: Error) => {
       logger.warn({ err: err.message }, 'socket error');
     });
   });
+
+  /** Disconnects sockets whose session was revoked (logout, suspension, password change). */
+  const enforceRevocations = async () => {
+    const authed = [...clients.values()].filter((c) => c.principal);
+    if (authed.length === 0) return;
+    try {
+      const revoked = await deps.auth.revoked(authed.map((c) => c.principal!));
+      for (const c of authed) {
+        if (revoked.has(c.principal!.sessionId))
+          c.socket.close(CLOSE_CODES.unauthorized, 'session revoked');
+      }
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'revocation sweep failed');
+    }
+  };
 
   // Heartbeat: terminate connections that missed a ping cycle (dead mobile networks).
   const heartbeat = setInterval(() => {
@@ -176,6 +244,7 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       client.socket.ping();
     }
     void publishPresence();
+    void enforceRevocations();
   }, env.REALTIME_HEARTBEAT_MS);
   heartbeat.unref();
 

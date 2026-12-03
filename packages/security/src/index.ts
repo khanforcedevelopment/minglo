@@ -123,3 +123,47 @@ export function bucketDistanceKm(distanceKm: number): number {
   if (distanceKm < 50) return Math.ceil(distanceKm / 5) * 5;
   return Math.ceil(distanceKm / 10) * 10;
 }
+
+/**
+ * Canonical form used for duplicate-account detection. Lower-cases, and for
+ * providers that ignore them, strips dots and `+tags` from the local part.
+ */
+export function normalizeEmail(email: string): string {
+  const trimmed = email.trim().toLowerCase();
+  const at = trimmed.lastIndexOf('@');
+  if (at < 1) return trimmed;
+  let local = trimmed.slice(0, at);
+  let domain = trimmed.slice(at + 1);
+  if (domain === 'googlemail.com') domain = 'gmail.com';
+  const plus = local.indexOf('+');
+  if (plus > 0) local = local.slice(0, plus);
+  if (domain === 'gmail.com') local = local.replace(/\./g, '');
+  return `${local}@${domain}`;
+}
+
+/** Small built-in list of throwaway-email domains. Extend via configuration later. */
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'mailinator.com',
+  'guerrillamail.com',
+  '10minutemail.com',
+  'tempmail.com',
+  'temp-mail.org',
+  'yopmail.com',
+  'trashmail.com',
+  'getnada.com',
+  'sharklasers.com',
+  'dispostable.com',
+  'throwawaymail.com',
+  'maildrop.cc',
+]);
+
+export function isDisposableEmail(email: string): boolean {
+  const domain = email.trim().toLowerCase().split('@')[1] ?? '';
+  return DISPOSABLE_EMAIL_DOMAINS.has(domain);
+}
+
+/** Masks an E.164 phone for display: +92•••••4567. */
+export function maskPhone(phone: string): string {
+  if (phone.length < 7) return '•••';
+  return `${phone.slice(0, 3)}${'•'.repeat(Math.max(phone.length - 7, 3))}${phone.slice(-4)}`;
+}

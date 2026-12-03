@@ -19,7 +19,7 @@
 ## Services
 
 - **API** (`apps/api`): stateless REST. Fastify adapter, helmet, Redis-backed rate limiting, request ids, structured pino logging with redaction, global error filter producing `ApiErrorBody`, Swagger (non-prod only). Health: `/health` (liveness), `/ready` (DB + Redis, 503 while draining), `/v1/version`. Graceful shutdown marks readiness down, waits `SHUTDOWN_DRAIN_MS`, then closes.
-- **Realtime** (`apps/realtime`): WebSocket gateway at `/ws`. Frame size cap 16 KB, backpressure disconnect at 1 MB buffered, heartbeat reaps dead sockets, per-instance connection cap (close 1013), restart drain (close 1012). Instance presence in Redis hash `realtime:instances`. Authentication is **not implemented** yet: anonymous connections are accepted only in `development`/`test`; otherwise closed with 4401.
+- **Realtime** (`apps/realtime`): WebSocket gateway at `/ws`. Frame size cap 16 KB, backpressure disconnect at 1 MB buffered, heartbeat reaps dead sockets, per-instance connection cap (close 1013), restart drain (close 1012). Instance presence in Redis hash `realtime:instances`. Clients authenticate with the first frame (`auth` + access token, 10 s deadline); the gateway verifies the Ed25519 JWT with the public key only and checks Redis revocation markers on every heartbeat.
 - **Worker** (`apps/worker`): BullMQ. Transactional outbox relay (`FOR UPDATE SKIP LOCKED`, deterministic job ids → idempotent), domain-event queue, dead-letter queue after final failure, schedulers via `upsertJobScheduler`, health server on 4200.
 
 ## Shared packages

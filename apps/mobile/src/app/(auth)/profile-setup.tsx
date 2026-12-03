@@ -5,9 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInRight, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { AuthHeader } from '@/components/AuthHeader';
-import { Button, Chip, PreviewBanner, Screen, Text, TextField } from '@/components/ui';
+import { FormMessage } from '@/components/FormMessage';
+import { Button, Chip, Screen, Text, TextField } from '@/components/ui';
 import { useFormState } from '@/hooks/useFormState';
-import { env } from '@/lib/env';
+import { i18nLocale } from '@/i18n';
+import { api } from '@/lib/api';
+import { describeError, handleAuthResult } from '@/lib/auth';
+import { getDeviceInfo } from '@/lib/device';
+import { useAuthFlow } from '@/stores/authFlow';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const GENDERS = ['woman', 'man', 'non_binary', 'other', 'prefer_not_to_say'] as const;
@@ -32,6 +37,17 @@ const INTERESTS = [
   'technology',
 ];
 
+/** Discovery age ranges offered at sign-up; refined later in discovery settings. */
+const AGE_RANGES = [
+  [18, 25],
+  [22, 30],
+  [25, 35],
+  [30, 45],
+  [40, 60],
+  [18, 99],
+] as const;
+const DISTANCES = [10, 25, 50, 100, 250, 500] as const;
+
 const STEP_FIELDS = [
   ['displayName', 'dateOfBirth', 'gender'],
   ['interestedIn', 'relationshipGoal', 'country'],
@@ -43,6 +59,10 @@ export default function ProfileSetup() {
   const { colors, spacing, radii } = useTheme();
   const [step, setStep] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [ageRange, setAgeRange] = useState(2);
+  const [distance, setDistance] = useState<number>(50);
+  const draft = useAuthFlow((s) => s.draft);
   const form = useFormState(profileSetupSchema, {
     displayName: '',
     dateOfBirth: '',
@@ -71,12 +91,56 @@ export default function ProfileSetup() {
       return;
     }
     if (!form.validate()) return;
-    if (!env.devPreview) {
-      setNotice(t('auth.notAvailable'));
+    if (!draft) {
+      router.replace('/(auth)/welcome');
       return;
     }
-    // Phase 3 persists the profile via the API. Nothing is stored in Phase 1.
-    router.replace('/(tabs)/match');
+    void submit();
+  };
+
+  /** Creates the account with everything collected so far, then verifies the contact. */
+  const submit = async () => {
+    setNotice(null);
+    setSubmitting(true);
+    const [ageMin, ageMax] = AGE_RANGES[ageRange]!;
+    const v = form.values;
+    const profile = {
+      displayName: v.displayName.trim(),
+      dateOfBirth: v.dateOfBirth.trim(),
+      gender: v.gender,
+      countryCode: v.country,
+      relationshipGoal: v.relationshipGoal,
+      interests: v.interests,
+      bio: v.bio,
+      preferences: { interestedIn: v.interestedIn, ageMin, ageMax, maxDistanceKm: distance },
+      acceptTerms: true as const,
+      locale: i18nLocale(),
+    };
+    try {
+      const device = await getDeviceInfo();
+      const result =
+        draft!.method === 'email'
+          ? await api.auth.registerEmail({
+              ...profile,
+              email: draft!.email!,
+              password: draft!.password!,
+              device,
+            })
+          : draft!.method === 'phone'
+            ? await api.auth.registerPhone({ ...profile, phone: draft!.phone!, device })
+            : await api.auth.completeSocial({
+                ...profile,
+                socialToken: draft!.socialToken!,
+                device,
+              });
+      await handleAuthResult(result);
+    } catch (err) {
+      const { message, fields } = describeError(err, t);
+      const fieldMessage = Object.values(fields)[0];
+      setNotice(fieldMessage ?? message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const toggleInterest = (slug: string) => {
@@ -115,7 +179,6 @@ export default function ProfileSetup() {
           ]}
         />
       </View>
-      {env.devPreview ? <PreviewBanner text={t('auth.previewNotice')} /> : null}
 
       {step === 0 ? (
         <Animated.View entering={FadeInRight} key="s0">
@@ -192,6 +255,32 @@ export default function ProfileSetup() {
             maxLength={2}
             testID="setup-country"
           />
+          <Text variant="caption" tone="secondary" style={{ marginBottom: spacing.sm }}>
+            {t('authFlow.ageRange')}
+          </Text>
+          <View style={[styles.wrap, { marginBottom: spacing.xl }]}>
+            {AGE_RANGES.map(([min, max], i) => (
+              <Chip
+                key={`${min}-${max}`}
+                label={max >= 99 ? `${min}+` : `${min}–${max}`}
+                selected={ageRange === i}
+                onPress={() => setAgeRange(i)}
+              />
+            ))}
+          </View>
+          <Text variant="caption" tone="secondary" style={{ marginBottom: spacing.sm }}>
+            {t('authFlow.distance')}
+          </Text>
+          <View style={styles.wrap}>
+            {DISTANCES.map((km) => (
+              <Chip
+                key={km}
+                label={`${km} km`}
+                selected={distance === km}
+                onPress={() => setDistance(km)}
+              />
+            ))}
+          </View>
         </Animated.View>
       ) : null}
 
@@ -218,20 +307,12 @@ export default function ProfileSetup() {
         </Animated.View>
       ) : null}
 
-      {notice ? (
-        <Text
-          variant="footnote"
-          tone="danger"
-          style={{ marginTop: spacing.lg }}
-          accessibilityRole="alert"
-        >
-          {notice}
-        </Text>
-      ) : null}
+      <FormMessage text={notice} />
       <View style={{ marginTop: spacing.xxxl, gap: spacing.md }}>
         <Button
           label={step === 2 ? t('profileSetup.finish') : t('common.continue')}
           onPress={next}
+          loading={submitting}
           testID="setup-next"
         />
         {step > 0 ? (
