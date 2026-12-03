@@ -1,0 +1,28 @@
+{
+  "name": "@minglo/realtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minglo realtime WebSocket gateway (horizontally scalable, Redis-backed presence).",
+  "type": "module",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.2.0",
+    "@minglo/config": "workspace:*",
+    "@minglo/observability": "workspace:*",
+    "@minglo/types": "workspace:*",
+    "fastify": "^5.6.0",
+    "ioredis": "^5.8.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.20.0",
+    "ws": "^8.18.3"
+  }
+}

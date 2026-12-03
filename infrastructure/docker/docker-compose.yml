@@ -1,0 +1,94 @@
+# Local development stack. NOT for production — see DEPLOYMENT.md.
+name: minglo
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_USER: minglo
+      POSTGRES_PASSWORD: minglo_dev_password
+      POSTGRES_DB: minglo
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    command: >
+      postgres
+        -c shared_preload_libraries=pg_stat_statements
+        -c log_min_duration_statement=250
+        -c max_connections=200
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U minglo -d minglo']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: >
+      redis-server
+        --appendonly yes
+        --maxmemory 256mb
+        --maxmemory-policy noeviction
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Optional containerised backend services (profile "apps").
+  # Most developers run these with `pnpm dev` for hot reload instead.
+  api:
+    profiles: ['apps']
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/node-service.Dockerfile
+      args:
+        SERVICE: api
+    env_file: ../../.env
+    environment:
+      DATABASE_URL: postgres://minglo:minglo_dev_password@postgres:5432/minglo
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '4000:4000'
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  realtime:
+    profiles: ['apps']
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/node-service.Dockerfile
+      args:
+        SERVICE: realtime
+    env_file: ../../.env
+    environment:
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '4100:4100'
+    depends_on:
+      redis: { condition: service_healthy }
+
+  worker:
+    profiles: ['apps']
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/node-service.Dockerfile
+      args:
+        SERVICE: worker
+    env_file: ../../.env
+    environment:
+      DATABASE_URL: postgres://minglo:minglo_dev_password@postgres:5432/minglo
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  redis-data:

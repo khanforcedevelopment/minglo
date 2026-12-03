@@ -1,0 +1,69 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import { SyntheticBadge, Text, VerifiedBadge } from '@/components/ui';
+import type { SyntheticProfile } from '@/dev/synthetic';
+import { useTheme } from '@/theme/ThemeProvider';
+
+/** Full-bleed profile card. Photo area uses an original gradient art placeholder until Phase 3 media. */
+export function ProfileCard({ profile }: { profile: SyntheticProfile }) {
+  const { gradients, radii, spacing, colors } = useTheme();
+  const { t } = useTranslation();
+  return (
+    <View style={[styles.card, { borderRadius: radii.xl, backgroundColor: colors.surface }]}>
+      <LinearGradient colors={profile.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.artWrap} pointerEvents="none">
+        <Text style={styles.initial}>{profile.name[0]}</Text>
+      </View>
+      <View style={{ position: 'absolute', top: spacing.lg, start: spacing.lg }}>
+        <SyntheticBadge />
+      </View>
+      <LinearGradient colors={gradients.cardScrim} style={styles.scrim} />
+      <View style={[styles.info, { padding: spacing.xl }]}>
+        <View style={styles.row}>
+          <Text variant="title1" tone="onBrand">
+            {profile.name}, {profile.age}
+          </Text>
+          {profile.verified ? (
+            <View style={{ marginStart: spacing.sm }}>
+              <VerifiedBadge size={22} />
+            </View>
+          ) : null}
+        </View>
+        <View style={[styles.row, { marginTop: spacing.xs }]}>
+          {profile.online ? <View style={[styles.dot, { backgroundColor: colors.success }]} /> : null}
+          <Ionicons name="location-outline" size={14} color="rgba(255,255,255,0.8)" />
+          <Text variant="footnote" style={styles.dim}>
+            {' '}
+            {profile.city} · {t('match.kmAway', { km: profile.distanceKm })}
+          </Text>
+        </View>
+        <Text variant="body" style={[styles.dim, { marginTop: spacing.sm }]} numberOfLines={2}>
+          {profile.bio}
+        </Text>
+        <View style={[styles.row, { marginTop: spacing.md, flexWrap: 'wrap', gap: spacing.sm }]}>
+          {profile.interests.map((i) => (
+            <View key={i} style={[styles.tag, { borderRadius: radii.pill }]}>
+              <Text variant="caption" tone="onBrand">
+                {i}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { flex: 1, overflow: 'hidden' },
+  artWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 220, lineHeight: 260, color: 'rgba(255,255,255,0.10)', fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%' },
+  info: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  dim: { color: 'rgba(255,255,255,0.86)' },
+  dot: { width: 8, height: 8, borderRadius: 4, marginEnd: 6 },
+  tag: { backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
+});

@@ -1,0 +1,26 @@
+{
+  "name": "@minglo/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minglo background workers (BullMQ): outbox relay, notifications, media, moderation, analytics.",
+  "type": "module",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@minglo/config": "workspace:*",
+    "@minglo/database": "workspace:*",
+    "@minglo/observability": "workspace:*",
+    "@minglo/types": "workspace:*",
+    "bullmq": "^5.61.0",
+    "ioredis": "^5.8.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}

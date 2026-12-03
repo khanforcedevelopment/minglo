@@ -1,0 +1,38 @@
+{
+  "name": "@minglo/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minglo backend REST API (NestJS + Fastify modular monolith).",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "openapi": "node dist/openapi.js"
+  },
+  "dependencies": {
+    "@fastify/helmet": "^13.0.1",
+    "@fastify/rate-limit": "^10.3.0",
+    "@fastify/static": "^8.3.0",
+    "@minglo/config": "workspace:*",
+    "@minglo/database": "workspace:*",
+    "@minglo/observability": "workspace:*",
+    "@minglo/types": "workspace:*",
+    "@nestjs/common": "^11.1.6",
+    "@nestjs/core": "^11.1.6",
+    "@nestjs/platform-fastify": "^11.1.6",
+    "@nestjs/swagger": "^11.2.0",
+    "ioredis": "^5.8.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.10",
+    "@nestjs/testing": "^11.1.6",
+    "@swc/cli": "^0.7.8",
+    "@swc/core": "^1.13.5",
+    "unplugin-swc": "^1.5.7"
+  }
+}

@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { AppConfigModule } from './app-config/app-config.module';
+import { HealthModule } from './health/health.module';
+import { InfraModule } from './infra/infra.module';
+
+/**
+ * Modular monolith root. Each domain (auth, profiles, match, discover, social,
+ * messaging, calls, live, payments, wallet, moderation, admin) becomes its own
+ * Nest module here as phases are delivered.
+ */
+@Module({
+  imports: [InfraModule, HealthModule, AppConfigModule],
+})
+export class AppModule {}

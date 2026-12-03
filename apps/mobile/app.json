@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Minglo",
+    "slug": "minglo",
+    "scheme": "minglo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#07060B",
+    "primaryColor": "#6C2BD9",
+    "description": "Minglo — Meet. Match. Mingle.",
+    "ios": {
+      "bundleIdentifier": "com.minglo.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "android": {
+      "package": "com.minglo.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#07060B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#07060B",
+          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#07060B" }
+        }
+      ],
+      "expo-status-bar",
+      "expo-font",
+      "expo-secure-store",
+      "expo-localization",
+      "expo-image"
+    ],
+    "extra": {
+      "supportsRTL": true
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
