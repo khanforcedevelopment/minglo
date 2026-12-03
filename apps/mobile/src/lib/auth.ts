@@ -52,6 +52,23 @@ const CODE_TO_KEY: Record<string, string> = {
   REAUTH_REQUIRED: 'authFlow.errors.reauth',
   UNAUTHORIZED: 'authFlow.errors.sessionExpired',
   PROVIDER_NOT_CONFIGURED: 'authFlow.socialNotConfigured',
+  INVALID_IMAGE: 'profileEdit.errors.invalidImage',
+  PHOTO_LIMIT: 'profileEdit.errors.photoLimit',
+  DUPLICATE_PHOTO: 'profileEdit.errors.duplicatePhoto',
+  CONTACT_INFO_NOT_ALLOWED: 'profileEdit.errors.contactInfo',
+  FEATURE_DISABLED: 'profileEdit.errors.featureDisabled',
+  PHOTO_REQUIRED: 'profileEdit.errors.photoRequired',
+  VERIFICATION_PENDING: 'profileEdit.errors.verificationPending',
+  ALREADY_VERIFIED: 'profileEdit.errors.alreadyVerified',
+  VIDEO_TOO_LONG: 'profileEdit.errors.videoTooLong',
+  VIDEO_TOO_SHORT: 'profileEdit.errors.invalidVideo',
+  INVALID_VIDEO: 'profileEdit.errors.invalidVideo',
+  UPLOAD_TOO_LARGE: 'profileEdit.errors.tooLarge',
+  UPLOAD_NOT_FOUND: 'profileEdit.errors.uploadFailed',
+  UPLOAD_MISSING: 'profileEdit.errors.uploadFailed',
+  UPLOAD_RATE_LIMITED: 'authFlow.errors.locked',
+  CHALLENGE_EXPIRED: 'profileEdit.errors.challengeExpired',
+  PROFILE_UNAVAILABLE: 'profileEdit.errors.unavailable',
 };
 
 /** Translates API errors into user-facing text; field errors are returned separately. */
