@@ -18,7 +18,11 @@ describe('createApiClient', () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       getAccessToken: () => 'tok',
     });
-    await client.request('/v1/x', { method: 'POST', body: { a: 1 }, idempotencyKey: 'k'.repeat(16) });
+    await client.request('/v1/x', {
+      method: 'POST',
+      body: { a: 1 },
+      idempotencyKey: 'k'.repeat(16),
+    });
     const [url, init] = fetchImpl.mock.calls[0]!;
     expect(url).toBe('http://api.test/v1/x');
     const headers = init?.headers as Record<string, string>;
@@ -30,15 +34,25 @@ describe('createApiClient', () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(404, { error: { code: 'NOT_FOUND', message: 'Nope', requestId: 'r1' } }),
     );
-    const client = createApiClient({ baseUrl: 'http://api.test', fetchImpl: fetchImpl as unknown as typeof fetch });
-    await expect(client.health()).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND', requestId: 'r1' });
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await expect(client.health()).rejects.toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+      requestId: 'r1',
+    });
   });
 
   it('maps network failures', async () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError('fetch failed');
     });
-    const client = createApiClient({ baseUrl: 'http://api.test', fetchImpl: fetchImpl as unknown as typeof fetch });
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
     const err = await client.health().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiClientError);
     expect((err as ApiClientError).isNetworkError).toBe(true);

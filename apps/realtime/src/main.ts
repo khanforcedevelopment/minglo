@@ -5,8 +5,16 @@ import { createGateway } from './server';
 
 async function main(): Promise<void> {
   const env = parseEnv(realtimeEnvSchema);
-  const logger = createLogger({ service: 'realtime', level: env.LOG_LEVEL, environment: env.APP_ENV, version: env.APP_VERSION });
-  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 2, connectionName: 'minglo-realtime' });
+  const logger = createLogger({
+    service: 'realtime',
+    level: env.LOG_LEVEL,
+    environment: env.APP_ENV,
+    version: env.APP_VERSION,
+  });
+  const redis = new Redis(env.REDIS_URL, {
+    maxRetriesPerRequest: 2,
+    connectionName: 'minglo-realtime',
+  });
 
   const gateway = await createGateway({ env, logger, presence: redis });
   await gateway.app.listen({ port: env.REALTIME_PORT, host: env.REALTIME_HOST });

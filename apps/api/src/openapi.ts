@@ -12,6 +12,8 @@ async function run(): Promise<void> {
   writeFileSync(out, `${JSON.stringify(doc, null, 2)}\n`);
   console.warn(`OpenAPI written to ${out}`);
   await app.close();
+  // Open keep-alive handles (Redis/pg) can outlive close in a one-shot script.
+  process.exit(0);
 }
 
 run().catch((err: unknown) => {

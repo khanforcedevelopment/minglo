@@ -52,17 +52,34 @@ export default function Login() {
         textContentType="password"
         testID="login-password"
       />
-      <Text variant="bodyStrong" tone="link" align="right" onPress={() => router.push('/(auth)/forgot-password')} accessibilityRole="link" style={{ marginBottom: spacing.xl }}>
+      <Text
+        variant="bodyStrong"
+        tone="link"
+        align="right"
+        onPress={() => router.push('/(auth)/forgot-password')}
+        accessibilityRole="link"
+        style={{ marginBottom: spacing.xl }}
+      >
         {t('auth.forgotPassword')}
       </Text>
       {formError ? (
-        <Text variant="footnote" tone="danger" style={{ marginBottom: spacing.md }} accessibilityRole="alert">
+        <Text
+          variant="footnote"
+          tone="danger"
+          style={{ marginBottom: spacing.md }}
+          accessibilityRole="alert"
+        >
           {formError}
         </Text>
       ) : null}
       <Button label={t('auth.login')} onPress={submit} testID="login-submit" />
       <View style={{ marginTop: spacing.lg }}>
-        <Button label={t('auth.noAccount')} variant="ghost" size="md" onPress={() => router.replace('/(auth)/register')} />
+        <Button
+          label={t('auth.noAccount')}
+          variant="ghost"
+          size="md"
+          onPress={() => router.replace('/(auth)/register')}
+        />
       </View>
     </Screen>
   );

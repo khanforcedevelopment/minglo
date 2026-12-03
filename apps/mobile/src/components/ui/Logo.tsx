@@ -15,7 +15,17 @@ export function LogoMark({ size = 64 }: { size?: number }) {
       style={[styles.mark, { width: size, height: size, borderRadius: size * 0.3 }]}
       accessibilityLabel="Minglo"
     >
-      <Text style={{ color: '#fff', fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: size * 0.56, lineHeight: size * 0.7, marginTop: -size * 0.04 }}>m</Text>
+      <Text
+        style={{
+          color: '#fff',
+          fontFamily: 'PlusJakartaSans_800ExtraBold',
+          fontSize: size * 0.56,
+          lineHeight: size * 0.7,
+          marginTop: -size * 0.04,
+        }}
+      >
+        m
+      </Text>
       <View style={[styles.spark, { top: size * 0.12, right: size * 0.12 }]}>
         <Ionicons name="heart" size={size * 0.22} color="#fff" />
       </View>
@@ -27,7 +37,16 @@ export function Wordmark({ size = 28 }: { size?: number }) {
   return (
     <View style={styles.row}>
       <LogoMark size={size * 1.15} />
-      <Text variant="title2" style={{ fontSize: size, lineHeight: size * 1.25, marginStart: 10, fontFamily: 'PlusJakartaSans_800ExtraBold', letterSpacing: -0.8 }}>
+      <Text
+        variant="title2"
+        style={{
+          fontSize: size,
+          lineHeight: size * 1.25,
+          marginStart: 10,
+          fontFamily: 'PlusJakartaSans_800ExtraBold',
+          letterSpacing: -0.8,
+        }}
+      >
         minglo
       </Text>
     </View>

@@ -20,7 +20,11 @@ export interface EventPublisher {
  * enqueues each event with a deterministic job id (outbox-<id>) so a crash
  * between enqueue and commit cannot create duplicates downstream.
  */
-export async function relayOutboxBatch(pool: Pool, publisher: EventPublisher, batchSize = 100): Promise<number> {
+export async function relayOutboxBatch(
+  pool: Pool,
+  publisher: EventPublisher,
+  batchSize = 100,
+): Promise<number> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -36,7 +40,12 @@ export async function relayOutboxBatch(pool: Pool, publisher: EventPublisher, ba
     for (const row of rows) {
       await publisher.publish(
         row.event_type,
-        { aggregateType: row.aggregate_type, aggregateId: row.aggregate_id, payload: row.payload, outboxId: row.id },
+        {
+          aggregateType: row.aggregate_type,
+          aggregateId: row.aggregate_id,
+          payload: row.payload,
+          outboxId: row.id,
+        },
         `outbox-${row.id}`,
       );
     }

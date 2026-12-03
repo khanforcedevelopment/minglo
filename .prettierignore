@@ -9,3 +9,5 @@ pnpm-lock.yaml
 apps/mobile/android
 apps/mobile/ios
 *.sql
+next-env.d.ts
+docs/openapi.json

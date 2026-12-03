@@ -15,7 +15,16 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
 }
 
 /** Press feedback that runs entirely on the UI thread (Reanimated). */
-export function PressableScale({ style, children, haptic = 'tap', scaleTo, onPressIn, onPressOut, disabled, ...rest }: PressableScaleProps) {
+export function PressableScale({
+  style,
+  children,
+  haptic = 'tap',
+  scaleTo,
+  onPressIn,
+  onPressOut,
+  disabled,
+  ...rest
+}: PressableScaleProps) {
   const { motion } = useTheme();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));

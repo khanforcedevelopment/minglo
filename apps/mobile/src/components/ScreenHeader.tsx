@@ -14,5 +14,10 @@ export function ScreenHeader({ title, close }: { title: string; close?: boolean 
       variant="glass"
     />
   );
-  return <TopBar left={close ? <Text variant="title2">{title}</Text> : back} right={close ? back : <Text variant="subtitle">{title}</Text>} />;
+  return (
+    <TopBar
+      left={close ? <Text variant="title2">{title}</Text> : back}
+      right={close ? back : <Text variant="subtitle">{title}</Text>}
+    />
+  );
 }

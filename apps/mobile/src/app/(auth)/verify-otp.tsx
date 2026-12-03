@@ -40,14 +40,33 @@ export default function VerifyOtp() {
     <Screen scroll keyboard edges={['top', 'bottom']}>
       <AuthHeader title={t('otp.title')} subtitle={t('otp.subtitle')} />
       {env.devPreview ? <PreviewBanner text={t('auth.previewNotice')} /> : null}
-      <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} error={!!error} accessibilityLabel={t('otp.subtitle')} />
+      <OtpInput
+        value={code}
+        onChange={(v) => {
+          setCode(v);
+          setError(null);
+        }}
+        error={!!error}
+        accessibilityLabel={t('otp.subtitle')}
+      />
       {error ? (
-        <Text variant="footnote" tone="danger" align="center" style={{ marginTop: spacing.md }} accessibilityRole="alert">
+        <Text
+          variant="footnote"
+          tone="danger"
+          align="center"
+          style={{ marginTop: spacing.md }}
+          accessibilityRole="alert"
+        >
           {error}
         </Text>
       ) : null}
       <View style={{ marginTop: spacing.xxl, gap: spacing.md }}>
-        <Button label={t('otp.verify')} onPress={verify} disabled={code.length < 6} testID="otp-verify" />
+        <Button
+          label={t('otp.verify')}
+          onPress={verify}
+          disabled={code.length < 6}
+          testID="otp-verify"
+        />
         <Button
           label={seconds > 0 ? t('otp.resendIn', { seconds }) : t('otp.resend')}
           variant="ghost"

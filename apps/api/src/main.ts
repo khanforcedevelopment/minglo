@@ -24,15 +24,18 @@ async function main(): Promise<void> {
     stopping = true;
     logger.info({ signal }, 'shutdown requested; draining connections');
     health.markShuttingDown();
-    setTimeout(() => {
-      app
-        .close()
-        .then(() => process.exit(0))
-        .catch((err: unknown) => {
-          logger.error({ err: (err as Error).message }, 'error during shutdown');
-          process.exit(1);
-        });
-    }, env.APP_ENV === 'development' ? 0 : DRAIN_DELAY_MS);
+    setTimeout(
+      () => {
+        app
+          .close()
+          .then(() => process.exit(0))
+          .catch((err: unknown) => {
+            logger.error({ err: (err as Error).message }, 'error during shutdown');
+            process.exit(1);
+          });
+      },
+      env.APP_ENV === 'development' ? 0 : DRAIN_DELAY_MS,
+    );
   };
   process.removeAllListeners('SIGTERM');
   process.removeAllListeners('SIGINT');

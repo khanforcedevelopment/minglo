@@ -5,13 +5,25 @@ import { useTranslation } from 'react-i18next';
 import { IconButton, Text } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 
-export function AuthHeader({ title, subtitle, step }: { title: string; subtitle?: string; step?: string }) {
+export function AuthHeader({
+  title,
+  subtitle,
+  step,
+}: {
+  title: string;
+  subtitle?: string;
+  step?: string;
+}) {
   const { spacing } = useTheme();
   const { t } = useTranslation();
   return (
     <View style={{ marginBottom: spacing.xxl, marginTop: spacing.sm }}>
       {router.canGoBack() ? (
-        <IconButton icon={I18nManager.isRTL ? 'arrow-forward' : 'arrow-back'} accessibilityLabel={t('common.back')} onPress={() => router.back()} />
+        <IconButton
+          icon={I18nManager.isRTL ? 'arrow-forward' : 'arrow-back'}
+          accessibilityLabel={t('common.back')}
+          onPress={() => router.back()}
+        />
       ) : null}
       <Animated.View entering={FadeInDown.duration(360)} style={{ marginTop: spacing.xl }}>
         {step ? (

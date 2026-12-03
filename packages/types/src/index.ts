@@ -53,11 +53,7 @@ export type Gender = 'woman' | 'man' | 'non_binary' | 'other' | 'prefer_not_to_s
 export type InterestedIn = 'women' | 'men' | 'everyone';
 
 export type RelationshipGoal =
-  | 'long_term'
-  | 'short_term'
-  | 'friendship'
-  | 'figuring_out'
-  | 'networking';
+  'long_term' | 'short_term' | 'friendship' | 'figuring_out' | 'networking';
 
 export type MembershipTier = 'free' | 'plus' | 'gold' | 'vip';
 

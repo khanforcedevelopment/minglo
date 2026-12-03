@@ -16,7 +16,17 @@ const ICONS: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionico
   profile: ['person-circle', 'person-circle-outline'],
 };
 
-function TabItem({ focused, label, name, onPress }: { focused: boolean; label: string; name: string; onPress: () => void }) {
+function TabItem({
+  focused,
+  label,
+  name,
+  onPress,
+}: {
+  focused: boolean;
+  label: string;
+  name: string;
+  onPress: () => void;
+}) {
   const { colors, gradients, motion } = useTheme();
   const icons = ICONS[name] ?? ['ellipse', 'ellipse-outline'];
   const pill = useAnimatedStyle(() => ({
@@ -35,11 +45,28 @@ function TabItem({ focused, label, name, onPress }: { focused: boolean; label: s
     >
       <View style={styles.iconWrap}>
         <Animated.View style={[StyleSheet.absoluteFill, pill]}>
-          <LinearGradient colors={gradients.brand} style={styles.pill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} />
+          <LinearGradient
+            colors={gradients.brand}
+            style={styles.pill}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          />
         </Animated.View>
-        <Ionicons name={focused ? icons[0] : icons[1]} size={22} color={focused ? colors.textOnBrand : colors.tabIconInactive} />
+        <Ionicons
+          name={focused ? icons[0] : icons[1]}
+          size={22}
+          color={focused ? colors.textOnBrand : colors.tabIconInactive}
+        />
       </View>
-      <Text variant="caption" style={{ color: focused ? colors.tabIconActive : colors.tabIconInactive, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
+      <Text
+        variant="caption"
+        style={{
+          color: focused ? colors.tabIconActive : colors.tabIconInactive,
+          fontSize: 11,
+          marginTop: 2,
+        }}
+        numberOfLines={1}
+      >
         {label}
       </Text>
     </PressableScale>
@@ -51,9 +78,16 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const { colors, radii, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 10) }]} pointerEvents="box-none">
+    <View
+      style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 10) }]}
+      pointerEvents="box-none"
+    >
       <View style={[styles.bar, { borderRadius: radii.xl, borderColor: colors.border }]}>
-        <BlurView intensity={40} tint={scheme === 'dark' ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <BlurView
+          intensity={40}
+          tint={scheme === 'dark' ? 'dark' : 'light'}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.tabBar }]} />
         {state.routes.map((route, index) => {
           const focused = state.index === index;
@@ -66,7 +100,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               label={label}
               focused={focused}
               onPress={() => {
-                const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                const event = emitter.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
                 if (!focused && !event.defaultPrevented) navigateToTab(route.key);
               }}
             />
@@ -79,7 +117,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 
 const styles = StyleSheet.create({
   outer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14 },
-  bar: { flexDirection: 'row', height: 68, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
+  bar: {
+    flexDirection: 'row',
+    height: 68,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+  },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   iconWrap: { width: 46, height: 30, alignItems: 'center', justifyContent: 'center' },
   pill: { flex: 1, borderRadius: 15 },

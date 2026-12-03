@@ -24,7 +24,8 @@ export default function Subscription() {
     if (l.advancedFilters) list.push(t('subscription.filters'));
     if (l.adFree) list.push(t('subscription.adFree'));
     if (l.canSeeWhoLikedYou) list.push(t('subscription.seeLikes'));
-    if (l.dailySuperLikes > 1) list.push(t('subscription.superLikes', { count: l.dailySuperLikes }));
+    if (l.dailySuperLikes > 1)
+      list.push(t('subscription.superLikes', { count: l.dailySuperLikes }));
     if (l.monthlyBoosts > 0) list.push(t('subscription.boosts', { count: l.monthlyBoosts }));
     if (l.priorityDiscovery) list.push(t('subscription.priority'));
     return list;
@@ -53,17 +54,38 @@ export default function Subscription() {
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
               accessibilityLabel={brand.memberships[tier.key]}
-              style={[styles.card, { borderRadius: radii.xl, borderColor: active ? colors.accent : colors.border, borderWidth: active ? 2 : StyleSheet.hairlineWidth, backgroundColor: colors.surface, marginBottom: spacing.lg, padding: spacing.xl }]}
+              style={[
+                styles.card,
+                {
+                  borderRadius: radii.xl,
+                  borderColor: active ? colors.accent : colors.border,
+                  borderWidth: active ? 2 : StyleSheet.hairlineWidth,
+                  backgroundColor: colors.surface,
+                  marginBottom: spacing.lg,
+                  padding: spacing.xl,
+                },
+              ]}
             >
               <View style={styles.row}>
                 <LinearGradient colors={tier.colors} style={styles.icon}>
-                  <Ionicons name={tier.key === 'vip' ? 'diamond' : tier.key === 'gold' ? 'star' : 'add-circle'} size={18} color="#fff" />
+                  <Ionicons
+                    name={
+                      tier.key === 'vip' ? 'diamond' : tier.key === 'gold' ? 'star' : 'add-circle'
+                    }
+                    size={18}
+                    color="#fff"
+                  />
                 </LinearGradient>
                 <Text variant="title3" style={{ marginStart: spacing.md, flex: 1 }}>
                   {brand.memberships[tier.key]}
                 </Text>
                 {tier.key === 'gold' ? (
-                  <View style={[styles.popular, { backgroundColor: colors.accentSoft, borderRadius: radii.pill }]}>
+                  <View
+                    style={[
+                      styles.popular,
+                      { backgroundColor: colors.accentSoft, borderRadius: radii.pill },
+                    ]}
+                  >
                     <Text variant="caption" tone="accent">
                       {t('subscription.popular')}
                     </Text>

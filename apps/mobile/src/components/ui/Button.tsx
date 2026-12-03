@@ -34,17 +34,40 @@ export function Button({
 }: ButtonProps) {
   const { colors, gradients, radii, spacing } = useTheme();
   const height = size === 'lg' ? 56 : size === 'md' ? 48 : 38;
-  const textTone = variant === 'primary' || variant === 'danger' ? 'onBrand' : variant === 'ghost' ? 'link' : 'primary';
-  const iconColor = textTone === 'onBrand' ? colors.textOnBrand : textTone === 'link' ? colors.textLink : colors.textPrimary;
+  const textTone =
+    variant === 'primary' || variant === 'danger'
+      ? 'onBrand'
+      : variant === 'ghost'
+        ? 'link'
+        : 'primary';
+  const iconColor =
+    textTone === 'onBrand'
+      ? colors.textOnBrand
+      : textTone === 'link'
+        ? colors.textLink
+        : colors.textPrimary;
 
   const content = (
-    <View style={[styles.row, { height, paddingHorizontal: size === 'sm' ? spacing.md : spacing.xl }]}>
+    <View
+      style={[styles.row, { height, paddingHorizontal: size === 'sm' ? spacing.md : spacing.xl }]}
+    >
       {loading ? (
         <ActivityIndicator color={iconColor} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={iconColor} style={{ marginEnd: spacing.sm }} /> : null}
-          <Text variant={size === 'sm' ? 'caption' : 'bodyStrong'} tone={textTone} numberOfLines={1}>
+          {icon ? (
+            <Ionicons
+              name={icon}
+              size={size === 'sm' ? 16 : 20}
+              color={iconColor}
+              style={{ marginEnd: spacing.sm }}
+            />
+          ) : null}
+          <Text
+            variant={size === 'sm' ? 'caption' : 'bodyStrong'}
+            tone={textTone}
+            numberOfLines={1}
+          >
             {label}
           </Text>
         </>
@@ -73,7 +96,11 @@ export function Button({
         <View
           style={{
             backgroundColor:
-              variant === 'secondary' ? colors.surfaceElevated : variant === 'danger' ? colors.danger : 'transparent',
+              variant === 'secondary'
+                ? colors.surfaceElevated
+                : variant === 'danger'
+                  ? colors.danger
+                  : 'transparent',
             borderWidth: variant === 'outline' ? 1.5 : 0,
             borderColor: colors.borderStrong,
             borderRadius: radii.pill,

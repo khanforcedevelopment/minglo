@@ -12,9 +12,24 @@ import { useTheme } from '@/theme/ThemeProvider';
 type ViewToken = { index?: number | null };
 
 const SLIDES = [
-  { key: '1', icon: 'heart' as const, title: 'onboarding.slide1Title', body: 'onboarding.slide1Body' },
-  { key: '2', icon: 'compass' as const, title: 'onboarding.slide2Title', body: 'onboarding.slide2Body' },
-  { key: '3', icon: 'radio' as const, title: 'onboarding.slide3Title', body: 'onboarding.slide3Body' },
+  {
+    key: '1',
+    icon: 'heart' as const,
+    title: 'onboarding.slide1Title',
+    body: 'onboarding.slide1Body',
+  },
+  {
+    key: '2',
+    icon: 'compass' as const,
+    title: 'onboarding.slide2Title',
+    body: 'onboarding.slide2Body',
+  },
+  {
+    key: '3',
+    icon: 'radio' as const,
+    title: 'onboarding.slide3Title',
+    body: 'onboarding.slide3Body',
+  },
 ];
 
 function Dot({ active }: { active: boolean }) {
@@ -23,7 +38,11 @@ function Dot({ active }: { active: boolean }) {
     width: withSpring(active ? 26 : 8),
     opacity: withSpring(active ? 1 : 0.4),
   }));
-  return <Animated.View style={[styles.dot, { backgroundColor: active ? colors.accent : colors.textMuted }, style]} />;
+  return (
+    <Animated.View
+      style={[styles.dot, { backgroundColor: active ? colors.accent : colors.textMuted }, style]}
+    />
+  );
 }
 
 export default function Onboarding() {
@@ -68,7 +87,12 @@ export default function Onboarding() {
         viewabilityConfig={{ viewAreaCoveragePercentThreshold: 60 }}
         renderItem={({ item }) => (
           <View style={[styles.slide, { width, paddingHorizontal: spacing.xxl }]}>
-            <LinearGradient colors={gradients.aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.art, { borderRadius: radii.xxl }]}>
+            <LinearGradient
+              colors={gradients.aurora}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.art, { borderRadius: radii.xxl }]}
+            >
               <View style={styles.ring1} />
               <View style={styles.ring2} />
               <Ionicons name={item.icon} size={84} color="#fff" />
@@ -99,11 +123,36 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  header: { height: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  header: {
+    height: 48,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   slide: { alignItems: 'center', justifyContent: 'center' },
-  art: { width: 260, height: 300, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ring1: { position: 'absolute', width: 220, height: 220, borderRadius: 110, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
-  ring2: { position: 'absolute', width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
+  art: {
+    width: 260,
+    height: 300,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  ring1: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  ring2: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 24 },
   dot: { height: 8, borderRadius: 4 },
 });

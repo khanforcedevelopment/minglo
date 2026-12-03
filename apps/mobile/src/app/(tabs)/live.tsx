@@ -23,20 +23,44 @@ export default function LiveScreen() {
     <Screen scroll>
       <TopBar title={t('live.title')} right={<LiveBadge />} />
       <Animated.View entering={FadeInDown.duration(400)}>
-        <LinearGradient colors={gradients.aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { borderRadius: radii.xl, padding: spacing.xl }]}>
+        <LinearGradient
+          colors={gradients.aurora}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, { borderRadius: radii.xl, padding: spacing.xl }]}
+        >
           <View style={styles.heroIcon}>
             <Ionicons name="videocam" size={28} color="#fff" />
           </View>
           <Text variant="title2" tone="onBrand" style={{ marginTop: spacing.md }}>
             {t('live.title')}
           </Text>
-          <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.82)', marginTop: spacing.xs, marginBottom: spacing.lg }}>
+          <Text
+            variant="footnote"
+            style={{
+              color: 'rgba(255,255,255,0.82)',
+              marginTop: spacing.xs,
+              marginBottom: spacing.lg,
+            }}
+          >
             {liveEnabled ? t('brand.tagline') : t('live.disabled')}
           </Text>
-          <Button label={t('live.goLive')} variant="secondary" icon="radio-outline" size="md" fullWidth={false} disabled={!liveEnabled} />
+          <Button
+            label={t('live.goLive')}
+            variant="secondary"
+            icon="radio-outline"
+            size="md"
+            fullWidth={false}
+            disabled={!liveEnabled}
+          />
         </LinearGradient>
       </Animated.View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }} style={{ marginVertical: spacing.xl, flexGrow: 0 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: spacing.sm }}
+        style={{ marginVertical: spacing.xl, flexGrow: 0 }}
+      >
         {TABS.map((k) => (
           <Chip key={k} label={t(`live.${k}`)} selected={tab === k} onPress={() => setTab(k)} />
         ))}
@@ -48,5 +72,12 @@ export default function LiveScreen() {
 
 const styles = StyleSheet.create({
   hero: { overflow: 'hidden' },
-  heroIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  heroIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -9,10 +9,22 @@ import { type DeadLetterPayload, QUEUES, defaultJobOptions, isFinalFailure } fro
 
 async function main(): Promise<void> {
   const env = parseEnv(workerEnvSchema);
-  const logger = createLogger({ service: 'worker', level: env.LOG_LEVEL, environment: env.APP_ENV, version: env.APP_VERSION });
+  const logger = createLogger({
+    service: 'worker',
+    level: env.LOG_LEVEL,
+    environment: env.APP_ENV,
+    version: env.APP_VERSION,
+  });
   // BullMQ requires maxRetriesPerRequest: null for blocking worker connections.
-  const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null, connectionName: 'minglo-worker' });
-  const pool = createPool({ connectionString: env.DATABASE_URL, max: 5, applicationName: 'minglo-worker' });
+  const connection = new Redis(env.REDIS_URL, {
+    maxRetriesPerRequest: null,
+    connectionName: 'minglo-worker',
+  });
+  const pool = createPool({
+    connectionString: env.DATABASE_URL,
+    max: 5,
+    applicationName: 'minglo-worker',
+  });
 
   const systemQueue = new Queue(QUEUES.system, { connection, defaultJobOptions });
   const domainEvents = new Queue(QUEUES.domainEvents, { connection, defaultJobOptions });
@@ -20,7 +32,11 @@ async function main(): Promise<void> {
 
   // Repeating schedulers are idempotent upserts, safe across many replicas.
   await systemQueue.upsertJobScheduler('outbox-relay', { every: 5_000 }, { name: 'outbox.relay' });
-  await systemQueue.upsertJobScheduler('heartbeat', { every: 30_000 }, { name: 'system.heartbeat' });
+  await systemQueue.upsertJobScheduler(
+    'heartbeat',
+    { every: 30_000 },
+    { name: 'system.heartbeat' },
+  );
 
   const systemWorker = new Worker(
     QUEUES.system,
@@ -50,7 +66,10 @@ async function main(): Promise<void> {
   const domainWorker = new Worker(
     QUEUES.domainEvents,
     async (job: Job) => {
-      logger.info({ event: job.name, jobId: job.id }, 'domain event received (no handlers registered yet)');
+      logger.info(
+        { event: job.name, jobId: job.id },
+        'domain event received (no handlers registered yet)',
+      );
       return { handled: false };
     },
     { connection, concurrency: env.WORKER_CONCURRENCY },
@@ -59,7 +78,10 @@ async function main(): Promise<void> {
   for (const worker of [systemWorker, domainWorker]) {
     worker.on('failed', (job, err) => {
       if (!job) return;
-      logger.warn({ queue: worker.name, job: job.name, attempts: job.attemptsMade, err: err.message }, 'job failed');
+      logger.warn(
+        { queue: worker.name, job: job.name, attempts: job.attemptsMade, err: err.message },
+        'job failed',
+      );
       if (isFinalFailure(job.attemptsMade, job.opts.attempts)) {
         const payload: DeadLetterPayload = {
           queue: worker.name,
@@ -73,7 +95,9 @@ async function main(): Promise<void> {
         void deadLetter.add('dead-letter', payload, { jobId: `${worker.name}-${job.id}` });
       }
     });
-    worker.on('error', (err) => logger.error({ queue: worker.name, err: err.message }, 'worker error'));
+    worker.on('error', (err) =>
+      logger.error({ queue: worker.name, err: err.message }, 'worker error'),
+    );
   }
 
   const startedAt = Date.now();
@@ -83,32 +107,43 @@ async function main(): Promise<void> {
       res.end(JSON.stringify(body));
     };
     if (req.url === '/health') {
-      return reply(200, { status: 'ok', service: 'worker', version: env.APP_VERSION, uptimeSeconds: Math.round((Date.now() - startedAt) / 1000), timestamp: new Date().toISOString() });
+      return reply(200, {
+        status: 'ok',
+        service: 'worker',
+        version: env.APP_VERSION,
+        uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
+        timestamp: new Date().toISOString(),
+      });
     }
     if (req.url === '/ready') {
-      void Promise.allSettled([connection.ping(), pingDatabase(pool), domainEvents.getJobCounts(), deadLetter.getJobCounts()]).then(
-        ([redis, db, events, dlq]) => {
-          const ok = redis.status === 'fulfilled' && db.status === 'fulfilled';
-          reply(ok ? 200 : 503, {
-            status: ok ? 'ready' : 'not_ready',
-            service: 'worker',
-            checks: {
-              redis: { status: redis.status === 'fulfilled' ? 'up' : 'down' },
-              database: { status: db.status === 'fulfilled' ? 'up' : 'down' },
-            },
-            queues: {
-              domainEvents: events.status === 'fulfilled' ? events.value : null,
-              deadLetter: dlq.status === 'fulfilled' ? dlq.value : null,
-            },
-            timestamp: new Date().toISOString(),
-          });
-        },
-      );
+      void Promise.allSettled([
+        connection.ping(),
+        pingDatabase(pool),
+        domainEvents.getJobCounts(),
+        deadLetter.getJobCounts(),
+      ]).then(([redis, db, events, dlq]) => {
+        const ok = redis.status === 'fulfilled' && db.status === 'fulfilled';
+        reply(ok ? 200 : 503, {
+          status: ok ? 'ready' : 'not_ready',
+          service: 'worker',
+          checks: {
+            redis: { status: redis.status === 'fulfilled' ? 'up' : 'down' },
+            database: { status: db.status === 'fulfilled' ? 'up' : 'down' },
+          },
+          queues: {
+            domainEvents: events.status === 'fulfilled' ? events.value : null,
+            deadLetter: dlq.status === 'fulfilled' ? dlq.value : null,
+          },
+          timestamp: new Date().toISOString(),
+        });
+      });
       return;
     }
     reply(404, { error: { code: 'NOT_FOUND', message: 'Not found' } });
   });
-  health.listen(env.WORKER_HEALTH_PORT, () => logger.info({ port: env.WORKER_HEALTH_PORT }, 'Minglo worker running'));
+  health.listen(env.WORKER_HEALTH_PORT, () =>
+    logger.info({ port: env.WORKER_HEALTH_PORT }, 'Minglo worker running'),
+  );
 
   let stopping = false;
   const shutdown = async (signal: string) => {

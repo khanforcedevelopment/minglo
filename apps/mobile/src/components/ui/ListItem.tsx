@@ -15,12 +15,29 @@ export interface ListItemProps {
   destructive?: boolean;
 }
 
-export function ListItem({ icon, title, subtitle, right, onPress, disabled, destructive }: ListItemProps) {
+export function ListItem({
+  icon,
+  title,
+  subtitle,
+  right,
+  onPress,
+  disabled,
+  destructive,
+}: ListItemProps) {
   const { colors, spacing, radii } = useTheme();
   const body = (
     <View style={[styles.row, { paddingVertical: spacing.md, paddingHorizontal: spacing.lg }]}>
       {icon ? (
-        <View style={[styles.icon, { backgroundColor: destructive ? 'rgba(248,113,113,0.12)' : colors.primarySoft, borderRadius: radii.sm, marginEnd: spacing.md }]}>
+        <View
+          style={[
+            styles.icon,
+            {
+              backgroundColor: destructive ? 'rgba(248,113,113,0.12)' : colors.primarySoft,
+              borderRadius: radii.sm,
+              marginEnd: spacing.md,
+            },
+          ]}
+        >
           <Ionicons name={icon} size={18} color={destructive ? colors.danger : colors.textLink} />
         </View>
       ) : null}
@@ -34,12 +51,24 @@ export function ListItem({ icon, title, subtitle, right, onPress, disabled, dest
           </Text>
         ) : null}
       </View>
-      {right ?? (onPress ? <Ionicons name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.textMuted} /> : null)}
+      {right ??
+        (onPress ? (
+          <Ionicons
+            name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+            size={18}
+            color={colors.textMuted}
+          />
+        ) : null)}
     </View>
   );
   if (!onPress) return <View style={disabled ? { opacity: 0.55 } : null}>{body}</View>;
   return (
-    <PressableScale onPress={onPress} disabled={disabled} scaleTo={0.985} accessibilityLabel={title}>
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled}
+      scaleTo={0.985}
+      accessibilityLabel={title}
+    >
       {body}
     </PressableScale>
   );
@@ -50,11 +79,23 @@ export function ListGroup({ title, children }: { title?: string; children: React
   return (
     <View style={{ marginBottom: spacing.xl }}>
       {title ? (
-        <Text variant="overline" tone="muted" style={{ marginBottom: spacing.sm, marginStart: spacing.xs }}>
+        <Text
+          variant="overline"
+          tone="muted"
+          style={{ marginBottom: spacing.sm, marginStart: spacing.xs }}
+        >
           {title}
         </Text>
       ) : null}
-      <View style={{ backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: 'hidden' }}>
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: radii.lg,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.border,
+          overflow: 'hidden',
+        }}
+      >
         {children}
       </View>
     </View>

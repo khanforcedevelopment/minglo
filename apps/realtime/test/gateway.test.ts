@@ -4,13 +4,23 @@ import WebSocket from 'ws';
 import { type Gateway, createGateway } from '../src/server';
 
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-const presence = { ping: vi.fn(async () => 'PONG'), hset: vi.fn(async () => 1), hdel: vi.fn(async () => 1) };
+const presence = {
+  ping: vi.fn(async () => 'PONG'),
+  hset: vi.fn(async () => 1),
+  hdel: vi.fn(async () => 1),
+};
 
 let gateway: Gateway | undefined;
 
 async function start(overrides: Partial<Parameters<typeof createGateway>[0]['env']> = {}) {
   gateway = await createGateway({
-    env: { APP_ENV: 'test', APP_VERSION: 't', REALTIME_MAX_CONNECTIONS: 2, REALTIME_HEARTBEAT_MS: 60_000, ...overrides },
+    env: {
+      APP_ENV: 'test',
+      APP_VERSION: 't',
+      REALTIME_MAX_CONNECTIONS: 2,
+      REALTIME_HEARTBEAT_MS: 60_000,
+      ...overrides,
+    },
     logger,
     presence,
     instanceId: 'test-instance',
@@ -25,7 +35,9 @@ function nextMessage(ws: WebSocket): Promise<Record<string, unknown>> {
 }
 
 function closeInfo(ws: WebSocket): Promise<{ code: number; reason: string }> {
-  return new Promise((resolve) => ws.once('close', (code, reason) => resolve({ code, reason: reason.toString() })));
+  return new Promise((resolve) =>
+    ws.once('close', (code, reason) => resolve({ code, reason: reason.toString() })),
+  );
 }
 
 afterEach(async () => {
@@ -58,7 +70,10 @@ describe('realtime gateway', () => {
     const ws = new WebSocket(url);
     await nextMessage(ws);
     ws.send(JSON.stringify({ type: 'message.send', id: 'm1', data: { text: 'hi' } }));
-    expect(await nextMessage(ws)).toMatchObject({ type: 'error', data: { code: 'NOT_IMPLEMENTED' } });
+    expect(await nextMessage(ws)).toMatchObject({
+      type: 'error',
+      data: { code: 'NOT_IMPLEMENTED' },
+    });
     ws.send('not json');
     expect(await nextMessage(ws)).toMatchObject({ type: 'error', data: { code: 'INVALID_FRAME' } });
     ws.close();

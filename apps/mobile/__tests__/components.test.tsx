@@ -34,7 +34,15 @@ describe('UI components', () => {
 
   it('renders empty states with an action', async () => {
     const onAction = jest.fn();
-    await wrap(<EmptyState icon="sparkles-outline" title="Nothing here" body="Come back later" actionLabel="Reload" onAction={onAction} />);
+    await wrap(
+      <EmptyState
+        icon="sparkles-outline"
+        title="Nothing here"
+        body="Come back later"
+        actionLabel="Reload"
+        onAction={onAction}
+      />,
+    );
     expect(screen.getByText('Nothing here')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Reload'));
     expect(onAction).toHaveBeenCalled();

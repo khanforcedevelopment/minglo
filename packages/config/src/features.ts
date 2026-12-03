@@ -13,11 +13,23 @@ export const defaultFeatureFlags = {
   'discover.enabled': { enabled: false, description: 'Minglo Discover grid (Phase 5)' },
   'social.feed': { enabled: false, description: 'Social feed (Phase 6)' },
   'messaging.enabled': { enabled: false, description: 'Private messaging (Phase 7)' },
-  'calls.audio': { enabled: false, description: 'Audio calls (Phase 8, requires compliance review)' },
-  'calls.video': { enabled: false, description: 'Video calls (Phase 8, requires compliance review)' },
-  'live.enabled': { enabled: false, description: 'Minglo Live (Phase 9, requires moderation review)' },
+  'calls.audio': {
+    enabled: false,
+    description: 'Audio calls (Phase 8, requires compliance review)',
+  },
+  'calls.video': {
+    enabled: false,
+    description: 'Video calls (Phase 8, requires compliance review)',
+  },
+  'live.enabled': {
+    enabled: false,
+    description: 'Minglo Live (Phase 9, requires moderation review)',
+  },
   'live.battles': { enabled: false, description: 'Host battles (optional)' },
-  'payments.subscriptions': { enabled: false, description: 'Memberships via RevenueCat (Phase 10)' },
+  'payments.subscriptions': {
+    enabled: false,
+    description: 'Memberships via RevenueCat (Phase 10)',
+  },
   'payments.coins': { enabled: false, description: 'Minglo Coins purchases (Phase 11)' },
   'ads.enabled': { enabled: false, description: 'AdMob advertising (Phase 12)' },
   'rewards.dailyCheckIn': { enabled: false, description: 'Daily check-in rewards (optional)' },

@@ -33,7 +33,10 @@ interface SwipeDeckProps {
  * Swipe deck. Gesture tracking and animation run on the UI thread; only the
  * final decision crosses to JS. Only the top two cards are rendered.
  */
-export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function SwipeDeck({ profiles, index, onSwiped }, ref) {
+export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function SwipeDeck(
+  { profiles, index, onSwiped },
+  ref,
+) {
   const { width, height } = useWindowDimensions();
   const { colors, motion, radii } = useTheme();
   const { t } = useTranslation();
@@ -67,7 +70,9 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
       if (direction === 'up') {
         ty.value = withTiming(-height, { duration }, () => scheduleOnRN(finish, direction));
       } else {
-        tx.value = withTiming((direction === 'right' ? 1 : -1) * width * 1.5, { duration }, () => scheduleOnRN(finish, direction));
+        tx.value = withTiming((direction === 'right' ? 1 : -1) * width * 1.5, { duration }, () =>
+          scheduleOnRN(finish, direction),
+        );
       }
     },
     [busy, current, finish, height, motion.duration.normal, tx, ty, width],
@@ -85,7 +90,9 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
       const goLeft = e.translationX < -threshold || e.velocityX < -900;
       const goUp = e.translationY < -threshold * 1.2 && Math.abs(e.translationX) < threshold;
       if (goUp) {
-        ty.value = withTiming(-height, { duration: 220 }, () => scheduleOnRN(finish, 'up' as SwipeDirection));
+        ty.value = withTiming(-height, { duration: 220 }, () =>
+          scheduleOnRN(finish, 'up' as SwipeDirection),
+        );
       } else if (goRight || goLeft) {
         tx.value = withTiming((goRight ? 1 : -1) * width * 1.5, { duration: 220 }, () =>
           scheduleOnRN(finish, (goRight ? 'right' : 'left') as SwipeDirection),
@@ -101,16 +108,24 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
     transform: [
       { translateX: tx.value },
       { translateY: ty.value },
-      { rotate: `${interpolate(tx.value, [-width, 0, width], [-14, 0, 14], Extrapolation.CLAMP)}deg` },
+      {
+        rotate: `${interpolate(tx.value, [-width, 0, width], [-14, 0, 14], Extrapolation.CLAMP)}deg`,
+      },
     ],
   }));
   const nextStyle = useAnimatedStyle(() => {
     const p = Math.min(1, (Math.abs(tx.value) + Math.abs(ty.value)) / threshold);
     return { transform: [{ scale: 0.94 + 0.06 * p }], opacity: 0.6 + 0.4 * p };
   });
-  const likeStyle = useAnimatedStyle(() => ({ opacity: interpolate(tx.value, [0, threshold], [0, 1], Extrapolation.CLAMP) }));
-  const nopeStyle = useAnimatedStyle(() => ({ opacity: interpolate(tx.value, [-threshold, 0], [1, 0], Extrapolation.CLAMP) }));
-  const superStyle = useAnimatedStyle(() => ({ opacity: interpolate(ty.value, [-threshold, 0], [1, 0], Extrapolation.CLAMP) }));
+  const likeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(tx.value, [0, threshold], [0, 1], Extrapolation.CLAMP),
+  }));
+  const nopeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(tx.value, [-threshold, 0], [1, 0], Extrapolation.CLAMP),
+  }));
+  const superStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(ty.value, [-threshold, 0], [1, 0], Extrapolation.CLAMP),
+  }));
 
   if (!current) return null;
 
@@ -122,19 +137,44 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
         </Animated.View>
       ) : null}
       <GestureDetector gesture={pan}>
-        <Animated.View key={current.id} style={[StyleSheet.absoluteFill, topStyle]} accessibilityHint="Swipe right to like, left to pass">
+        <Animated.View
+          key={current.id}
+          style={[StyleSheet.absoluteFill, topStyle]}
+          accessibilityHint="Swipe right to like, left to pass"
+        >
           <ProfileCard profile={current} />
-          <Animated.View style={[styles.stamp, styles.stampLeft, { borderColor: colors.like, borderRadius: radii.sm }, likeStyle]}>
+          <Animated.View
+            style={[
+              styles.stamp,
+              styles.stampLeft,
+              { borderColor: colors.like, borderRadius: radii.sm },
+              likeStyle,
+            ]}
+          >
             <Text variant="title2" style={{ color: colors.like }}>
               {t('match.like')}
             </Text>
           </Animated.View>
-          <Animated.View style={[styles.stamp, styles.stampRight, { borderColor: colors.pass, borderRadius: radii.sm }, nopeStyle]}>
+          <Animated.View
+            style={[
+              styles.stamp,
+              styles.stampRight,
+              { borderColor: colors.pass, borderRadius: radii.sm },
+              nopeStyle,
+            ]}
+          >
             <Text variant="title2" style={{ color: colors.pass }}>
               {t('match.nope')}
             </Text>
           </Animated.View>
-          <Animated.View style={[styles.stamp, styles.stampCenter, { borderColor: colors.superLike, borderRadius: radii.sm }, superStyle]}>
+          <Animated.View
+            style={[
+              styles.stamp,
+              styles.stampCenter,
+              { borderColor: colors.superLike, borderRadius: radii.sm },
+              superStyle,
+            ]}
+          >
             <Text variant="title2" style={{ color: colors.superLike }}>
               {t('match.superLike')}
             </Text>
@@ -147,7 +187,13 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
 
 const styles = StyleSheet.create({
   deck: { flex: 1 },
-  stamp: { position: 'absolute', top: 56, borderWidth: 3, paddingHorizontal: 12, paddingVertical: 4 },
+  stamp: {
+    position: 'absolute',
+    top: 56,
+    borderWidth: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
   stampLeft: { left: 24, transform: [{ rotate: '-14deg' }] },
   stampRight: { right: 24, transform: [{ rotate: '14deg' }] },
   stampCenter: { alignSelf: 'center', top: undefined, bottom: 200 },

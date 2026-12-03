@@ -7,13 +7,23 @@ import { Text } from './Text';
 
 export function VerifiedBadge({ size = 18 }: { size?: number }) {
   const { colors } = useTheme();
-  return <Ionicons name="checkmark-circle" size={size} color={colors.superLike} accessibilityLabel="Verified" />;
+  return (
+    <Ionicons
+      name="checkmark-circle"
+      size={size}
+      color={colors.superLike}
+      accessibilityLabel="Verified"
+    />
+  );
 }
 
 export function LiveBadge() {
   const { gradients, radii, spacing } = useTheme();
   return (
-    <LinearGradient colors={gradients.live} style={[styles.row, { borderRadius: radii.xs, paddingHorizontal: spacing.sm, height: 22 }]}>
+    <LinearGradient
+      colors={gradients.live}
+      style={[styles.row, { borderRadius: radii.xs, paddingHorizontal: spacing.sm, height: 22 }]}
+    >
       <View style={styles.dot} />
       <Text variant="overline" tone="onBrand">
         LIVE
@@ -30,7 +40,17 @@ export function SyntheticBadge() {
   const amber = '#FBBF24';
   return (
     <View
-      style={[styles.row, { backgroundColor: 'rgba(7,6,11,0.78)', borderRadius: radii.xs, paddingHorizontal: spacing.sm, height: 22, borderColor: amber, borderWidth: StyleSheet.hairlineWidth }]}
+      style={[
+        styles.row,
+        {
+          backgroundColor: 'rgba(7,6,11,0.78)',
+          borderRadius: radii.xs,
+          paddingHorizontal: spacing.sm,
+          height: 22,
+          borderColor: amber,
+          borderWidth: StyleSheet.hairlineWidth,
+        },
+      ]}
       accessibilityLabel={t('dev.synthetic')}
     >
       <Ionicons name="flask-outline" size={12} color={amber} style={{ marginEnd: 4 }} />
@@ -46,7 +66,15 @@ export function PreviewBanner({ text }: { text: string }) {
   return (
     <View
       accessibilityRole="text"
-      style={[styles.banner, { backgroundColor: colors.primarySoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md }]}
+      style={[
+        styles.banner,
+        {
+          backgroundColor: colors.primarySoft,
+          borderRadius: radii.md,
+          padding: spacing.md,
+          marginBottom: spacing.md,
+        },
+      ]}
     >
       <Ionicons name="information-circle-outline" size={18} color={colors.textLink} />
       <Text variant="caption" tone="secondary" style={{ flex: 1, marginStart: spacing.sm }}>

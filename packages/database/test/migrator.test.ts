@@ -28,7 +28,10 @@ describe('loadMigrations', () => {
 
 describe('repository migrations', () => {
   it('are all validly named', async () => {
-    const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../database/migrations');
+    const dir = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../database/migrations',
+    );
     const files = await loadMigrations(dir);
     expect(files.length).toBeGreaterThan(0);
   });

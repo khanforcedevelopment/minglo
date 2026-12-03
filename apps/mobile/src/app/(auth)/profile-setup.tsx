@@ -13,7 +13,24 @@ import { useTheme } from '@/theme/ThemeProvider';
 const GENDERS = ['woman', 'man', 'non_binary', 'other', 'prefer_not_to_say'] as const;
 const INTERESTED = ['women', 'men', 'everyone'] as const;
 const GOALS = ['long_term', 'short_term', 'friendship', 'figuring_out', 'networking'] as const;
-const INTERESTS = ['travel', 'coffee', 'music', 'fitness', 'photography', 'cooking', 'gaming', 'reading', 'cricket', 'football', 'art', 'movies', 'hiking', 'pets', 'fashion', 'technology'];
+const INTERESTS = [
+  'travel',
+  'coffee',
+  'music',
+  'fitness',
+  'photography',
+  'cooking',
+  'gaming',
+  'reading',
+  'cricket',
+  'football',
+  'art',
+  'movies',
+  'hiking',
+  'pets',
+  'fashion',
+  'technology',
+];
 
 const STEP_FIELDS = [
   ['displayName', 'dateOfBirth', 'gender'],
@@ -42,7 +59,9 @@ export default function ProfileSetup() {
   const next = () => {
     const result = profileSetupSchema.safeParse(form.values);
     const fields = STEP_FIELDS[step] as readonly string[];
-    const stepErrors = result.success ? [] : result.error.issues.filter((i) => fields.includes(String(i.path[0])));
+    const stepErrors = result.success
+      ? []
+      : result.error.issues.filter((i) => fields.includes(String(i.path[0])));
     if (stepErrors.length > 0) {
       form.validate();
       return;
@@ -62,21 +81,61 @@ export default function ProfileSetup() {
 
   const toggleInterest = (slug: string) => {
     const current = form.values.interests;
-    form.setField('interests', current.includes(slug) ? current.filter((s) => s !== slug) : current.length >= 10 ? current : [...current, slug]);
+    form.setField(
+      'interests',
+      current.includes(slug)
+        ? current.filter((s) => s !== slug)
+        : current.length >= 10
+          ? current
+          : [...current, slug],
+    );
   };
 
   return (
     <Screen scroll keyboard edges={['top', 'bottom']}>
-      <AuthHeader title={t('profileSetup.title')} step={t('profileSetup.stepOf', { current: step + 1, total: 3 })} />
-      <View style={[styles.track, { backgroundColor: colors.surfaceElevated, borderRadius: radii.pill, marginBottom: spacing.xxl }]}>
-        <Animated.View style={[styles.bar, { backgroundColor: colors.accent, borderRadius: radii.pill }, progress]} />
+      <AuthHeader
+        title={t('profileSetup.title')}
+        step={t('profileSetup.stepOf', { current: step + 1, total: 3 })}
+      />
+      <View
+        style={[
+          styles.track,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderRadius: radii.pill,
+            marginBottom: spacing.xxl,
+          },
+        ]}
+      >
+        <Animated.View
+          style={[
+            styles.bar,
+            { backgroundColor: colors.accent, borderRadius: radii.pill },
+            progress,
+          ]}
+        />
       </View>
       {env.devPreview ? <PreviewBanner text={t('auth.previewNotice')} /> : null}
 
       {step === 0 ? (
         <Animated.View entering={FadeInRight} key="s0">
-          <TextField label={t('profileSetup.name')} value={form.values.displayName} onChangeText={(v) => form.setField('displayName', v)} error={form.errors.displayName} autoComplete="given-name" testID="setup-name" />
-          <TextField label={t('profileSetup.dateOfBirth')} value={form.values.dateOfBirth} onChangeText={(v) => form.setField('dateOfBirth', v)} error={form.errors.dateOfBirth} placeholder="1998-05-21" keyboardType="numbers-and-punctuation" testID="setup-dob" />
+          <TextField
+            label={t('profileSetup.name')}
+            value={form.values.displayName}
+            onChangeText={(v) => form.setField('displayName', v)}
+            error={form.errors.displayName}
+            autoComplete="given-name"
+            testID="setup-name"
+          />
+          <TextField
+            label={t('profileSetup.dateOfBirth')}
+            value={form.values.dateOfBirth}
+            onChangeText={(v) => form.setField('dateOfBirth', v)}
+            error={form.errors.dateOfBirth}
+            placeholder="1998-05-21"
+            keyboardType="numbers-and-punctuation"
+            testID="setup-dob"
+          />
           <Text variant="caption" tone="muted" style={{ marginBottom: spacing.lg }}>
             {t('profileSetup.ageNotice')}
           </Text>
@@ -85,7 +144,12 @@ export default function ProfileSetup() {
           </Text>
           <View style={styles.wrap}>
             {GENDERS.map((g) => (
-              <Chip key={g} label={t(`options.${g}`)} selected={form.values.gender === g} onPress={() => form.setField('gender', g)} />
+              <Chip
+                key={g}
+                label={t(`options.${g}`)}
+                selected={form.values.gender === g}
+                onPress={() => form.setField('gender', g)}
+              />
             ))}
           </View>
         </Animated.View>
@@ -98,7 +162,12 @@ export default function ProfileSetup() {
           </Text>
           <View style={[styles.wrap, { marginBottom: spacing.xl }]}>
             {INTERESTED.map((g) => (
-              <Chip key={g} label={t(`options.${g}`)} selected={form.values.interestedIn === g} onPress={() => form.setField('interestedIn', g)} />
+              <Chip
+                key={g}
+                label={t(`options.${g}`)}
+                selected={form.values.interestedIn === g}
+                onPress={() => form.setField('interestedIn', g)}
+              />
             ))}
           </View>
           <Text variant="caption" tone="secondary" style={{ marginBottom: spacing.sm }}>
@@ -106,10 +175,23 @@ export default function ProfileSetup() {
           </Text>
           <View style={[styles.wrap, { marginBottom: spacing.xl }]}>
             {GOALS.map((g) => (
-              <Chip key={g} label={t(`options.${g}`)} selected={form.values.relationshipGoal === g} onPress={() => form.setField('relationshipGoal', g)} />
+              <Chip
+                key={g}
+                label={t(`options.${g}`)}
+                selected={form.values.relationshipGoal === g}
+                onPress={() => form.setField('relationshipGoal', g)}
+              />
             ))}
           </View>
-          <TextField label={t('profileSetup.country')} value={form.values.country} onChangeText={(v) => form.setField('country', v.toUpperCase())} error={form.errors.country} autoCapitalize="characters" maxLength={2} testID="setup-country" />
+          <TextField
+            label={t('profileSetup.country')}
+            value={form.values.country}
+            onChangeText={(v) => form.setField('country', v.toUpperCase())}
+            error={form.errors.country}
+            autoCapitalize="characters"
+            maxLength={2}
+            testID="setup-country"
+          />
         </Animated.View>
       ) : null}
 
@@ -120,7 +202,12 @@ export default function ProfileSetup() {
           </Text>
           <View style={styles.wrap}>
             {INTERESTS.map((slug) => (
-              <Chip key={slug} label={slug[0]!.toUpperCase() + slug.slice(1)} selected={form.values.interests.includes(slug)} onPress={() => toggleInterest(slug)} />
+              <Chip
+                key={slug}
+                label={slug[0]!.toUpperCase() + slug.slice(1)}
+                selected={form.values.interests.includes(slug)}
+                onPress={() => toggleInterest(slug)}
+              />
             ))}
           </View>
           {form.errors.interests ? (
@@ -132,13 +219,29 @@ export default function ProfileSetup() {
       ) : null}
 
       {notice ? (
-        <Text variant="footnote" tone="danger" style={{ marginTop: spacing.lg }} accessibilityRole="alert">
+        <Text
+          variant="footnote"
+          tone="danger"
+          style={{ marginTop: spacing.lg }}
+          accessibilityRole="alert"
+        >
           {notice}
         </Text>
       ) : null}
       <View style={{ marginTop: spacing.xxxl, gap: spacing.md }}>
-        <Button label={step === 2 ? t('profileSetup.finish') : t('common.continue')} onPress={next} testID="setup-next" />
-        {step > 0 ? <Button label={t('common.back')} variant="ghost" size="md" onPress={() => setStep(step - 1)} /> : null}
+        <Button
+          label={step === 2 ? t('profileSetup.finish') : t('common.continue')}
+          onPress={next}
+          testID="setup-next"
+        />
+        {step > 0 ? (
+          <Button
+            label={t('common.back')}
+            variant="ghost"
+            size="md"
+            onPress={() => setStep(step - 1)}
+          />
+        ) : null}
       </View>
     </Screen>
   );

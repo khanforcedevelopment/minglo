@@ -25,7 +25,12 @@ export default function Wallet() {
   return (
     <Screen scroll>
       <ScreenHeader title={t('wallet.title')} />
-      <LinearGradient colors={gradients.aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.balance, { borderRadius: radii.xl, padding: spacing.xl }]}>
+      <LinearGradient
+        colors={gradients.aurora}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.balance, { borderRadius: radii.xl, padding: spacing.xl }]}
+      >
         <Text variant="overline" style={{ color: 'rgba(255,255,255,0.75)' }}>
           {t('wallet.balance')}
         </Text>
@@ -48,11 +53,27 @@ export default function Wallet() {
         <PreviewBanner text={t('wallet.purchasesDisabled')} />
       </View>
 
-      <Text variant="overline" tone="muted" style={{ marginTop: spacing.lg, marginBottom: spacing.md }}>
+      <Text
+        variant="overline"
+        tone="muted"
+        style={{ marginTop: spacing.lg, marginBottom: spacing.md }}
+      >
         {t('wallet.packages')}
       </Text>
       {PACKAGES.map((amount) => (
-        <View key={amount} style={[styles.pkg, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.lg, padding: spacing.lg, marginBottom: spacing.sm }]}>
+        <View
+          key={amount}
+          style={[
+            styles.pkg,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radii.lg,
+              padding: spacing.lg,
+              marginBottom: spacing.sm,
+            },
+          ]}
+        >
           <LinearGradient colors={gradients.gold} style={styles.coinSm}>
             <Text variant="caption" style={{ color: '#3B2A00' }}>
               M
@@ -65,12 +86,26 @@ export default function Wallet() {
         </View>
       ))}
 
-      <Text variant="overline" tone="muted" style={{ marginTop: spacing.xl, marginBottom: spacing.md }}>
+      <Text
+        variant="overline"
+        tone="muted"
+        style={{ marginTop: spacing.xl, marginBottom: spacing.md }}
+      >
         {t('wallet.gifts')}
       </Text>
       <View style={styles.grid}>
         {GIFTS.map((g) => (
-          <View key={g.name} style={[styles.gift, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.lg }]}>
+          <View
+            key={g.name}
+            style={[
+              styles.gift,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radii.lg,
+              },
+            ]}
+          >
             <LinearGradient colors={gradients.brandVivid} style={styles.giftIcon}>
               <Ionicons name={g.icon} size={22} color="#fff" />
             </LinearGradient>
@@ -91,9 +126,26 @@ const styles = StyleSheet.create({
   balance: { overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center' },
   coin: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  coinSm: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  coinSm: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pkg: { flexDirection: 'row', alignItems: 'center', borderWidth: StyleSheet.hairlineWidth },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  gift: { width: '23%', alignItems: 'center', paddingVertical: 12, borderWidth: StyleSheet.hairlineWidth },
-  giftIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  gift: {
+    width: '23%',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  giftIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

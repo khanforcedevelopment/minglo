@@ -21,7 +21,11 @@ export default function Settings() {
   const health = useApiHealth();
   const [needsRestart, setNeedsRestart] = useState(false);
 
-  const serverStatus = health.isLoading ? t('settings.checking') : health.isSuccess ? t('settings.online') : t('settings.offline');
+  const serverStatus = health.isLoading
+    ? t('settings.checking')
+    : health.isSuccess
+      ? t('settings.online')
+      : t('settings.offline');
   const switchColors = { true: colors.primary, false: colors.border };
 
   return (
@@ -31,13 +35,25 @@ export default function Settings() {
       <ListGroup title={t('settings.appearance')}>
         <View style={[styles.chips, { padding: spacing.lg }]}>
           {(['system', 'light', 'dark'] as ThemePreference[]).map((mode) => (
-            <Chip key={mode} label={t(`settings.${mode}`)} selected={prefs.theme === mode} onPress={() => prefs.setTheme(mode)} />
+            <Chip
+              key={mode}
+              label={t(`settings.${mode}`)}
+              selected={prefs.theme === mode}
+              onPress={() => prefs.setTheme(mode)}
+            />
           ))}
         </View>
         <ListItem
           icon="phone-portrait-outline"
           title={t('settings.haptics')}
-          right={<Switch value={prefs.hapticsEnabled} onValueChange={prefs.setHapticsEnabled} trackColor={switchColors} accessibilityLabel={t('settings.haptics')} />}
+          right={
+            <Switch
+              value={prefs.hapticsEnabled}
+              onValueChange={prefs.setHapticsEnabled}
+              trackColor={switchColors}
+              accessibilityLabel={t('settings.haptics')}
+            />
+          }
         />
       </ListGroup>
 
@@ -63,21 +79,66 @@ export default function Settings() {
       </ListGroup>
 
       <ListGroup title={t('settings.privacy')}>
-        <ListItem icon="location-outline" title={t('settings.hideDistance')} subtitle={t('settings.availableLater')} right={<Switch value={false} disabled trackColor={switchColors} />} />
-        <ListItem icon="eye-off-outline" title={t('settings.hideOnline')} subtitle={t('settings.availableLater')} right={<Switch value={false} disabled trackColor={switchColors} />} />
-        <ListItem icon="glasses-outline" title={t('settings.incognito')} subtitle={t('settings.availableLater')} right={<Switch value={false} disabled trackColor={switchColors} />} />
+        <ListItem
+          icon="location-outline"
+          title={t('settings.hideDistance')}
+          subtitle={t('settings.availableLater')}
+          right={<Switch value={false} disabled trackColor={switchColors} />}
+        />
+        <ListItem
+          icon="eye-off-outline"
+          title={t('settings.hideOnline')}
+          subtitle={t('settings.availableLater')}
+          right={<Switch value={false} disabled trackColor={switchColors} />}
+        />
+        <ListItem
+          icon="glasses-outline"
+          title={t('settings.incognito')}
+          subtitle={t('settings.availableLater')}
+          right={<Switch value={false} disabled trackColor={switchColors} />}
+        />
       </ListGroup>
 
       <ListGroup title={t('settings.legal')}>
-        <ListItem icon="document-text-outline" title={t('settings.terms')} onPress={() => void Linking.openURL(`${env.legalBaseUrl}/terms`)} />
-        <ListItem icon="lock-closed-outline" title={t('settings.privacyPolicy')} onPress={() => void Linking.openURL(`${env.legalBaseUrl}/privacy`)} />
-        <ListItem icon="people-outline" title={t('settings.guidelines')} onPress={() => void Linking.openURL(`${env.legalBaseUrl}/community-guidelines`)} />
+        <ListItem
+          icon="document-text-outline"
+          title={t('settings.terms')}
+          onPress={() => void Linking.openURL(`${env.legalBaseUrl}/terms`)}
+        />
+        <ListItem
+          icon="lock-closed-outline"
+          title={t('settings.privacyPolicy')}
+          onPress={() => void Linking.openURL(`${env.legalBaseUrl}/privacy`)}
+        />
+        <ListItem
+          icon="people-outline"
+          title={t('settings.guidelines')}
+          onPress={() => void Linking.openURL(`${env.legalBaseUrl}/community-guidelines`)}
+        />
       </ListGroup>
 
       <ListGroup title={t('settings.account')}>
-        <ListItem icon="refresh-outline" title={t('settings.replayOnboarding')} onPress={() => { prefs.resetOnboarding(); router.replace('/(auth)/onboarding'); }} />
-        <ListItem icon="log-out-outline" title={t('settings.logout')} subtitle={t('settings.availableLater')} disabled />
-        <ListItem icon="trash-outline" title={t('settings.deleteAccount')} subtitle={t('settings.availableLater')} destructive disabled />
+        <ListItem
+          icon="refresh-outline"
+          title={t('settings.replayOnboarding')}
+          onPress={() => {
+            prefs.resetOnboarding();
+            router.replace('/(auth)/onboarding');
+          }}
+        />
+        <ListItem
+          icon="log-out-outline"
+          title={t('settings.logout')}
+          subtitle={t('settings.availableLater')}
+          disabled
+        />
+        <ListItem
+          icon="trash-outline"
+          title={t('settings.deleteAccount')}
+          subtitle={t('settings.availableLater')}
+          destructive
+          disabled
+        />
       </ListGroup>
 
       <ListGroup>
@@ -87,7 +148,18 @@ export default function Settings() {
           subtitle={env.apiUrl}
           right={
             <View style={styles.status}>
-              <View style={[styles.dot, { backgroundColor: health.isSuccess ? colors.success : health.isLoading ? colors.warning : colors.danger }]} />
+              <View
+                style={[
+                  styles.dot,
+                  {
+                    backgroundColor: health.isSuccess
+                      ? colors.success
+                      : health.isLoading
+                        ? colors.warning
+                        : colors.danger,
+                  },
+                ]}
+              />
               <Text variant="caption" tone="secondary">
                 {serverStatus}
               </Text>
@@ -95,7 +167,16 @@ export default function Settings() {
           }
           onPress={() => void health.refetch()}
         />
-        <ListItem icon="information-circle-outline" title={t('settings.version')} right={<Text variant="caption" tone="muted">{`${Constants.expoConfig?.version ?? '0.0.0'} · ${env.appEnv}`}</Text>} />
+        <ListItem
+          icon="information-circle-outline"
+          title={t('settings.version')}
+          right={
+            <Text
+              variant="caption"
+              tone="muted"
+            >{`${Constants.expoConfig?.version ?? '0.0.0'} · ${env.appEnv}`}</Text>
+          }
+        />
       </ListGroup>
     </Screen>
   );

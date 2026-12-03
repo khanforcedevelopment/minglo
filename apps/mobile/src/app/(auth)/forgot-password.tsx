@@ -14,7 +14,16 @@ export default function ForgotPassword() {
     <Screen scroll keyboard edges={['top', 'bottom']}>
       <AuthHeader title={t('auth.forgotTitle')} subtitle={t('auth.forgotSubtitle')} />
       {submitted ? <PreviewBanner text={t('auth.linkSentPreview')} /> : null}
-      <TextField label={t('auth.email')} icon="mail-outline" value={form.values.email} onChangeText={(v) => form.setField('email', v)} error={form.errors.email} autoCapitalize="none" keyboardType="email-address" testID="forgot-email" />
+      <TextField
+        label={t('auth.email')}
+        icon="mail-outline"
+        value={form.values.email}
+        onChangeText={(v) => form.setField('email', v)}
+        error={form.errors.email}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        testID="forgot-email"
+      />
       <Button
         label={t('auth.sendLink')}
         onPress={() => {

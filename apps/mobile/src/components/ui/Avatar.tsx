@@ -35,8 +35,15 @@ export function Avatar({ name, size = 56, colors: gradient, online, ring }: Avat
   return (
     <View accessibilityLabel={name}>
       {ring ? (
-        <LinearGradient colors={theme.gradients.brandVivid} style={{ padding: 2.5, borderRadius: size }}>
-          <View style={{ padding: 2, borderRadius: size, backgroundColor: theme.colors.background }}>{inner}</View>
+        <LinearGradient
+          colors={theme.gradients.brandVivid}
+          style={{ padding: 2.5, borderRadius: size }}
+        >
+          <View
+            style={{ padding: 2, borderRadius: size, backgroundColor: theme.colors.background }}
+          >
+            {inner}
+          </View>
         </LinearGradient>
       ) : (
         inner
@@ -45,7 +52,13 @@ export function Avatar({ name, size = 56, colors: gradient, online, ring }: Avat
         <View
           style={[
             styles.online,
-            { width: size * 0.26, height: size * 0.26, borderRadius: size, backgroundColor: theme.colors.success, borderColor: theme.colors.background },
+            {
+              width: size * 0.26,
+              height: size * 0.26,
+              borderRadius: size,
+              backgroundColor: theme.colors.success,
+              borderColor: theme.colors.background,
+            },
           ]}
         />
       ) : null}

@@ -41,14 +41,24 @@ export class AppConfigService {
     }
 
     const [settings, flags] = await Promise.all([
-      this.pool.query<SettingRow>('SELECT key, value FROM public.app_settings WHERE is_public = true'),
-      this.pool.query<FlagRow>('SELECT key, enabled, allowed_countries FROM public.feature_flags ORDER BY key'),
+      this.pool.query<SettingRow>(
+        'SELECT key, value FROM public.app_settings WHERE is_public = true',
+      ),
+      this.pool.query<FlagRow>(
+        'SELECT key, enabled, allowed_countries FROM public.feature_flags ORDER BY key',
+      ),
     ]);
 
     const s = new Map(settings.rows.map((r) => [r.key, r.value]));
     const config: PublicAppConfig = {
-      appName: typeof s.get('brand.appName') === 'string' ? (s.get('brand.appName') as string) : brand.appName,
-      tagline: typeof s.get('brand.tagline') === 'string' ? (s.get('brand.tagline') as string) : brand.tagline,
+      appName:
+        typeof s.get('brand.appName') === 'string'
+          ? (s.get('brand.appName') as string)
+          : brand.appName,
+      tagline:
+        typeof s.get('brand.tagline') === 'string'
+          ? (s.get('brand.tagline') as string)
+          : brand.tagline,
       maintenanceMode: s.get('app.maintenanceMode') === true,
       minimumSupportedAppVersion:
         typeof s.get('app.minimumSupportedVersion') === 'string'

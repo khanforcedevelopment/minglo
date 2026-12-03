@@ -12,7 +12,12 @@ export function ProfileCard({ profile }: { profile: SyntheticProfile }) {
   const { t } = useTranslation();
   return (
     <View style={[styles.card, { borderRadius: radii.xl, backgroundColor: colors.surface }]}>
-      <LinearGradient colors={profile.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient
+        colors={profile.gradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={styles.artWrap} pointerEvents="none">
         <Text style={styles.initial}>{profile.name[0]}</Text>
       </View>
@@ -32,7 +37,9 @@ export function ProfileCard({ profile }: { profile: SyntheticProfile }) {
           ) : null}
         </View>
         <View style={[styles.row, { marginTop: spacing.xs }]}>
-          {profile.online ? <View style={[styles.dot, { backgroundColor: colors.success }]} /> : null}
+          {profile.online ? (
+            <View style={[styles.dot, { backgroundColor: colors.success }]} />
+          ) : null}
           <Ionicons name="location-outline" size={14} color="rgba(255,255,255,0.8)" />
           <Text variant="footnote" style={styles.dim}>
             {' '}
@@ -59,11 +66,22 @@ export function ProfileCard({ profile }: { profile: SyntheticProfile }) {
 const styles = StyleSheet.create({
   card: { flex: 1, overflow: 'hidden' },
   artWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 220, lineHeight: 260, color: 'rgba(255,255,255,0.10)', fontFamily: 'PlusJakartaSans_800ExtraBold' },
+  initial: {
+    fontSize: 220,
+    lineHeight: 260,
+    color: 'rgba(255,255,255,0.10)',
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
+  },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%' },
   info: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   row: { flexDirection: 'row', alignItems: 'center' },
   dim: { color: 'rgba(255,255,255,0.86)' },
   dot: { width: 8, height: 8, borderRadius: 4, marginEnd: 6 },
-  tag: { backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 5, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.3)' },
+  tag: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
 });

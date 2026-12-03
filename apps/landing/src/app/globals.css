@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink-950: #07060b;
+  --color-ink-900: #0e0c14;
+  --color-ink-850: #15121d;
+  --color-ink-800: #1c1826;
+  --color-ink-700: #2a2536;
+  --color-ink-400: #8a8499;
+  --color-ink-300: #b5b0c2;
+  --color-ink-50: #f8f7fa;
+  --color-brand-purple: #6c2bd9;
+  --color-brand-pink: #d81b74;
+  --color-brand-pink-light: #ff8ac0;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-ink-950);
+  color: var(--color-ink-50);
+}
+
+.brand-gradient {
+  background-image: linear-gradient(120deg, var(--color-brand-purple), var(--color-brand-pink));
+}
+
+.text-gradient {
+  background-image: linear-gradient(120deg, #b794ff, #ff8ac0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.prose-legal h2 {
+  margin-top: 2rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.prose-legal p,
+.prose-legal li {
+  margin-top: 0.75rem;
+  color: var(--color-ink-300);
+  line-height: 1.7;
+}
+.prose-legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}

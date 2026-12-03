@@ -27,7 +27,8 @@ export async function createApp(): Promise<NestFastifyApplication> {
     logger: false,
     trustProxy: true,
     bodyLimit: 1_048_576,
-    genReqId: (req: { headers: Record<string, string | string[] | undefined> }) => sanitizeRequestId(req.headers['x-request-id']),
+    genReqId: (req: { headers: Record<string, string | string[] | undefined> }) =>
+      sanitizeRequestId(req.headers['x-request-id']),
     // Request timeout guard; long-running work belongs in background workers.
     connectionTimeout: 30_000,
   });
@@ -59,7 +60,13 @@ export async function createApp(): Promise<NestFastifyApplication> {
   });
   fastify.addHook('onResponse', async (req, reply) => {
     logger.info(
-      { requestId: req.id, method: req.method, route: req.routeOptions?.url ?? req.url, status: reply.statusCode, ms: Math.round(reply.elapsedTime) },
+      {
+        requestId: req.id,
+        method: req.method,
+        route: req.routeOptions?.url ?? req.url,
+        status: reply.statusCode,
+        ms: Math.round(reply.elapsedTime),
+      },
       'request',
     );
   });

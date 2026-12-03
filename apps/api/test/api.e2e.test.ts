@@ -20,9 +20,16 @@ function makeFakes(opts: { dbUp: boolean }) {
     query: vi.fn(async (sql: string) => {
       if (!opts.dbUp) throw new Error('connect ECONNREFUSED postgres://user:secret@db:5432/x');
       if (sql.includes('app_settings')) {
-        return { rows: [{ key: 'brand.appName', value: 'Minglo' }, { key: 'app.maintenanceMode', value: false }, { key: 'app.minimumSupportedVersion', value: '0.1.0' }] };
+        return {
+          rows: [
+            { key: 'brand.appName', value: 'Minglo' },
+            { key: 'app.maintenanceMode', value: false },
+            { key: 'app.minimumSupportedVersion', value: '0.1.0' },
+          ],
+        };
       }
-      if (sql.includes('feature_flags')) return { rows: [{ key: 'match.enabled', enabled: false, allowed_countries: [] }] };
+      if (sql.includes('feature_flags'))
+        return { rows: [{ key: 'match.enabled', enabled: false, allowed_countries: [] }] };
       return { rows: [{ '?column?': 1 }] };
     }),
     end: vi.fn(async () => undefined),
@@ -41,9 +48,16 @@ function makeFakes(opts: { dbUp: boolean }) {
 
 async function buildApp(dbUp: boolean) {
   const { pool, redis } = makeFakes({ dbUp });
-  const moduleRef = await Test.createTestingModule({ imports: [InfraModule, HealthModule, AppConfigModule] })
+  const moduleRef = await Test.createTestingModule({
+    imports: [InfraModule, HealthModule, AppConfigModule],
+  })
     .overrideProvider(API_ENV)
-    .useValue({ APP_ENV: 'test', APP_VERSION: '0.1.0-test', MIN_SUPPORTED_APP_VERSION: '0.1.0', LOG_LEVEL: 'error' })
+    .useValue({
+      APP_ENV: 'test',
+      APP_VERSION: '0.1.0-test',
+      MIN_SUPPORTED_APP_VERSION: '0.1.0',
+      LOG_LEVEL: 'error',
+    })
     .overrideProvider(PG_POOL)
     .useValue(pool)
     .overrideProvider(REDIS)
@@ -88,7 +102,11 @@ describe('API (healthy dependencies)', () => {
   it('GET /v1/app-config reads settings and caches them', async () => {
     const first = await ctx.app.inject({ method: 'GET', url: '/v1/app-config' });
     expect(first.statusCode).toBe(200);
-    expect(first.json()).toMatchObject({ appName: 'Minglo', maintenanceMode: false, features: { 'match.enabled': false } });
+    expect(first.json()).toMatchObject({
+      appName: 'Minglo',
+      maintenanceMode: false,
+      features: { 'match.enabled': false },
+    });
     const callsAfterFirst = ctx.pool.query.mock.calls.length;
     await ctx.app.inject({ method: 'GET', url: '/v1/app-config' });
     expect(ctx.pool.query.mock.calls.length).toBe(callsAfterFirst);

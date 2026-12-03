@@ -32,8 +32,22 @@ describe('relayOutboxBatch', () => {
 
   it('publishes with deterministic job ids and marks rows published', async () => {
     const { pool, queries } = fakePool([
-      { id: '1', aggregate_type: 'user', aggregate_id: 'u1', event_type: 'user.created', payload: {}, created_at: new Date() },
-      { id: '2', aggregate_type: 'user', aggregate_id: 'u2', event_type: 'user.created', payload: {}, created_at: new Date() },
+      {
+        id: '1',
+        aggregate_type: 'user',
+        aggregate_id: 'u1',
+        event_type: 'user.created',
+        payload: {},
+        created_at: new Date(),
+      },
+      {
+        id: '2',
+        aggregate_type: 'user',
+        aggregate_id: 'u2',
+        event_type: 'user.created',
+        payload: {},
+        created_at: new Date(),
+      },
     ]);
     const publish = vi.fn(async () => undefined);
     const count = await relayOutboxBatch(pool as never, { publish });
@@ -44,10 +58,21 @@ describe('relayOutboxBatch', () => {
 
   it('rolls back when marking fails so events are retried', async () => {
     const { pool, queries, client } = fakePool(
-      [{ id: '9', aggregate_type: 'x', aggregate_id: 'y', event_type: 'e', payload: {}, created_at: new Date() }],
+      [
+        {
+          id: '9',
+          aggregate_type: 'x',
+          aggregate_id: 'y',
+          event_type: 'e',
+          payload: {},
+          created_at: new Date(),
+        },
+      ],
       true,
     );
-    await expect(relayOutboxBatch(pool as never, { publish: async () => undefined })).rejects.toThrow('db down');
+    await expect(
+      relayOutboxBatch(pool as never, { publish: async () => undefined }),
+    ).rejects.toThrow('db down');
     expect(queries).toContain('ROLLBACK');
     expect(client.release).toHaveBeenCalled();
   });

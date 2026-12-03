@@ -76,7 +76,9 @@ describe('validation schemas', () => {
   it('bounds pagination and idempotency keys', () => {
     expect(cursorPaginationSchema.parse({}).limit).toBe(20);
     expect(cursorPaginationSchema.safeParse({ limit: 1000 }).success).toBe(false);
-    expect(idempotencyKeySchema.safeParse('0190f5c2-7a51-7cc0-b2a4-6a0d1b8a3c11').success).toBe(true);
+    expect(idempotencyKeySchema.safeParse('0190f5c2-7a51-7cc0-b2a4-6a0d1b8a3c11').success).toBe(
+      true,
+    );
     expect(idempotencyKeySchema.safeParse('short').success).toBe(false);
   });
 });

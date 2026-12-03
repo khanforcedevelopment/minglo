@@ -36,7 +36,15 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: Animated,
     ...Animated,
-    useSharedValue: (v) => ({ value: v, get() { return this.value; }, set(n) { this.value = n; } }),
+    useSharedValue: (v) => ({
+      value: v,
+      get() {
+        return this.value;
+      },
+      set(n) {
+        this.value = n;
+      },
+    }),
     useAnimatedStyle: (fn) => fn(),
     useDerivedValue: (fn) => ({ value: fn() }),
     withSpring: passthrough,

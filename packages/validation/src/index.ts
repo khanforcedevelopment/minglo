@@ -46,10 +46,11 @@ export const dateOfBirthSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD')
   .refine(isRealCalendarDate, 'Enter a real date')
-  .refine(
-    (v) => isAdult(new Date(`${v}T00:00:00Z`)),
-    `You must be at least ${MINIMUM_USER_AGE} years old to use Minglo`,
-  );
+  .refine((v) => {
+    // zod keeps running refinements after a failed format check, so guard here.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !isRealCalendarDate(v)) return true;
+    return isAdult(new Date(`${v}T00:00:00Z`));
+  }, `You must be at least ${MINIMUM_USER_AGE} years old to use Minglo`);
 
 export const genderSchema = z.enum(['woman', 'man', 'non_binary', 'other', 'prefer_not_to_say']);
 export const interestedInSchema = z.enum(['women', 'men', 'everyone']);
@@ -61,9 +62,7 @@ export const relationshipGoalSchema = z.enum([
   'networking',
 ]);
 
-export const countryCodeSchema = z
-  .string()
-  .regex(/^[A-Z]{2}$/, 'Use a 2-letter country code');
+export const countryCodeSchema = z.string().regex(/^[A-Z]{2}$/, 'Use a 2-letter country code');
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -80,6 +79,12 @@ export const registrationSchema = z
   .refine((v) => v.password === v.confirmPassword, {
     message: 'Passwords do not match',
     path: ['confirmPassword'],
+    // Report the mismatch even when other fields (e.g. terms) are invalid,
+    // as long as both password values are strings.
+    when: (payload) => {
+      const v = payload.value as { password?: unknown; confirmPassword?: unknown };
+      return typeof v?.password === 'string' && typeof v?.confirmPassword === 'string';
+    },
   });
 
 export const forgotPasswordSchema = z.object({ email: emailSchema });

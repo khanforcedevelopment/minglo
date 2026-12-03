@@ -1,0 +1,1 @@
+pnpm turbo run typecheck --filter=./packages/* --filter=./apps/api --filter=./apps/realtime --filter=./apps/worker

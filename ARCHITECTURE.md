@@ -1,0 +1,39 @@
+# Architecture
+
+## Overview
+
+```
+ Android / iOS app (Expo)        Admin (Next.js, private)      Landing (static export)
+        │  HTTPS + WSS                    │ server-side fetch          │ (no API calls)
+        ▼                                 ▼
+ ┌──────────────┐   ┌──────────────────┐
+ │  API (NestJS │   │ Realtime gateway │──── Redis (presence, pub/sub)
+ │  + Fastify)  │   │ (Fastify + ws)   │
+ └──────┬───────┘   └────────┬─────────┘
+        │ SQL (pg pool)      │
+        ▼                    ▼
+   PostgreSQL 16 + PostGIS ◄──── Worker (BullMQ) ──── Redis (queues)
+        ▲   outbox_events  ──────► relay ──► domain-events queue ──► DLQ
+```
+
+## Services
+
+- **API** (`apps/api`): stateless REST. Fastify adapter, helmet, Redis-backed rate limiting, request ids, structured pino logging with redaction, global error filter producing `ApiErrorBody`, Swagger (non-prod only). Health: `/health` (liveness), `/ready` (DB + Redis, 503 while draining), `/v1/version`. Graceful shutdown marks readiness down, waits `SHUTDOWN_DRAIN_MS`, then closes.
+- **Realtime** (`apps/realtime`): WebSocket gateway at `/ws`. Frame size cap 16 KB, backpressure disconnect at 1 MB buffered, heartbeat reaps dead sockets, per-instance connection cap (close 1013), restart drain (close 1012). Instance presence in Redis hash `realtime:instances`. Authentication is **not implemented** yet: anonymous connections are accepted only in `development`/`test`; otherwise closed with 4401.
+- **Worker** (`apps/worker`): BullMQ. Transactional outbox relay (`FOR UPDATE SKIP LOCKED`, deterministic job ids → idempotent), domain-event queue, dead-letter queue after final failure, schedulers via `upsertJobScheduler`, health server on 4200.
+
+## Shared packages
+
+`types` (wire contracts), `config` (brand, feature flags, tier limits, locales, zod env schemas), `validation` (zod schemas shared by app and API), `security` (age, redaction, masking, constant-time compare, location coarsening), `api-client` (typed fetch client with timeouts), `observability` (logger, request ids), `database` (pool, transactions, migrator), `ui` (design tokens + contrast checks).
+
+## Mobile app
+
+Expo SDK 58 / React Native 0.88 / React 19, expo-router (file-based), JS tabs with a custom floating tab bar, Reanimated 4 + Gesture Handler 3 for the swipe deck, TanStack Query for server state, zustand (persisted to SecureStore) for preferences, i18next with 6 locales (ar/ur RTL). Dev-only synthetic data lives in `src/dev/synthetic.ts` and is only rendered when `EXPO_PUBLIC_APP_ENV=development`.
+
+## Key decisions
+
+- **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).
+- **Outbox pattern** for every side effect that must survive a crash (notifications, search indexing, analytics).
+- **Feature flags default off** and are served to clients via `/v1/app-config` (cached 30 s).
+- **RLS enabled on every table** with no policies: client roles get nothing by default; the API connects as a privileged role. This protects against accidental exposure if a Supabase anon key is ever used.
+- **Stateless services** so each tier scales horizontally; see [SCALABILITY.md](SCALABILITY.md).

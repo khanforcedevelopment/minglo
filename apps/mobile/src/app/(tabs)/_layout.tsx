@@ -9,7 +9,11 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background }, animation: 'shift' }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
+        animation: 'shift',
+      }}
     >
       <Tabs.Screen name="match" options={{ title: t('tabs.match') }} />
       <Tabs.Screen name="discover" options={{ title: t('tabs.discover') }} />

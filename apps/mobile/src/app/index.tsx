@@ -32,24 +32,42 @@ export default function Splash() {
   useEffect(() => {
     const go = () => router.replace(onboardingComplete ? '/(auth)/welcome' : '/(auth)/onboarding');
     logoOpacity.value = withTiming(1, { duration: 320 });
-    logoScale.value = withSequence(withSpring(1.08, motion.spring.bouncy), withSpring(1, motion.spring.gentle));
+    logoScale.value = withSequence(
+      withSpring(1.08, motion.spring.bouncy),
+      withSpring(1, motion.spring.gentle),
+    );
     glow.value = withDelay(200, withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }));
     textOpacity.value = withDelay(380, withTiming(1, { duration: 420 }));
-    textY.value = withDelay(380, withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic) }));
+    textY.value = withDelay(
+      380,
+      withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic) }),
+    );
     const timer = setTimeout(() => {
       logoOpacity.value = withTiming(0, { duration: 220 }, () => scheduleOnRN(go));
     }, motion.duration.splash);
     return () => clearTimeout(timer);
   }, [glow, logoOpacity, logoScale, motion, onboardingComplete, textOpacity, textY]);
 
-  const logoStyle = useAnimatedStyle(() => ({ opacity: logoOpacity.value, transform: [{ scale: logoScale.value }] }));
-  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value * 0.55, transform: [{ scale: 0.6 + glow.value * 0.6 }] }));
-  const textStyle = useAnimatedStyle(() => ({ opacity: textOpacity.value, transform: [{ translateY: textY.value }] }));
+  const logoStyle = useAnimatedStyle(() => ({
+    opacity: logoOpacity.value,
+    transform: [{ scale: logoScale.value }],
+  }));
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: glow.value * 0.55,
+    transform: [{ scale: 0.6 + glow.value * 0.6 }],
+  }));
+  const textStyle = useAnimatedStyle(() => ({
+    opacity: textOpacity.value,
+    transform: [{ translateY: textY.value }],
+  }));
 
   return (
     <LinearGradient colors={gradients.night} style={styles.center}>
       <Animated.View style={[styles.glow, glowStyle]}>
-        <LinearGradient colors={['rgba(130,71,245,0.55)', 'rgba(242,53,141,0.0)']} style={styles.glowFill} />
+        <LinearGradient
+          colors={['rgba(130,71,245,0.55)', 'rgba(242,53,141,0.0)']}
+          style={styles.glowFill}
+        />
       </Animated.View>
       <Animated.View style={logoStyle}>
         <LogoMark size={104} />

@@ -3,7 +3,8 @@
  * Messaging events arrive in Phase 7; unknown types get an explicit error,
  * never a silent success.
  */
-export type ClientFrame = { type: 'ping'; id?: string } | { type: string; id?: string; data?: unknown };
+export type ClientFrame =
+  { type: 'ping'; id?: string } | { type: string; id?: string; data?: unknown };
 
 export type ServerFrame =
   | { type: 'welcome'; data: { connectionId: string; heartbeatMs: number; protocol: 1 } }
@@ -25,7 +26,11 @@ export const MAX_FRAME_BYTES = 16 * 1024;
 export function parseClientFrame(raw: string): ClientFrame | null {
   try {
     const value: unknown = JSON.parse(raw);
-    if (value && typeof value === 'object' && typeof (value as { type?: unknown }).type === 'string') {
+    if (
+      value &&
+      typeof value === 'object' &&
+      typeof (value as { type?: unknown }).type === 'string'
+    ) {
       return value as ClientFrame;
     }
     return null;

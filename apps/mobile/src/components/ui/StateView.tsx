@@ -16,21 +16,46 @@ export interface StateViewProps {
 }
 
 /** Shared layout for empty, error and offline states. */
-export function StateView({ icon, title, body, actionLabel, onAction, tone = 'brand' }: StateViewProps) {
+export function StateView({
+  icon,
+  title,
+  body,
+  actionLabel,
+  onAction,
+  tone = 'brand',
+}: StateViewProps) {
   const { colors, gradients, spacing } = useTheme();
-  const ring = tone === 'danger' ? ([colors.danger, colors.accent] as const) : tone === 'muted' ? ([colors.borderStrong, colors.border] as const) : gradients.brand;
+  const ring =
+    tone === 'danger'
+      ? ([colors.danger, colors.accent] as const)
+      : tone === 'muted'
+        ? ([colors.borderStrong, colors.border] as const)
+        : gradients.brand;
   return (
-    <Animated.View entering={FadeInDown.duration(380)} style={[styles.wrap, { padding: spacing.xxl }]} accessibilityRole="summary">
+    <Animated.View
+      entering={FadeInDown.duration(380)}
+      style={[styles.wrap, { padding: spacing.xxl }]}
+      accessibilityRole="summary"
+    >
       <LinearGradient colors={ring} style={styles.ring} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
         <View style={[styles.inner, { backgroundColor: colors.background }]}>
-          <Ionicons name={icon} size={34} color={tone === 'danger' ? colors.danger : colors.accent} />
+          <Ionicons
+            name={icon}
+            size={34}
+            color={tone === 'danger' ? colors.danger : colors.accent}
+          />
         </View>
       </LinearGradient>
       <Text variant="title3" align="center" style={{ marginTop: spacing.xl }}>
         {title}
       </Text>
       {body ? (
-        <Text variant="body" tone="secondary" align="center" style={{ marginTop: spacing.sm, maxWidth: 320 }}>
+        <Text
+          variant="body"
+          tone="secondary"
+          align="center"
+          style={{ marginTop: spacing.sm, maxWidth: 320 }}
+        >
           {body}
         </Text>
       ) : null}
@@ -47,7 +72,9 @@ export function EmptyState(props: Omit<StateViewProps, 'tone'>) {
   return <StateView {...props} tone="brand" />;
 }
 
-export function ErrorState(props: Omit<StateViewProps, 'tone' | 'icon'> & { icon?: StateViewProps['icon'] }) {
+export function ErrorState(
+  props: Omit<StateViewProps, 'tone' | 'icon'> & { icon?: StateViewProps['icon'] },
+) {
   return <StateView icon="alert-circle-outline" {...props} tone="danger" />;
 }
 

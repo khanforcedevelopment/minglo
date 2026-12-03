@@ -1,0 +1,29 @@
+{
+  "name": "@minglo/landing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minglo public app-download landing page (static export, no dating functionality).",
+  "scripts": {
+    "dev": "next dev --port 3002",
+    "build": "next build",
+    "start": "npx serve out -l 3002",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@minglo/config": "workspace:*",
+    "next": "16.5.0",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@next/eslint-plugin-next": "16.5.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.2.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

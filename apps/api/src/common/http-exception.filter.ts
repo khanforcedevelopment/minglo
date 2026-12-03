@@ -31,7 +31,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         typeof res === 'string'
           ? res
           : typeof (res as { message?: unknown }).message === 'string'
-            ? ((res as { message: string }).message)
+            ? (res as { message: string }).message
             : exception.message;
     } else if ((exception as { statusCode?: number }).statusCode === 429) {
       status = 429;
@@ -41,7 +41,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(
-        { err: exception instanceof Error ? { name: exception.name, message: exception.message, stack: exception.stack } : exception, requestId: request.id, url: request.url },
+        {
+          err:
+            exception instanceof Error
+              ? { name: exception.name, message: exception.message, stack: exception.stack }
+              : exception,
+          requestId: request.id,
+          url: request.url,
+        },
         'unhandled error',
       );
     }

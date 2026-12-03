@@ -199,12 +199,37 @@ export const motion = {
 } as const;
 
 export const elevation = {
-  card: { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 24, shadowOffsetY: 12, elevation: 10 },
-  raised: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffsetY: 6, elevation: 5 },
-  glow: { shadowColor: palette.purple[500], shadowOpacity: 0.45, shadowRadius: 18, shadowOffsetY: 8, elevation: 8 },
+  card: {
+    shadowColor: '#000',
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
+    shadowOffsetY: 12,
+    elevation: 10,
+  },
+  raised: {
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffsetY: 6,
+    elevation: 5,
+  },
+  glow: {
+    shadowColor: palette.purple[500],
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    shadowOffsetY: 8,
+    elevation: 8,
+  },
 } as const;
 
-export const zIndex = { base: 0, card: 10, header: 20, overlay: 50, modal: 100, toast: 200 } as const;
+export const zIndex = {
+  base: 0,
+  card: 10,
+  header: 20,
+  overlay: 50,
+  modal: 100,
+  toast: 200,
+} as const;
 
 export interface Theme {
   scheme: ColorScheme;

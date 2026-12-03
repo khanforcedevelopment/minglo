@@ -16,7 +16,12 @@ export default function Welcome() {
         <Wordmark size={26} />
       </View>
       <Animated.View entering={FadeInDown.duration(500)} style={styles.hero}>
-        <LinearGradient colors={gradients.aurora} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.collage, { borderRadius: radii.xxl }]}>
+        <LinearGradient
+          colors={gradients.aurora}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.collage, { borderRadius: radii.xxl }]}
+        >
           {[0, 1, 2].map((i) => (
             <View
               key={i}
@@ -24,13 +29,21 @@ export default function Welcome() {
                 styles.tile,
                 {
                   borderRadius: radii.lg,
-                  transform: [{ rotate: `${(i - 1) * 9}deg` }, { translateX: (i - 1) * 64 }, { translateY: i === 1 ? -14 : 8 }],
+                  transform: [
+                    { rotate: `${(i - 1) * 9}deg` },
+                    { translateX: (i - 1) * 64 },
+                    { translateY: i === 1 ? -14 : 8 },
+                  ],
                   zIndex: i === 1 ? 2 : 1,
                 },
               ]}
             >
               <LinearGradient
-                colors={i === 1 ? gradients.brandVivid : ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.06)']}
+                colors={
+                  i === 1
+                    ? gradients.brandVivid
+                    : ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.06)']
+                }
                 style={[StyleSheet.absoluteFill, { borderRadius: radii.lg }]}
               />
             </View>
@@ -43,20 +56,51 @@ export default function Welcome() {
           {t('brand.tagline')}
         </Text>
       </Animated.View>
-      <Animated.View entering={FadeInDown.delay(150).duration(500)} style={{ gap: spacing.md, paddingBottom: spacing.lg }}>
-        <Button label={t('welcome.createAccount')} onPress={() => router.push('/(auth)/register')} testID="welcome-create" />
-        <Button label={t('welcome.continueWithPhone')} variant="secondary" icon="call-outline" onPress={() => router.push('/(auth)/verify-otp')} />
+      <Animated.View
+        entering={FadeInDown.delay(150).duration(500)}
+        style={{ gap: spacing.md, paddingBottom: spacing.lg }}
+      >
+        <Button
+          label={t('welcome.createAccount')}
+          onPress={() => router.push('/(auth)/register')}
+          testID="welcome-create"
+        />
+        <Button
+          label={t('welcome.continueWithPhone')}
+          variant="secondary"
+          icon="call-outline"
+          onPress={() => router.push('/(auth)/verify-otp')}
+        />
         <View style={styles.socialRow}>
           <View style={styles.flex}>
-            <Button label="Google" variant="outline" icon="logo-google" size="md" disabled accessibilityHint={t('common.comingSoon')} />
+            <Button
+              label="Google"
+              variant="outline"
+              icon="logo-google"
+              size="md"
+              disabled
+              accessibilityHint={t('common.comingSoon')}
+            />
           </View>
           {Platform.OS === 'ios' ? (
             <View style={styles.flex}>
-              <Button label="Apple" variant="outline" icon="logo-apple" size="md" disabled accessibilityHint={t('common.comingSoon')} />
+              <Button
+                label="Apple"
+                variant="outline"
+                icon="logo-apple"
+                size="md"
+                disabled
+                accessibilityHint={t('common.comingSoon')}
+              />
             </View>
           ) : null}
         </View>
-        <Button label={t('welcome.haveAccount')} variant="ghost" size="md" onPress={() => router.push('/(auth)/login')} />
+        <Button
+          label={t('welcome.haveAccount')}
+          variant="ghost"
+          size="md"
+          onPress={() => router.push('/(auth)/login')}
+        />
         <Text variant="caption" tone="muted" align="center">
           {t('welcome.legal')}
         </Text>
@@ -68,8 +112,20 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   top: { alignItems: 'center' },
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  collage: { width: '100%', height: 220, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  tile: { position: 'absolute', width: 110, height: 150, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  collage: {
+    width: '100%',
+    height: 220,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  tile: {
+    position: 'absolute',
+    width: 110,
+    height: 150,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
   socialRow: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
 });

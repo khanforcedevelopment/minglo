@@ -7,7 +7,11 @@ export default function Notifications() {
   return (
     <Screen>
       <ScreenHeader title={t('notifications.title')} />
-      <EmptyState icon="notifications-outline" title={t('notifications.emptyTitle')} body={t('notifications.emptyBody')} />
+      <EmptyState
+        icon="notifications-outline"
+        title={t('notifications.emptyTitle')}
+        body={t('notifications.emptyBody')}
+      />
     </Screen>
   );
 }

@@ -47,9 +47,11 @@ const en = {
     forgotTitle: 'Reset your password',
     forgotSubtitle: 'Enter your email and we will send you a reset link.',
     sendLink: 'Send reset link',
-    linkSentPreview: 'In the live app a reset link would be emailed. Email delivery arrives in Phase 2.',
+    linkSentPreview:
+      'In the live app a reset link would be emailed. Email delivery arrives in Phase 2.',
     notAvailable: 'Sign-in is not available yet. Accounts open with the Phase 2 release.',
-    previewNotice: 'Development preview — authentication is not connected yet (Phase 2). Continuing without creating an account.',
+    previewNotice:
+      'Development preview — authentication is not connected yet (Phase 2). Continuing without creating an account.',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
   },
@@ -88,7 +90,13 @@ const en = {
     figuring_out: 'Still figuring it out',
     networking: 'Networking',
   },
-  tabs: { match: 'Match', discover: 'Discover', live: 'Live', messages: 'Messages', profile: 'Profile' },
+  tabs: {
+    match: 'Match',
+    discover: 'Discover',
+    live: 'Live',
+    messages: 'Messages',
+    profile: 'Profile',
+  },
   match: {
     title: 'Minglo Match',
     like: 'LIKE',
@@ -186,7 +194,8 @@ const en = {
     superLikes: 'Super Likes per day: {{count}}',
     boosts: 'Boosts per month: {{count}}',
     priority: 'Priority discovery',
-    pricingNote: 'Prices are shown in your local currency by Google Play or the App Store at checkout.',
+    pricingNote:
+      'Prices are shown in your local currency by Google Play or the App Store at checkout.',
     cta: 'Purchases open in Phase 10',
     popular: 'Most popular',
   },

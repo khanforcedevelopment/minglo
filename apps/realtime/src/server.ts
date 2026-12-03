@@ -25,7 +25,10 @@ interface Client {
 }
 
 export interface GatewayDeps {
-  env: Pick<RealtimeEnv, 'APP_ENV' | 'APP_VERSION' | 'REALTIME_MAX_CONNECTIONS' | 'REALTIME_HEARTBEAT_MS'>;
+  env: Pick<
+    RealtimeEnv,
+    'APP_ENV' | 'APP_VERSION' | 'REALTIME_MAX_CONNECTIONS' | 'REALTIME_HEARTBEAT_MS'
+  >;
   logger: Pick<Logger, 'info' | 'warn' | 'error'>;
   presence: PresenceStore;
   instanceId?: string;
@@ -89,7 +92,12 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     if (draining) checks.lifecycle = { status: 'down', error: 'draining' };
     const ready = Object.values(checks).every((c) => c.status === 'up');
     void reply.status(ready ? 200 : 503);
-    return { status: ready ? 'ready' : 'not_ready', service: 'realtime', checks, timestamp: new Date().toISOString() };
+    return {
+      status: ready ? 'ready' : 'not_ready',
+      service: 'realtime',
+      checks,
+      timestamp: new Date().toISOString(),
+    };
   });
 
   app.get('/ws', { websocket: true }, (socket: WebSocket) => {
@@ -126,11 +134,18 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       }
       const frame = parseClientFrame(raw.toString());
       if (!frame) {
-        send(socket, { type: 'error', data: { code: 'INVALID_FRAME', message: 'Frames must be JSON with a type' } });
+        send(socket, {
+          type: 'error',
+          data: { code: 'INVALID_FRAME', message: 'Frames must be JSON with a type' },
+        });
         return;
       }
       if (frame.type === 'ping') {
-        send(socket, { type: 'pong', id: frame.id, data: { serverTime: new Date().toISOString() } });
+        send(socket, {
+          type: 'pong',
+          id: frame.id,
+          data: { serverTime: new Date().toISOString() },
+        });
         return;
       }
       // Never log frame contents — they may contain private messages.

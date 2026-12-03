@@ -13,7 +13,12 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function Register() {
   const { t } = useTranslation();
   const { colors, spacing, radii } = useTheme();
-  const form = useFormState(registrationSchema, { email: '', password: '', confirmPassword: '', acceptTerms: false as unknown as true });
+  const form = useFormState(registrationSchema, {
+    email: '',
+    password: '',
+    confirmPassword: '',
+    acceptTerms: false as unknown as true,
+  });
   const [formError, setFormError] = useState<string | null>(null);
   const accepted = form.values.acceptTerms === true;
 
@@ -31,19 +36,57 @@ export default function Register() {
     <Screen scroll keyboard edges={['top', 'bottom']}>
       <AuthHeader title={t('auth.registerTitle')} subtitle={t('auth.registerSubtitle')} />
       {env.devPreview ? <PreviewBanner text={t('auth.previewNotice')} /> : null}
-      <TextField label={t('auth.email')} icon="mail-outline" value={form.values.email} onChangeText={(v) => form.setField('email', v)} error={form.errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" testID="register-email" />
-      <TextField label={t('auth.password')} icon="lock-closed-outline" secure value={form.values.password} onChangeText={(v) => form.setField('password', v)} error={form.errors.password} autoComplete="new-password" textContentType="newPassword" testID="register-password" />
-      <TextField label={t('auth.confirmPassword')} icon="lock-closed-outline" secure value={form.values.confirmPassword} onChangeText={(v) => form.setField('confirmPassword', v)} error={form.errors.confirmPassword} autoComplete="new-password" testID="register-confirm" />
+      <TextField
+        label={t('auth.email')}
+        icon="mail-outline"
+        value={form.values.email}
+        onChangeText={(v) => form.setField('email', v)}
+        error={form.errors.email}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+        testID="register-email"
+      />
+      <TextField
+        label={t('auth.password')}
+        icon="lock-closed-outline"
+        secure
+        value={form.values.password}
+        onChangeText={(v) => form.setField('password', v)}
+        error={form.errors.password}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        testID="register-password"
+      />
+      <TextField
+        label={t('auth.confirmPassword')}
+        icon="lock-closed-outline"
+        secure
+        value={form.values.confirmPassword}
+        onChangeText={(v) => form.setField('confirmPassword', v)}
+        error={form.errors.confirmPassword}
+        autoComplete="new-password"
+        testID="register-confirm"
+      />
       <PressableScale
         haptic="selection"
-        onPress={() => form.setField('acceptTerms', (!accepted) as unknown as true)}
+        onPress={() => form.setField('acceptTerms', !accepted as unknown as true)}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: accepted }}
         accessibilityLabel={t('auth.acceptTerms')}
         style={[styles.terms, { marginBottom: spacing.sm }]}
         testID="register-terms"
       >
-        <View style={[styles.box, { borderRadius: radii.xs, borderColor: form.errors.acceptTerms ? colors.danger : colors.borderStrong, backgroundColor: accepted ? colors.primary : 'transparent' }]}>
+        <View
+          style={[
+            styles.box,
+            {
+              borderRadius: radii.xs,
+              borderColor: form.errors.acceptTerms ? colors.danger : colors.borderStrong,
+              backgroundColor: accepted ? colors.primary : 'transparent',
+            },
+          ]}
+        >
           {accepted ? <Ionicons name="checkmark" size={16} color={colors.textOnBrand} /> : null}
         </View>
         <Text variant="footnote" tone="secondary" style={styles.flex}>
@@ -56,7 +99,12 @@ export default function Register() {
         </Text>
       ) : null}
       {formError ? (
-        <Text variant="footnote" tone="danger" style={{ marginVertical: spacing.md }} accessibilityRole="alert">
+        <Text
+          variant="footnote"
+          tone="danger"
+          style={{ marginVertical: spacing.md }}
+          accessibilityRole="alert"
+        >
           {formError}
         </Text>
       ) : null}

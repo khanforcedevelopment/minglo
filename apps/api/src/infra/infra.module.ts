@@ -13,13 +13,22 @@ import { API_ENV, LOGGER, PG_POOL, REDIS } from './tokens';
       provide: LOGGER,
       inject: [API_ENV],
       useFactory: (env: ApiEnv): Logger =>
-        createLogger({ service: 'api', level: env.LOG_LEVEL, environment: env.APP_ENV, version: env.APP_VERSION }),
+        createLogger({
+          service: 'api',
+          level: env.LOG_LEVEL,
+          environment: env.APP_ENV,
+          version: env.APP_VERSION,
+        }),
     },
     {
       provide: PG_POOL,
       inject: [API_ENV],
       useFactory: (env: ApiEnv): Pool =>
-        createPool({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX, applicationName: 'minglo-api' }),
+        createPool({
+          connectionString: env.DATABASE_URL,
+          max: env.DATABASE_POOL_MAX,
+          applicationName: 'minglo-api',
+        }),
     },
     {
       provide: REDIS,

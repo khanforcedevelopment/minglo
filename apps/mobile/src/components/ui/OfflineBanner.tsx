@@ -25,7 +25,17 @@ export function OfflineBanner() {
       accessibilityLiveRegion="assertive"
       accessibilityRole="alert"
     >
-      <View style={[styles.pill, { backgroundColor: colors.surfaceElevated, borderColor: colors.warning, borderRadius: radii.pill, paddingHorizontal: spacing.lg }]}>
+      <View
+        style={[
+          styles.pill,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.warning,
+            borderRadius: radii.pill,
+            paddingHorizontal: spacing.lg,
+          },
+        ]}
+      >
         <Ionicons name="cloud-offline-outline" size={16} color={colors.warning} />
         <Text variant="caption" style={{ marginStart: spacing.sm }}>
           {t('states.offlineTitle')}

@@ -30,7 +30,14 @@ export function Chip({ label, selected, onPress, icon }: ChipProps) {
         },
       ]}
     >
-      {icon ? <Ionicons name={icon} size={14} color={selected ? colors.textOnBrand : colors.textSecondary} style={{ marginEnd: spacing.xs }} /> : null}
+      {icon ? (
+        <Ionicons
+          name={icon}
+          size={14}
+          color={selected ? colors.textOnBrand : colors.textSecondary}
+          style={{ marginEnd: spacing.xs }}
+        />
+      ) : null}
       <Text variant="caption" tone={selected ? 'onBrand' : 'secondary'}>
         {label}
       </Text>

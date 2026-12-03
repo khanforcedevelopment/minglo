@@ -18,7 +18,12 @@ describe('mobile form schemas (shared with backend)', () => {
 
   it('requires accepted terms on registration', () => {
     expect(
-      registrationSchema.safeParse({ email: 'a@b.co', password: 'abcdefgh12', confirmPassword: 'abcdefgh12', acceptTerms: false }).success,
+      registrationSchema.safeParse({
+        email: 'a@b.co',
+        password: 'abcdefgh12',
+        confirmPassword: 'abcdefgh12',
+        acceptTerms: false,
+      }).success,
     ).toBe(false);
   });
 });

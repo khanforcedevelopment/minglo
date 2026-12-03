@@ -1,7 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ApiEnv } from '@minglo/config';
 import { type Pool, pingDatabase } from '@minglo/database';
-import type { DependencyStatus, HealthResponse, ReadinessResponse, VersionResponse } from '@minglo/types';
+import type {
+  DependencyStatus,
+  HealthResponse,
+  ReadinessResponse,
+  VersionResponse,
+} from '@minglo/types';
 import type { Redis } from 'ioredis';
 import { API_ENV, PG_POOL, REDIS } from '../infra/tokens';
 
@@ -67,7 +72,10 @@ export class HealthService {
       }
     };
 
-    await Promise.all([run('database', () => pingDatabase(this.pool)), run('redis', () => this.redis.ping())]);
+    await Promise.all([
+      run('database', () => pingDatabase(this.pool)),
+      run('redis', () => this.redis.ping()),
+    ]);
 
     if (this.shuttingDown) checks.lifecycle = { status: 'down', error: 'shutting down' };
 

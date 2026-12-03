@@ -14,16 +14,41 @@ export interface IconButtonProps {
   disabled?: boolean;
 }
 
-export function IconButton({ icon, onPress, accessibilityLabel, size = 44, color, background, variant = 'filled', disabled }: IconButtonProps) {
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  size = 44,
+  color,
+  background,
+  variant = 'filled',
+  disabled,
+}: IconButtonProps) {
   const { colors } = useTheme();
-  const bg = background ?? (variant === 'filled' ? colors.surfaceElevated : variant === 'glass' ? colors.surfaceGlass : 'transparent');
+  const bg =
+    background ??
+    (variant === 'filled'
+      ? colors.surfaceElevated
+      : variant === 'glass'
+        ? colors.surfaceGlass
+        : 'transparent');
   return (
     <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={accessibilityLabel}
       hitSlop={8}
-      style={[styles.base, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderColor: colors.border, borderWidth: variant === 'glass' ? StyleSheet.hairlineWidth : 0 }]}
+      style={[
+        styles.base,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: bg,
+          borderColor: colors.border,
+          borderWidth: variant === 'glass' ? StyleSheet.hairlineWidth : 0,
+        },
+      ]}
     >
       <Ionicons name={icon} size={size * 0.48} color={color ?? colors.textPrimary} />
     </PressableScale>

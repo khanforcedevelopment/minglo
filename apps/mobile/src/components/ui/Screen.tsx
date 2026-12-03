@@ -1,6 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -15,7 +22,15 @@ export interface ScreenProps {
   padded?: boolean;
 }
 
-export function Screen({ children, scroll, glow = true, edges = ['top'], contentStyle, keyboard, padded = true }: ScreenProps) {
+export function Screen({
+  children,
+  scroll,
+  glow = true,
+  edges = ['top'],
+  contentStyle,
+  keyboard,
+  padded = true,
+}: ScreenProps) {
   const { colors, spacing, scheme } = useTheme();
   const padding = padded ? { paddingHorizontal: spacing.xl } : null;
 
@@ -49,7 +64,10 @@ export function Screen({ children, scroll, glow = true, edges = ['top'], content
       ) : null}
       <SafeAreaView edges={edges} style={styles.flex}>
         {keyboard ? (
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
             {body}
           </KeyboardAvoidingView>
         ) : (
