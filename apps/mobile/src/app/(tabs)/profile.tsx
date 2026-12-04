@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { TopBar } from '@/components/TopBar';
 import {
@@ -13,7 +14,10 @@ import {
   PressableScale,
   Screen,
   Text,
+  VerifiedBadge,
 } from '@/components/ui';
+import { api } from '@/lib/api';
+import { useMyProfile } from '@/lib/profile';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -21,10 +25,22 @@ export default function ProfileScreen() {
   const user = useSession((st) => st.user);
   const { t } = useTranslation();
   const { colors, gradients, radii, spacing } = useTheme();
-  // No signed-in user exists until Phase 2; completion shows the empty starting point.
-  const completion = 0;
+  const profile = useMyProfile();
+  const me = profile.data;
+  const completion = me?.completionPercent ?? 0;
+  const mainPhoto = me?.photos[0];
+  const nextStep = me?.missing[0];
 
-  const displayName = user?.displayName ?? t('profile.previewName');
+  const displayName = me?.displayName ?? user?.displayName ?? t('profile.previewName');
+
+  const share = async () => {
+    try {
+      const link = await api.profiles.shareLink();
+      await Share.share({ message: t('privacy.shareMessage', { url: link.url }) });
+    } catch {
+      router.push('/privacy');
+    }
+  };
 
   return (
     <Screen scroll>
@@ -40,10 +56,23 @@ export default function ProfileScreen() {
         }
       />
       <Animated.View entering={FadeInDown.duration(400)} style={styles.center}>
-        <Avatar name={displayName} size={112} ring />
-        <Text variant="title2" style={{ marginTop: spacing.md }}>
-          {displayName}
-        </Text>
+        {mainPhoto ? (
+          <Image
+            source={{ uri: mainPhoto.thumbUrl }}
+            style={[styles.photo, { borderColor: colors.primary }]}
+            contentFit="cover"
+            accessibilityLabel={t('profileView.photoOf', { name: displayName })}
+          />
+        ) : (
+          <Avatar name={displayName} size={112} ring />
+        )}
+        <View style={[styles.row, { marginTop: spacing.md, gap: spacing.xs }]}>
+          <Text variant="title2">
+            {displayName}
+            {me ? `, ${me.age}` : ''}
+          </Text>
+          {me?.verified ? <VerifiedBadge size={20} /> : null}
+        </View>
         <Text variant="footnote" tone="muted" style={{ marginTop: 2 }}>
           {t('profile.completion', { percent: completion })}
         </Text>
@@ -68,6 +97,16 @@ export default function ProfileScreen() {
             ]}
           />
         </View>
+        {nextStep ? (
+          <Text variant="caption" tone="accent" style={{ marginTop: spacing.sm }}>
+            {t(`profileEdit.missing.${nextStep}`, { defaultValue: '' })}
+          </Text>
+        ) : null}
+        {me?.privacy.paused ? (
+          <Text variant="caption" tone="danger" style={{ marginTop: spacing.xs }}>
+            {t('privacy.pausedBanner')}
+          </Text>
+        ) : null}
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(100).duration(400)}>
@@ -106,9 +145,31 @@ export default function ProfileScreen() {
           <ListItem
             icon="create-outline"
             title={t('profile.editProfile')}
-            subtitle={t('common.comingSoon')}
-            disabled
+            onPress={() => router.push('/edit-profile')}
           />
+          <ListItem
+            icon="eye-outline"
+            title={t('profileEdit.preview')}
+            onPress={() => router.push('/profile-preview')}
+          />
+          <ListItem
+            icon="share-social-outline"
+            title={t('privacy.shareProfile')}
+            onPress={() => void share()}
+          />
+          <ListItem
+            icon="lock-closed-outline"
+            title={t('privacy.title')}
+            onPress={() => router.push('/privacy')}
+          />
+          <ListItem
+            icon="checkmark-circle-outline"
+            title={t('verify.title')}
+            subtitle={me ? t(`verify.state.${me.verification.selfie}`) : undefined}
+            onPress={() => router.push('/verify')}
+          />
+        </ListGroup>
+        <ListGroup>
           <ListItem
             icon="wallet-outline"
             title={t('profile.wallet')}
@@ -148,6 +209,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', marginTop: 8 },
   track: { width: 180, height: 6, overflow: 'hidden' },
   fill: { height: 6 },
+  photo: { width: 112, height: 112, borderRadius: 56, borderWidth: 3 },
   card: { overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center' },
   crown: {

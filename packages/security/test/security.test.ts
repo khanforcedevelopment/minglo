@@ -8,6 +8,7 @@ import {
   isAdult,
   maskEmail,
   redactSensitive,
+  containsContactInfo,
 } from '../src/index';
 
 describe('age rules', () => {
@@ -68,5 +69,22 @@ describe('misc helpers', () => {
     expect(bucketDistanceKm(7.2)).toBe(8);
     expect(bucketDistanceKm(23)).toBe(25);
     expect(bucketDistanceKm(123)).toBe(130);
+  });
+});
+
+describe('containsContactInfo', () => {
+  it('flags emails, phone numbers and messenger handles', () => {
+    expect(containsContactInfo('mail me at sara.k@example.com')).toBe(true);
+    expect(containsContactInfo('sara (at) example (dot) com')).toBe(true);
+    expect(containsContactInfo('call +92 300 123 4567')).toBe(true);
+    expect(containsContactInfo('0300-1234567')).toBe(true);
+    expect(containsContactInfo('insta: sara_k')).toBe(true);
+    expect(containsContactInfo('WhatsApp @ me')).toBe(true);
+  });
+
+  it('allows ordinary text', () => {
+    expect(containsContactInfo('I love hiking, chai and 90s music.')).toBe(false);
+    expect(containsContactInfo('Ran 21 km last week, aiming for 42 next year')).toBe(false);
+    expect(containsContactInfo('I run a small Instagram shop for my art')).toBe(false);
   });
 });

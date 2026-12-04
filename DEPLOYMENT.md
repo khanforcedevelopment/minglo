@@ -15,6 +15,8 @@ ADMIN_DEV_PREVIEW=true pnpm --filter @minglo/admin dev   # :3001
 pnpm --filter @minglo/landing dev    # :3002
 ```
 
+Media storage: the default `.env` uses `STORAGE_DRIVER=local` (files under `STORAGE_LOCAL_DIR`, development only). For an S3-compatible bucket set `STORAGE_DRIVER=s3` and the `S3_*` variables. Set `MODERATION_PROVIDER=dev_auto_approve` locally to auto-approve photos; it is ignored outside development/test. Share links point at `SHARE_LINK_BASE_URL` (the landing `/open` page).
+
 Containerised services (optional): `docker compose -f infrastructure/docker/docker-compose.yml --profile apps up --build`.
 
 ## Android device testing

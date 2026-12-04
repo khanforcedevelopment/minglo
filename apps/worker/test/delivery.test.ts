@@ -138,3 +138,62 @@ describe('createProviders', () => {
     await expect(email.send(msg)).rejects.toThrow(/temporary/);
   });
 });
+
+describe('moderation events', () => {
+  const event = (mediaType: 'photo' | 'video') => ({
+    aggregateType: 'profile_photo',
+    aggregateId: 'p1',
+    outboxId: 1,
+    payload: { mediaType, id: 'p1', userId: 'u1' },
+  });
+
+  it('auto-approves only with dev_auto_approve in development/test', async () => {
+    const db = { query: vi.fn(async () => ({ rowCount: 1 })) };
+    const base = {
+      sealingKey,
+      email: { name: 'x', send: vi.fn() },
+      sms: { name: 'x', send: vi.fn() },
+      logger,
+    };
+
+    await handleDomainEvent('media.moderation.requested', event('photo'), {
+      ...base,
+      moderation: { db, provider: 'dev_auto_approve', appEnv: 'development' },
+    });
+    expect(db.query).toHaveBeenCalledOnce();
+    expect(String((db.query.mock.calls[0] as unknown[])[0])).toContain('profile_photos');
+
+    db.query.mockClear();
+    await handleDomainEvent('media.moderation.requested', event('photo'), {
+      ...base,
+      moderation: { db, provider: 'dev_auto_approve', appEnv: 'production' },
+    });
+    await handleDomainEvent('media.moderation.requested', event('video'), {
+      ...base,
+      moderation: { db, provider: 'manual', appEnv: 'development' },
+    });
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it('never auto-approves verification requests', async () => {
+    const db = { query: vi.fn(async () => ({ rowCount: 1 })) };
+    const deps = {
+      sealingKey,
+      email: { name: 'x', send: vi.fn() },
+      sms: { name: 'x', send: vi.fn() },
+      logger,
+      moderation: { db, provider: 'dev_auto_approve' as const, appEnv: 'development' },
+    };
+    await handleDomainEvent(
+      'verification.requested',
+      {
+        aggregateType: 'v',
+        aggregateId: 'v',
+        outboxId: 1,
+        payload: { requestId: 'r', userId: 'u' },
+      },
+      deps,
+    );
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});

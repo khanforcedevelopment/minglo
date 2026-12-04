@@ -34,9 +34,21 @@
 - **Logging**: identifiers, IPs and install ids are stored only as HMACs in `auth_events`; the log is append-only.
 - **Secrets**: `pnpm setup:dev-secrets` generates local keys into `.env` (gitignored). Production keys must come from a secret manager.
 
+## Profiles and media (Phase 3)
+
+- **Uploads** go to private storage through short-lived signed URLs bound to the user, kind, content type and size. Nothing is public; every read is a signed URL that expires (`MEDIA_URL_TTL_SECONDS`).
+- **Photos** are decoded and re-encoded with sharp (auto-rotate, resize, JPEG). This strips EXIF, including GPS. Undecodable or oversized files are rejected and deleted. Duplicates are detected by content hash.
+- **Videos** are parsed as MP4/MOV; duration is checked and metadata boxes (`udta`, `meta`, `uuid`) are neutralised so recorded location does not leak. Not transcoded yet.
+- **Moderation**: every photo and video starts `pending`; other members only see `approved` items. `dev_auto_approve` works only in development/test. Production stays pending until human review (admin UI in Phase 13).
+- **Verification badge** can only be set by `VerificationService.decide()` and is enforced by a database trigger. Selfies are private evidence, never shown on the profile, deleted 30 days after a decision.
+- **Location**: exact coordinates stay in `user_locations` and are never returned; the app coarsens to ~1 km before sending; distance is bucketed and can be hidden.
+- **Contact info filter**: bio, prompts, job, education, name and pronouns reject emails, phone numbers and messenger handles.
+- **Share links** are random, revocable codes that open the app; the landing `/open` page shows no profile data and is `noindex`.
+- **Deletion**: account deletion and photo/video removal queue storage keys in `storage_deletions` inside the same transaction; the worker deletes the files.
+
 ## Not yet implemented (tracked)
 
-Admin authentication + MFA (Phase 13), admin UI for suspensions, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Reporting
 

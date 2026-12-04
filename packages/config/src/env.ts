@@ -64,6 +64,22 @@ const authEnv = {
   TRUSTED_COUNTRY_HEADER: z.string().default(''),
 };
 
+/**
+ * Media storage. `local` keeps files on disk and serves them through signed API
+ * URLs (development/test only); `s3` works with any S3-compatible bucket
+ * (AWS S3, Cloudflare R2, Supabase Storage, MinIO). Buckets must stay private.
+ */
+const storageEnv = {
+  STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+  STORAGE_LOCAL_DIR: z.string().default('.data/storage'),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default('auto'),
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: bool,
+};
+
 export const apiEnvSchema = z.object({
   ...common,
   API_HOST: z.string().default('0.0.0.0'),
@@ -84,7 +100,13 @@ export const apiEnvSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
   REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).default(15000),
   ENABLE_API_DOCS: bool,
+  /** Public base URL of this API, used to build signed media URLs for the local driver. */
+  API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+  /** Base URL for profile share links (landing site page that opens the app). */
+  SHARE_LINK_BASE_URL: z.string().url().default('http://localhost:3002/open'),
+  MEDIA_URL_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
   ...authEnv,
+  ...storageEnv,
 });
 
 export const realtimeEnvSchema = z.object({
@@ -114,6 +136,12 @@ export const workerEnvSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_FROM_NUMBER: z.string().optional(),
+  /**
+   * Photo/video moderation. `manual` leaves new media pending for a human
+   * reviewer; `dev_auto_approve` approves automatically and only runs in development/test.
+   */
+  MODERATION_PROVIDER: z.enum(['manual', 'dev_auto_approve']).default('manual'),
+  ...storageEnv,
 });
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;

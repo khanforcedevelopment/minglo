@@ -3,16 +3,31 @@ import type {
   AuthResult,
   AuthUser,
   HealthResponse,
+  MyProfile,
   OtpChallengeInfo,
+  PrivacySettings,
+  ProfilePhoto,
+  ProfileVideo,
   PublicAppConfig,
+  PublicProfile,
   ReadinessResponse,
   RecoveryCodesResponse,
+  SelfieChallenge,
   SessionInfo,
+  ShareLink,
   TotpSetupResponse,
+  UploadTicket,
   VersionResponse,
 } from '@minglo/types';
 import type {
   AppleLoginRequest,
+  CreateUploadInput,
+  CropInput,
+  LocationUpdateInput,
+  PreferencesUpdateInput,
+  PrivacyUpdateInput,
+  ProfileUpdateInput,
+  PromptAnswersInput,
   EmailLoginRequest,
   ForgotPasswordRequest,
   GoogleLoginRequest,
@@ -212,6 +227,58 @@ export function createApiClient(options: ApiClientOptions) {
         request<{ scheduledFor: string }>('/v1/me/deletion', { method: 'POST', body }),
       cancelDeletion: () =>
         request<{ cancelled: boolean }>('/v1/me/deletion', { method: 'DELETE' }),
+    },
+    profiles: {
+      me: () => request<MyProfile>('/v1/profiles/me'),
+      update: (body: ProfileUpdateInput) =>
+        request<MyProfile>('/v1/profiles/me', { method: 'PATCH', body }),
+      updatePreferences: (body: PreferencesUpdateInput) =>
+        request<MyProfile>('/v1/profiles/me/preferences', { method: 'PATCH', body }),
+      updatePrivacy: (body: PrivacyUpdateInput) =>
+        request<PrivacySettings>('/v1/profiles/me/privacy', { method: 'PATCH', body }),
+      setLocation: (body: LocationUpdateInput) =>
+        request<{ ok: true }>('/v1/profiles/me/location', { method: 'PUT', body }),
+      clearLocation: () => request<void>('/v1/profiles/me/location', { method: 'DELETE' }),
+      setPrompts: (body: PromptAnswersInput) =>
+        request<MyProfile>('/v1/profiles/me/prompts', { method: 'PUT', body }),
+      preview: () => request<PublicProfile>('/v1/profiles/me/preview'),
+      shareLink: () => request<ShareLink>('/v1/profiles/me/share-link', { method: 'POST' }),
+      revokeShareLink: () => request<void>('/v1/profiles/me/share-link', { method: 'DELETE' }),
+      options: () =>
+        request<{
+          interests: { slug: string; category: string }[];
+          prompts: string[];
+          languages: string[];
+        }>('/v1/profiles/options'),
+      get: (userId: string) => request<PublicProfile>(`/v1/profiles/${encodeURIComponent(userId)}`),
+      openShared: (code: string) =>
+        request<PublicProfile>(`/v1/profiles/share/${encodeURIComponent(code)}`),
+      createUpload: (body: CreateUploadInput) =>
+        request<UploadTicket>('/v1/media/uploads', { method: 'POST', body }),
+      addPhoto: (uploadId: string, crop?: CropInput) =>
+        request<ProfilePhoto>('/v1/profiles/me/photos', {
+          method: 'POST',
+          body: crop ? { uploadId, crop } : { uploadId },
+        }),
+      reorderPhotos: (photoIds: string[]) =>
+        request<{ photos: ProfilePhoto[] }>('/v1/profiles/me/photos/order', {
+          method: 'PUT',
+          body: { photoIds },
+        }),
+      removePhoto: (id: string) =>
+        request<void>(`/v1/profiles/me/photos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      setIntroVideo: (uploadId: string) =>
+        request<ProfileVideo>('/v1/profiles/me/video', { method: 'PUT', body: { uploadId } }),
+      removeIntroVideo: () => request<void>('/v1/profiles/me/video', { method: 'DELETE' }),
+      selfieChallenge: () =>
+        request<SelfieChallenge>('/v1/profiles/me/verification/selfie/challenge', {
+          method: 'POST',
+        }),
+      submitSelfie: (uploadId: string, challengeId: string) =>
+        request<{ status: string }>('/v1/profiles/me/verification/selfie', {
+          method: 'POST',
+          body: { uploadId, challengeId },
+        }),
     },
   };
 

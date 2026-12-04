@@ -171,3 +171,108 @@ export interface AccessTokenClaims {
   iss: string;
   aud: string;
 }
+
+/* ------------------------------------------------------------------ */
+/* Phase 3: profiles                                                  */
+/* ------------------------------------------------------------------ */
+
+export type ModerationStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ProfilePhoto {
+  id: string;
+  position: number;
+  /** Short-lived signed URL. */
+  url: string;
+  thumbUrl: string;
+  width: number;
+  height: number;
+  /** Only present for the owner; other people only ever see approved photos. */
+  moderationStatus?: ModerationStatus;
+}
+
+export interface ProfileVideo {
+  url: string;
+  durationMs: number;
+  moderationStatus?: ModerationStatus;
+}
+
+export interface ProfilePromptAnswer {
+  prompt: string;
+  answer: string;
+}
+
+/** Coarse presence, never more precise than this. */
+export type ActivityStatus = 'online' | 'active_today' | 'active_this_week' | 'inactive' | 'hidden';
+
+/** What other people see. Never contains contact details, exact location or documents. */
+export interface PublicProfile {
+  userId: string;
+  displayName: string;
+  age: number;
+  gender: Gender;
+  pronouns: string | null;
+  bio: string | null;
+  countryCode: string;
+  city: string | null;
+  relationshipGoal: RelationshipGoal | null;
+  occupation: string | null;
+  education: string | null;
+  heightCm: number | null;
+  languages: string[];
+  interests: string[];
+  hobbies: string[];
+  prompts: ProfilePromptAnswer[];
+  photos: ProfilePhoto[];
+  introVideo: ProfileVideo | null;
+  verified: boolean;
+  activity: ActivityStatus;
+  /** Bucketed (e.g. "less than 5 km"); null when hidden or unknown. */
+  distance: { bucketKm: number; label: string } | null;
+}
+
+export interface PrivacySettings {
+  showInDiscovery: boolean;
+  hideDistance: boolean;
+  hideOnlineStatus: boolean;
+  incognito: boolean;
+  paused: boolean;
+}
+
+export interface DiscoveryPreferences {
+  interestedIn: InterestedIn;
+  ageMin: number;
+  ageMax: number;
+  maxDistanceKm: number;
+}
+
+export type VerificationState = 'none' | 'pending' | 'approved' | 'rejected';
+
+export interface MyProfile extends PublicProfile {
+  dateOfBirth: string;
+  completionPercent: number;
+  /** Suggestions for what to add next, as stable keys the app translates. */
+  missing: string[];
+  privacy: PrivacySettings;
+  preferences: DiscoveryPreferences;
+  hasLocation: boolean;
+  verification: { selfie: VerificationState; identity: VerificationState | 'unavailable' };
+}
+
+export interface UploadTicket {
+  uploadId: string;
+  /** PUT the raw file bytes here with the given headers before it expires. */
+  uploadUrl: string;
+  headers: Record<string, string>;
+  expiresAt: string;
+}
+
+export interface ShareLink {
+  code: string;
+  url: string;
+}
+
+export interface SelfieChallenge {
+  challengeId: string;
+  pose: string;
+  expiresAt: string;
+}

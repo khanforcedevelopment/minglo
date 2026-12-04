@@ -294,3 +294,193 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
 }
 
 export { z };
+
+/* ------------------------------------------------------------------ */
+/* Phase 3: profiles, media and verification                          */
+/* ------------------------------------------------------------------ */
+
+/** ISO 639-1 language codes offered in the profile editor. */
+export const PROFILE_LANGUAGE_CODES = [
+  'ar',
+  'bn',
+  'de',
+  'en',
+  'es',
+  'fa',
+  'fil',
+  'fr',
+  'gu',
+  'ha',
+  'he',
+  'hi',
+  'id',
+  'it',
+  'ja',
+  'ko',
+  'ms',
+  'nl',
+  'pa',
+  'pl',
+  'ps',
+  'pt',
+  'ro',
+  'ru',
+  'sd',
+  'so',
+  'sv',
+  'sw',
+  'ta',
+  'te',
+  'th',
+  'tr',
+  'uk',
+  'ur',
+  'vi',
+  'yo',
+  'zh',
+] as const;
+
+export const MAX_PROFILE_PHOTOS = 9;
+export const MAX_PROMPT_ANSWERS = 3;
+export const INTRO_VIDEO_MAX_SECONDS = 30;
+export const INTRO_VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v.length === 0 ? null : v))
+    .nullable()
+    .optional();
+
+export const profileLanguageSchema = z.enum(PROFILE_LANGUAGE_CODES);
+export const hobbySchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(30)
+  .regex(/^[\p{L}\p{M}\p{N}' &.-]+$/u, 'Use letters and numbers only');
+
+/** Partial profile update. Date of birth is fixed after sign-up (age integrity). */
+export const profileUpdateSchema = z
+  .object({
+    displayName: displayNameSchema,
+    gender: genderSchema,
+    pronouns: optionalText(30),
+    bio: optionalText(500),
+    countryCode: countryCodeSchema,
+    city: optionalText(80),
+    relationshipGoal: relationshipGoalSchema.nullable(),
+    occupation: optionalText(80),
+    education: optionalText(80),
+    heightCm: z.number().int().min(90).max(250).nullable(),
+    languages: z.array(profileLanguageSchema).max(10),
+    interests: z.array(interestSlugSchema).max(10),
+    hobbies: z.array(hobbySchema).max(10),
+  })
+  .partial()
+  .strict();
+
+export const preferencesUpdateSchema = z
+  .object({
+    interestedIn: interestedInSchema,
+    ageMin: z.number().int().min(MINIMUM_USER_AGE).max(99),
+    ageMax: z.number().int().min(MINIMUM_USER_AGE).max(99),
+    maxDistanceKm: z.number().int().min(1).max(500),
+  })
+  .partial()
+  .strict()
+  .refine((v) => v.ageMin === undefined || v.ageMax === undefined || v.ageMin <= v.ageMax, {
+    message: 'Minimum age must not exceed maximum age',
+    path: ['ageMax'],
+  });
+
+/** Visibility and privacy switches. */
+export const privacyUpdateSchema = z
+  .object({
+    showInDiscovery: z.boolean(),
+    hideDistance: z.boolean(),
+    hideOnlineStatus: z.boolean(),
+    incognito: z.boolean(),
+    paused: z.boolean(),
+  })
+  .partial()
+  .strict();
+
+/** Device location; stored server-side only and never returned to anyone. */
+export const locationUpdateSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  countryCode: countryCodeSchema,
+  city: optionalText(80),
+});
+
+export const promptAnswersSchema = z.object({
+  answers: z
+    .array(z.object({ prompt: interestSlugSchema, answer: z.string().trim().min(1).max(200) }))
+    .max(MAX_PROMPT_ANSWERS)
+    .refine(
+      (a) => new Set(a.map((x) => x.prompt)).size === a.length,
+      'Each prompt can be used once',
+    ),
+});
+
+export const uploadKindSchema = z.enum(['photo', 'video', 'selfie']);
+/** HEIC is converted to JPEG on the device before upload. */
+export const imageContentTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp']);
+export const videoContentTypeSchema = z.enum(['video/mp4', 'video/quicktime']);
+
+export const createUploadSchema = z
+  .object({
+    kind: uploadKindSchema,
+    contentType: z.union([imageContentTypeSchema, videoContentTypeSchema]),
+    byteSize: z.number().int().min(1),
+  })
+  .superRefine((v, ctx) => {
+    const isVideo = v.contentType.startsWith('video/');
+    if ((v.kind === 'video') !== isVideo) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['contentType'],
+        message: 'File type does not match upload kind',
+      });
+    }
+    const max = v.kind === 'video' ? INTRO_VIDEO_MAX_BYTES : PHOTO_MAX_BYTES;
+    if (v.byteSize > max) {
+      ctx.addIssue({ code: 'custom', path: ['byteSize'], message: 'File is too large' });
+    }
+  });
+
+/** Crop rectangle as fractions of the original image (0–1). */
+export const cropSchema = z
+  .object({
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    width: z.number().gt(0).max(1),
+    height: z.number().gt(0).max(1),
+  })
+  .refine(
+    (c) => c.x + c.width <= 1.0001 && c.y + c.height <= 1.0001,
+    'Crop must stay inside the image',
+  );
+
+export const addPhotoSchema = z.object({ uploadId: z.uuid(), crop: cropSchema.optional() });
+export const reorderPhotosSchema = z.object({
+  photoIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_PROFILE_PHOTOS)
+    .refine((ids) => new Set(ids).size === ids.length, 'Duplicate photo'),
+});
+export const introVideoSchema = z.object({ uploadId: z.uuid() });
+export const selfieVerificationSchema = z.object({ uploadId: z.uuid(), challengeId: z.uuid() });
+
+export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+export type PreferencesUpdateInput = z.infer<typeof preferencesUpdateSchema>;
+export type PrivacyUpdateInput = z.infer<typeof privacyUpdateSchema>;
+export type LocationUpdateInput = z.infer<typeof locationUpdateSchema>;
+export type PromptAnswersInput = z.infer<typeof promptAnswersSchema>;
+export type CreateUploadInput = z.infer<typeof createUploadSchema>;
+export type CropInput = z.infer<typeof cropSchema>;

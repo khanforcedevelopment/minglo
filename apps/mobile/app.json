@@ -61,7 +61,21 @@
       "expo-secure-store",
       "expo-localization",
       "expo-image",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Minglo needs access to your photos so you can add them to your profile.",
+          "cameraPermission": "Minglo uses the camera for profile photos and selfie verification.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Minglo uses your approximate location to show people nearby. Your exact location is never shown to anyone."
+        }
+      ]
     ],
     "extra": {
       "supportsRTL": true

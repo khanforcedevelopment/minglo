@@ -11,6 +11,8 @@ const presence = {
   ping: vi.fn(async () => 'PONG'),
   hset: vi.fn(async () => 1),
   hdel: vi.fn(async () => 1),
+  set: vi.fn(async (_key: string, _value: string, _mode: 'EX', _seconds: number) => 'OK'),
+  del: vi.fn(async (..._keys: string[]) => 1),
 };
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
@@ -115,9 +117,16 @@ describe('realtime gateway', () => {
     expect(await c.next()).toMatchObject({ type: 'error', data: { code: 'AUTH_REQUIRED' } });
     c.send({ type: 'auth', id: 'a1', data: { accessToken: await token() } });
     expect(await c.next()).toMatchObject({ type: 'welcome', id: 'a1', data: { userId: 'user-1' } });
+    expect(presence.set).toHaveBeenCalledWith(
+      'presence:user:user-1',
+      '1',
+      'EX',
+      expect.any(Number),
+    );
     c.send({ type: 'ping', id: 'p1' });
     expect(await c.next()).toMatchObject({ type: 'pong', id: 'p1' });
     c.ws.close();
+    await vi.waitFor(() => expect(presence.del).toHaveBeenCalledWith('presence:user:user-1'));
   });
 
   it('rejects invalid, wrong-audience and non-access tokens with 4401', async () => {

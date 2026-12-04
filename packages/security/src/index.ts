@@ -167,3 +167,29 @@ export function maskPhone(phone: string): string {
   if (phone.length < 7) return '•••';
   return `${phone.slice(0, 3)}${'•'.repeat(Math.max(phone.length - 7, 3))}${phone.slice(-4)}`;
 }
+
+/**
+ * Detects contact details in free text (bio, prompts) so profiles cannot be
+ * used to leak private contact information or move people off-platform early.
+ * Catches emails, phone-like digit runs (spaces/dashes allowed), and common
+ * messenger handles. Intentionally conservative to limit false positives.
+ */
+export function containsContactInfo(text: string): boolean {
+  const normalized = text.normalize('NFKC');
+  if (
+    /[A-Z0-9._%+-]+\s*(@|\(at\)|\[at\])\s*[A-Z0-9.-]+\s*(\.|\(dot\)|\[dot\])\s*[A-Z]{2,}/i.test(
+      normalized,
+    )
+  ) {
+    return true;
+  }
+  const digits = normalized.replace(/[\s().-]/g, '');
+  if (/\+?\d{8,}/.test(digits)) return true;
+  if (
+    /\b(whats\s*app|wa\.me|telegram|t\.me|snap(chat)?|insta(gram)?|ig)\s*[:@]\s*\S+/i.test(
+      normalized,
+    )
+  )
+    return true;
+  return false;
+}
