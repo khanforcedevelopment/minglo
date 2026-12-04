@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  liveListQuerySchema,
+  liveModerateSchema,
+  startLiveSchema,
   callListQuerySchema,
   endCallSchema,
   startCallSchema,
@@ -249,5 +252,25 @@ describe('call schemas', () => {
   it('parses the missed-calls filter', () => {
     expect(callListQuerySchema.parse({ missed: 'true' }).missed).toBe(true);
     expect(callListQuerySchema.parse({}).missed).toBeFalsy();
+  });
+});
+
+describe('live schemas', () => {
+  it('requires a title and the safety rules to go live', () => {
+    expect(startLiveSchema.safeParse({ title: 'Hi', acceptRules: true }).success).toBe(true);
+    expect(startLiveSchema.safeParse({ title: 'Hi', acceptRules: false }).success).toBe(false);
+    expect(startLiveSchema.safeParse({ title: '  ', acceptRules: true }).success).toBe(false);
+  });
+
+  it('defaults the discovery tab and checks country codes', () => {
+    expect(liveListQuerySchema.parse({}).tab).toBe('popular');
+    expect(liveListQuerySchema.safeParse({ country: 'pk' }).success).toBe(false);
+    expect(liveListQuerySchema.safeParse({ country: 'PK', tab: 'nearby' }).success).toBe(true);
+  });
+
+  it('allows only host moderation actions', () => {
+    const userId = '0190a1b2-0000-7000-8000-0000000000c1';
+    expect(liveModerateSchema.safeParse({ action: 'mute', userId }).success).toBe(true);
+    expect(liveModerateSchema.safeParse({ action: 'terminate', userId }).success).toBe(false);
   });
 });

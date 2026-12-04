@@ -3,6 +3,14 @@ import type {
   CallAvailability,
   CallJoin,
   CallPage,
+  LiveAvailability,
+  LiveComment,
+  LiveCommentPage,
+  LiveGuestRequest,
+  LiveJoin,
+  LiveStream,
+  LiveStreamPage,
+  LiveViewer,
   ApiErrorBody,
   BlockedUser,
   CandidatePage,
@@ -86,6 +94,11 @@ import type {
   SendMessageInput,
   EndCallRequest,
   StartCallInput,
+  LiveCommentInput,
+  LiveListRequest,
+  LiveModerateInput,
+  LiveSettingsInput,
+  StartLiveInput,
 } from '@minglo/validation';
 
 export interface ApiClientOptions {
@@ -566,6 +579,83 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>(`/v1/calls/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       report: (id: string, body: ReportMessageRequest) =>
         request<{ reportId: string }>(`/v1/calls/${encodeURIComponent(id)}/report`, {
+          method: 'POST',
+          body,
+        }),
+    },
+    live: {
+      availability: () => request<LiveAvailability>('/v1/live/availability'),
+      list: (params: LiveListRequest = {}) =>
+        request<LiveStreamPage>('/v1/live', {
+          query: {
+            tab: params.tab,
+            country: params.country,
+            cursor: params.cursor,
+            limit: params.limit,
+          },
+        }),
+      start: (body: StartLiveInput) => request<LiveJoin>('/v1/live', { method: 'POST', body }),
+      get: (id: string) => request<LiveStream>(`/v1/live/${encodeURIComponent(id)}`),
+      join: (id: string) =>
+        request<LiveJoin>(`/v1/live/${encodeURIComponent(id)}/join`, { method: 'POST' }),
+      leave: (id: string) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/leave`, { method: 'POST' }),
+      heartbeat: (id: string) =>
+        request<{ viewerCount: number; likeCount: number; status: LiveStream['status'] }>(
+          `/v1/live/${encodeURIComponent(id)}/heartbeat`,
+          { method: 'POST' },
+        ),
+      token: (id: string) =>
+        request<LiveJoin>(`/v1/live/${encodeURIComponent(id)}/token`, { method: 'POST' }),
+      end: (id: string) =>
+        request<LiveStream>(`/v1/live/${encodeURIComponent(id)}/end`, { method: 'POST' }),
+      settings: (id: string, body: LiveSettingsInput) =>
+        request<LiveStream>(`/v1/live/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+      comments: (id: string, params: { cursor?: string; limit?: number } = {}) =>
+        request<LiveCommentPage>(`/v1/live/${encodeURIComponent(id)}/comments`, {
+          query: { cursor: params.cursor, limit: params.limit },
+        }),
+      comment: (id: string, body: LiveCommentInput) =>
+        request<LiveComment>(`/v1/live/${encodeURIComponent(id)}/comments`, {
+          method: 'POST',
+          body,
+        }),
+      hideComment: (id: string, commentId: string) =>
+        request<void>(
+          `/v1/live/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`,
+          { method: 'DELETE' },
+        ),
+      like: (id: string, count: number) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/likes`, {
+          method: 'POST',
+          body: { count },
+        }),
+      follow: (id: string) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/follow`, { method: 'PUT' }),
+      unfollow: (id: string) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/follow`, { method: 'DELETE' }),
+      requestGuest: (id: string) =>
+        request<LiveGuestRequest>(`/v1/live/${encodeURIComponent(id)}/guests`, {
+          method: 'POST',
+        }),
+      leaveGuest: (id: string) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/guests/me`, { method: 'DELETE' }),
+      guestRequests: (id: string) =>
+        request<LiveGuestRequest[]>(`/v1/live/${encodeURIComponent(id)}/guests/requests`),
+      decideGuest: (id: string, requestId: string, accept: boolean) =>
+        request<LiveGuestRequest>(
+          `/v1/live/${encodeURIComponent(id)}/guests/requests/${encodeURIComponent(requestId)}`,
+          { method: 'POST', body: { accept } },
+        ),
+      removeGuest: (id: string, userId: string) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/guests/${encodeURIComponent(userId)}`, {
+          method: 'DELETE',
+        }),
+      viewers: (id: string) => request<LiveViewer[]>(`/v1/live/${encodeURIComponent(id)}/viewers`),
+      moderate: (id: string, body: LiveModerateInput) =>
+        request<void>(`/v1/live/${encodeURIComponent(id)}/moderate`, { method: 'POST', body }),
+      report: (id: string, body: ReportMessageRequest) =>
+        request<{ reportId: string }>(`/v1/live/${encodeURIComponent(id)}/report`, {
           method: 'POST',
           body,
         }),

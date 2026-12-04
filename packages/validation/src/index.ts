@@ -881,3 +881,61 @@ export type UpdatePostInput = z.infer<typeof updatePostSchema>;
 export type SharePostInput = z.infer<typeof sharePostSchema>;
 export type CommentInput = z.infer<typeof commentSchema>;
 export type ReportPostInput = z.infer<typeof reportPostSchema>;
+
+/* ------------------------------ Live (Phase 9) ----------------------------- */
+
+export const startLiveSchema = z
+  .object({
+    title: z.string().trim().min(1).max(80),
+    /** The host confirmed the live safety rules before going live. */
+    acceptRules: z.literal(true),
+  })
+  .strict();
+
+export const liveListQuerySchema = z
+  .object({
+    tab: z.enum(['popular', 'new', 'nearby', 'following']).default('popular'),
+    country: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
+    cursor: z.string().max(300).optional(),
+    limit: z.coerce.number().int().min(1).max(30).default(20),
+  })
+  .strict();
+
+export const liveCommentSchema = z.object({ body: z.string().trim().min(1).max(200) }).strict();
+
+export const liveCommentsQuerySchema = z
+  .object({
+    cursor: z.string().max(300).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(30),
+  })
+  .strict();
+
+export const liveLikesSchema = z.object({ count: z.number().int().min(1).max(50) }).strict();
+
+export const liveSettingsSchema = z.object({ commentsEnabled: z.boolean() }).strict();
+
+export const liveModerateSchema = z
+  .object({
+    action: z.enum(['mute', 'unmute', 'remove']),
+    userId: z.uuid(),
+  })
+  .strict();
+
+export const liveGuestDecisionSchema = z.object({ accept: z.boolean() }).strict();
+
+export const reportLiveSchema = reportMessageSchema;
+
+export type StartLiveInput = z.infer<typeof startLiveSchema>;
+export type LiveListQuery = z.infer<typeof liveListQuerySchema>;
+export type LiveListRequest = Omit<z.input<typeof liveListQuerySchema>, 'limit'> & {
+  limit?: number;
+};
+export type LiveCommentInput = z.infer<typeof liveCommentSchema>;
+export type LiveCommentsQuery = z.infer<typeof liveCommentsQuerySchema>;
+export type LiveLikesInput = z.infer<typeof liveLikesSchema>;
+export type LiveSettingsInput = z.infer<typeof liveSettingsSchema>;
+export type LiveModerateInput = z.infer<typeof liveModerateSchema>;
+export type LiveGuestDecisionInput = z.infer<typeof liveGuestDecisionSchema>;

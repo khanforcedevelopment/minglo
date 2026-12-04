@@ -14,7 +14,17 @@ export interface RtcCredentials {
 export interface RtcProvider {
   readonly name: string;
   readonly available: boolean;
-  issue(channel: string, uid: number): RtcCredentials;
+  /**
+   * Token for one uid in one channel. Publishers (callers, live hosts and
+   * guests) may send audio and video; subscribers (live viewers) only receive.
+   */
+  issue(channel: string, uid: number, options?: IssueOptions): RtcCredentials;
+}
+
+export interface IssueOptions {
+  publisher?: boolean;
+  /** Shorter than the default for viewers, so removing someone takes effect quickly. */
+  ttlSeconds?: number;
 }
 
 export const RTC_PROVIDER = Symbol('RTC_PROVIDER');
@@ -28,7 +38,7 @@ export const noRtcProvider: RtcProvider = {
   },
 };
 
-/** Agora AccessToken2 for one channel and uid, publisher role, expiring after `ttlSeconds`. */
+/** Agora AccessToken2 for one channel and uid, expiring after at most `ttlSeconds`. */
 export function createAgoraProvider(
   appId: string,
   certificate: string,
@@ -38,17 +48,18 @@ export function createAgoraProvider(
   return {
     name: 'agora',
     available: true,
-    issue(channel, uid) {
+    issue(channel, uid, options = {}) {
+      const ttl = Math.min(options.ttlSeconds ?? ttlSeconds, ttlSeconds);
       const token = RtcTokenBuilder.buildTokenWithUid(
         appId,
         certificate,
         channel,
         uid,
-        RtcRole.PUBLISHER,
-        ttlSeconds,
-        ttlSeconds,
+        options.publisher === false ? RtcRole.SUBSCRIBER : RtcRole.PUBLISHER,
+        ttl,
+        ttl,
       );
-      return { appId, token, expiresAt: new Date(now() + ttlSeconds * 1000) };
+      return { appId, token, expiresAt: new Date(now() + ttl * 1000) };
     },
   };
 }

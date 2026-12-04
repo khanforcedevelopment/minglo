@@ -665,6 +665,128 @@ export interface CallAvailability {
   reason: 'disabled' | 'provider' | 'region' | null;
 }
 
+/* ------------------------------ Live (Phase 9) ----------------------------- */
+
+export type LiveStatus = 'live' | 'ended' | 'terminated';
+export type LiveRole = 'host' | 'guest' | 'viewer';
+
+export interface LivePerson {
+  userId: string;
+  displayName: string;
+  verified: boolean;
+  photoUrl: string | null;
+}
+
+export interface LiveGuest extends LivePerson {
+  /** RTC uid, so the app can show the right video tile. */
+  uid: number;
+}
+
+export interface LiveStream {
+  id: string;
+  title: string;
+  status: LiveStatus;
+  countryCode: string | null;
+  host: LivePerson;
+  hostUid: number;
+  guests: LiveGuest[];
+  viewerCount: number;
+  likeCount: number;
+  commentCount: number;
+  commentsEnabled: boolean;
+  startedAt: string;
+  endedAt: string | null;
+  endReason: string | null;
+  /** Whether the viewer follows the host. */
+  following: boolean;
+}
+
+export interface LiveStreamPage {
+  items: LiveStream[];
+  nextCursor: string | null;
+}
+
+export interface LiveJoin {
+  stream: LiveStream;
+  role: LiveRole;
+  /** The host or a moderator stopped this person commenting. */
+  muted: boolean;
+  rtc: {
+    provider: 'agora';
+    appId: string;
+    channel: string;
+    uid: number;
+    /** Host and guests publish; viewers only watch. */
+    publisher: boolean;
+    token: string;
+    expiresAt: string;
+  };
+}
+
+export interface LiveComment {
+  id: string;
+  streamId: string;
+  user: LivePerson;
+  body: string;
+  createdAt: string;
+}
+
+export interface LiveCommentPage {
+  items: LiveComment[];
+  nextCursor: string | null;
+}
+
+export interface LiveGuestRequest {
+  id: string;
+  streamId: string;
+  user: LivePerson;
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'ended';
+  createdAt: string;
+}
+
+export interface LiveViewer extends LivePerson {
+  role: LiveRole;
+  muted: boolean;
+}
+
+export interface LiveAvailability {
+  watch: boolean;
+  host: boolean;
+  reason:
+    | 'disabled'
+    | 'provider'
+    | 'region'
+    | 'verification'
+    | 'account_age'
+    | 'capacity'
+    | 'budget'
+    | null;
+}
+
+export type LiveModerationAction = 'mute' | 'unmute' | 'remove' | 'remove_guest';
+
+/** Events on a stream's room channel and on members' own channels. */
+export type LiveEvent =
+  | { type: 'live.comment'; data: LiveComment }
+  | { type: 'live.comment.hidden'; data: { streamId: string; commentId: string } }
+  | { type: 'live.stats'; data: { streamId: string; viewerCount: number; likeCount: number } }
+  | { type: 'live.likes'; data: { streamId: string; count: number } }
+  | { type: 'live.guests'; data: { streamId: string; guests: LiveGuest[] } }
+  | { type: 'live.settings'; data: { streamId: string; commentsEnabled: boolean } }
+  | {
+      type: 'live.ended';
+      data: { streamId: string; status: LiveStatus; endReason: string | null };
+    }
+  | { type: 'live.guestRequest'; data: LiveGuestRequest }
+  | {
+      type: 'live.guestDecision';
+      data: { streamId: string; requestId: string; status: LiveGuestRequest['status'] };
+    }
+  | {
+      type: 'live.moderated';
+      data: { streamId: string; action: LiveModerationAction };
+    };
+
 export type RealtimeEvent =
   | { type: 'message.new'; data: ChatMessage }
   | { type: 'message.updated'; data: ChatMessage }
@@ -680,4 +802,5 @@ export type RealtimeEvent =
   | { type: 'typing'; data: { conversationId: string; userId: string; typing: boolean } }
   | { type: 'call.incoming'; data: Call }
   | { type: 'call.updated'; data: Call }
-  | { type: 'conversation.updated'; data: { conversationId: string } };
+  | { type: 'conversation.updated'; data: { conversationId: string } }
+  | LiveEvent;
