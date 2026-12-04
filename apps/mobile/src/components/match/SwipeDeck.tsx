@@ -12,10 +12,10 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui';
-import type { SyntheticProfile } from '@/dev/synthetic';
 import { haptics } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { ProfileCard } from './ProfileCard';
+import type { DeckCard } from './types';
 
 export type SwipeDirection = 'left' | 'right' | 'up';
 
@@ -24,9 +24,11 @@ export interface SwipeDeckHandle {
 }
 
 interface SwipeDeckProps {
-  profiles: readonly SyntheticProfile[];
+  profiles: readonly DeckCard[];
   index: number;
-  onSwiped: (profile: SyntheticProfile, direction: SwipeDirection) => void;
+  onSwiped: (profile: DeckCard, direction: SwipeDirection) => void;
+  /** Opens the full profile of the top card. */
+  onOpen?: (profile: DeckCard) => void;
 }
 
 /**
@@ -34,7 +36,7 @@ interface SwipeDeckProps {
  * final decision crosses to JS. Only the top two cards are rendered.
  */
 export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function SwipeDeck(
-  { profiles, index, onSwiped },
+  { profiles, index, onSwiped, onOpen },
   ref,
 ) {
   const { width, height } = useWindowDimensions();
@@ -142,7 +144,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
           style={[StyleSheet.absoluteFill, topStyle]}
           accessibilityHint="Swipe right to like, left to pass"
         >
-          <ProfileCard profile={current} />
+          <ProfileCard profile={current} onOpen={onOpen ? () => onOpen(current) : undefined} />
           <Animated.View
             style={[
               styles.stamp,

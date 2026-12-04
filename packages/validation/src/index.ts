@@ -484,3 +484,57 @@ export type LocationUpdateInput = z.infer<typeof locationUpdateSchema>;
 export type PromptAnswersInput = z.infer<typeof promptAnswersSchema>;
 export type CreateUploadInput = z.infer<typeof createUploadSchema>;
 export type CropInput = z.infer<typeof cropSchema>;
+
+/* ------------------------------ Phase 4: Match ----------------------------- */
+
+export const swipeActionSchema = z.enum(['pass', 'like', 'super_like']);
+export const swipeSchema = z.object({ targetId: z.uuid(), action: swipeActionSchema }).strict();
+
+export const matchCandidatesQuerySchema = z.object({
+  cursor: z.string().max(512).optional(),
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+});
+
+/** Saved discovery filters. Age, gender and distance live in the dating preferences. */
+export const matchFiltersSchema = z
+  .object({
+    countryCodes: z.array(countryCodeSchema).max(20),
+    city: z.string().trim().max(80).nullable(),
+    onlineOnly: z.boolean(),
+    recentlyActive: z.boolean(),
+    verifiedOnly: z.boolean(),
+    languages: z.array(profileLanguageSchema).max(10),
+    interests: z.array(interestSlugSchema).max(10),
+    relationshipGoals: z.array(relationshipGoalSchema).max(5),
+  })
+  .partial()
+  .strict();
+
+export const reportReasonSchema = z.enum([
+  'fake_profile',
+  'inappropriate_content',
+  'harassment',
+  'spam_scam',
+  'underage',
+  'hate',
+  'offline_behaviour',
+  'other',
+]);
+
+export const reportUserSchema = z
+  .object({
+    userId: z.uuid(),
+    reason: reportReasonSchema,
+    details: z.string().trim().max(1000).optional(),
+    context: z.enum(['profile', 'match', 'message', 'live', 'post']).default('profile'),
+    alsoBlock: z.boolean().default(false),
+  })
+  .strict();
+
+export const blockUserSchema = z.object({ userId: z.uuid() }).strict();
+
+export type SwipeInput = z.infer<typeof swipeSchema>;
+export type MatchFiltersInput = z.infer<typeof matchFiltersSchema>;
+export type ReportUserInput = z.infer<typeof reportUserSchema>;
+export type ReportUserRequest = z.input<typeof reportUserSchema>;
+export type ReportReason = z.infer<typeof reportReasonSchema>;

@@ -9,6 +9,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   cleanupAuthArtifacts,
+  cleanupMatchArtifacts,
   cleanupMedia,
   drainStorageDeletions,
   processDueDeletions,
@@ -153,5 +154,21 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
     );
     const result = await cleanupAuthArtifacts(pool);
     expect(result.otps).toBe(1);
+  });
+
+  it('drops old swipe counters and long-finished boosts', async () => {
+    const id = await createUser('match-cleanup@example.com');
+    await pool.query(
+      `INSERT INTO swipe_quotas (user_id, day, likes)
+       VALUES ($1, (now() AT TIME ZONE 'UTC')::date - 10, 5), ($1, (now() AT TIME ZONE 'UTC')::date, 2)`,
+      [id],
+    );
+    await pool.query(
+      `INSERT INTO profile_boosts (user_id, starts_at, ends_at)
+       VALUES ($1, now() - interval '500 days', now() - interval '499 days'),
+              ($1, now() - interval '1 hour', now() + interval '1 hour')`,
+      [id],
+    );
+    expect(await cleanupMatchArtifacts(pool)).toEqual({ quotas: 1, boosts: 1 });
   });
 });

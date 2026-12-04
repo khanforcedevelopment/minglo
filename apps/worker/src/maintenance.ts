@@ -51,6 +51,19 @@ export async function cleanupAuthArtifacts(
   return { otps: otps.rowCount ?? 0, refreshTokens: refreshTokens.rowCount ?? 0 };
 }
 
+/** Drops old daily swipe counters and long-finished boosts (Minglo Match). */
+export async function cleanupMatchArtifacts(
+  pool: Pool,
+): Promise<{ quotas: number; boosts: number }> {
+  const quotas = await pool.query(
+    `DELETE FROM swipe_quotas WHERE day < (now() AT TIME ZONE 'UTC')::date - 7`,
+  );
+  const boosts = await pool.query(
+    `DELETE FROM profile_boosts WHERE ends_at < now() - interval '400 days'`,
+  );
+  return { quotas: quotas.rowCount ?? 0, boosts: boosts.rowCount ?? 0 };
+}
+
 /** Days after a verification decision that the selfie evidence is kept. */
 export const VERIFICATION_EVIDENCE_RETENTION_DAYS = 30;
 

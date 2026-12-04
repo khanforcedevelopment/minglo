@@ -86,7 +86,28 @@ With `STORAGE_DRIVER=local` (development/test only) the API also serves `PUT /v1
 
 Profile error codes: `INVALID_IMAGE`, `PHOTO_LIMIT`, `DUPLICATE_PHOTO`, `CONTACT_INFO_NOT_ALLOWED`, `FEATURE_DISABLED`, `PHOTO_REQUIRED`, `VERIFICATION_PENDING`, `ALREADY_VERIFIED`, `VIDEO_TOO_LONG`, `VIDEO_TOO_SHORT`, `INVALID_VIDEO`, `UPLOAD_TOO_LARGE`, `UPLOAD_NOT_FOUND`, `UPLOAD_MISSING`, `UPLOAD_RATE_LIMITED`, `CHALLENGE_EXPIRED`, `PROFILE_UNAVAILABLE`.
 
-Not implemented yet: discovery, matching, messaging, payments, admin review endpoints.
+Not implemented yet: Discover, messaging, payments, admin review endpoints.
+
+## Minglo Match and safety (Phase 4)
+
+All routes need a signed-in user. Match routes return `FEATURE_DISABLED` (403) while the `match.enabled` flag is off; block and report routes always work.
+
+| Method     | Path                    | Purpose                                                                                                                                             |
+| ---------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET        | `/v1/match/candidates`  | Ranked candidates (`cursor`, `limit` 1–20). Cursor is opaque and keeps a score snapshot so pages do not shift.                                      |
+| POST       | `/v1/match/swipes`      | `{ targetId, action: pass \| like \| super_like }`. Returns the match when both people liked each other, plus the remaining quota.                  |
+| POST       | `/v1/match/rewind`      | Undo the last swipe within 24 h (entitlement `canRewind`). Not possible when that swipe made a match.                                               |
+| POST       | `/v1/match/boost`       | Start a profile boost (`match.boostMinutes`, monthly entitlement).                                                                                  |
+| GET        | `/v1/match/quota`       | Tier, likes/super likes/boosts left, entitlements, active boost, reset time.                                                                        |
+| GET / PUT  | `/v1/match/filters`     | Advanced filters (country, city, online, recently active, verified, languages, interests, goals). Applied only when the tier has `advancedFilters`. |
+| GET        | `/v1/match/matches`     | Active matches, newest first, keyset cursor.                                                                                                        |
+| DELETE     | `/v1/match/matches/:id` | Unmatch (204).                                                                                                                                      |
+| GET        | `/v1/match/likes`       | Who liked you: count for everyone, profiles only with `canSeeWhoLikedYou`.                                                                          |
+| GET / POST | `/v1/blocks`            | List / block a member (block also ends any match).                                                                                                  |
+| DELETE     | `/v1/blocks/:userId`    | Unblock (204).                                                                                                                                      |
+| POST       | `/v1/reports`           | Report a member (`reason`, `details`, `context`, `alsoBlock`). 20 per day.                                                                          |
+
+Match error codes: `FEATURE_DISABLED`, `PROFILE_UNAVAILABLE`, `ALREADY_SWIPED`, `LIKE_LIMIT_REACHED`, `SUPER_LIKE_LIMIT_REACHED`, `PREMIUM_REQUIRED`, `NOTHING_TO_REWIND`, `REWIND_NOT_POSSIBLE`, `BOOST_ACTIVE`, `BOOST_LIMIT_REACHED`, `MATCH_NOT_FOUND`, `USER_NOT_FOUND`, `REPORT_RATE_LIMITED`.
 
 ## Conventions
 

@@ -276,3 +276,71 @@ export interface SelfieChallenge {
   pose: string;
   expiresAt: string;
 }
+
+/* --------------------------------- Match --------------------------------- */
+
+export type SwipeAction = 'pass' | 'like' | 'super_like';
+
+/** A swipe card: the public profile plus why it was shown. */
+export interface MatchCandidate {
+  profile: PublicProfile;
+  /** This person super liked you (always shown, like other dating apps). */
+  superLikedYou: boolean;
+  sharedInterests: string[];
+}
+
+export interface CandidatePage {
+  items: MatchCandidate[];
+  nextCursor: string | null;
+}
+
+export interface MatchSummary {
+  matchId: string;
+  matchedAt: string;
+  userId: string;
+  displayName: string;
+  age: number;
+  verified: boolean;
+  photoUrl: string | null;
+}
+
+export interface SwipeResult {
+  action: SwipeAction;
+  match: MatchSummary | null;
+  quota: MatchQuota;
+}
+
+export interface MatchQuota {
+  tier: MembershipTier;
+  likesLeft: number | 'unlimited';
+  superLikesLeft: number;
+  boostsLeft: number;
+  canRewind: boolean;
+  canSeeWhoLikedYou: boolean;
+  advancedFilters: boolean;
+  activeBoostEndsAt: string | null;
+  resetsAt: string;
+}
+
+export interface MatchFilters {
+  countryCodes: string[];
+  city: string | null;
+  onlineOnly: boolean;
+  recentlyActive: boolean;
+  verifiedOnly: boolean;
+  languages: string[];
+  interests: string[];
+  relationshipGoals: RelationshipGoal[];
+}
+
+export interface LikesReceived {
+  count: number;
+  /** Only filled for members whose plan includes "see who liked you". */
+  profiles: MatchSummary[];
+}
+
+export interface BlockedUser {
+  userId: string;
+  displayName: string;
+  blockedAt: string;
+}

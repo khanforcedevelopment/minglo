@@ -1,5 +1,6 @@
 import type { PrivacySettings } from '@minglo/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, Switch } from 'react-native';
@@ -112,6 +113,14 @@ export default function Privacy() {
           destructive
           onPress={() => revoke.mutate()}
           disabled={revoke.isPending}
+        />
+      </ListGroup>
+
+      <ListGroup title={t('safety.title')}>
+        <ListItem
+          icon="ban-outline"
+          title={t('safety.blockedTitle')}
+          onPress={() => router.push('/blocked')}
         />
       </ListGroup>
       <Text variant="footnote" tone="muted" style={{ marginBottom: spacing.xxl }}>

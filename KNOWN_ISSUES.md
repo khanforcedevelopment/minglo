@@ -1,10 +1,10 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-03 (end of Phase 3)._
+_Last updated: 2026-12-04 (end of Phase 4)._
 
 ## Not implemented (by design, later phases)
 
-- Match, Discover, Messages, Live show synthetic labelled data in dev preview only; no backend endpoints exist for them yet.
+- Discover, Messages and Live show synthetic labelled data in dev preview only; no backend endpoints exist for them yet. Match is real (Phase 4) but behind the `match.enabled` flag; with the flag off, dev builds still show the synthetic preview and other builds show "coming soon".
 - Subscription and wallet screens are previews; purchase buttons are disabled. No billing integration.
 - Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
@@ -32,15 +32,27 @@ _Last updated: 2026-12-03 (end of Phase 3)._
 - **S3 storage driver is not tested against a real bucket.** Only the local driver was exercised (MinIO image could not be pulled in the sandbox). Needs a bucket and keys.
 - **Intro video is not transcoded or thumbnailed**; MP4/MOV files are checked, metadata is neutralised and stored as uploaded. Flag `profile.introVideo` is off.
 - **Selfie verification is off** (`verification.selfie`) until a review process exists.
-- **Incognito** currently hides the profile from everyone; "visible to people you liked" needs likes (Phase 4). Blocking also arrives with Phase 4.
+- **Incognito** now shows the profile only to people the member liked (Phase 4).
 - **Photo reordering** uses move earlier/later buttons, not drag and drop.
 - **HEIC** is not accepted by the API; the image picker converts to JPEG on the device.
 - **Dev synthetic cards** on Match/Discover still show verified badges from fake data (dev builds only).
 - Prompt, interest and profile strings in ar/ur/es/fr/pt were written without professional review.
 
+## Phase 4 (Minglo Match) gaps
+
+- **`match.enabled` is off** by default (flag rule). Turn it on in `feature_flags` to use real matching.
+- **No paid tiers yet**: billing is Phase 10. Entitlements come from `membership_grants` (admin/promo rows only), so Rewind, Boost, advanced filters and "who liked you" are locked for everyone until then. Free daily limits come from `defaultTierLimits` and the `limits.tiers` setting.
+- **"Send a message"** after a match is visibly disabled until messaging (Phase 7).
+- **No push or in-app notifications** for new matches or super likes yet; the outbox events (`match.created`, `match.super_liked`) are written but nothing consumes them.
+- **Report review**: reports are stored with status `open`; the moderator queue UI is Phase 13.
+- **"Online now"** filter means active in the last 10 minutes (from `last_active_at`), not a live presence check.
+- **Ranking weights are a first version** and fixed in code; no A/B testing or learning yet. Candidate pool is capped at 1000 nearest/most recent people per request.
+- **City filter** is an exact (case-insensitive) match on the profile's city text.
+- The swipe deck, celebration and report screens were not tested on a device.
+
 ## Verification gaps
 
-- **Not tested on a physical Android or iOS device** (Phase 1–3 screens; camera, image picker and location only run on a device), and no native build (`expo run:android` / EAS) was run — the sandbox has no Android SDK or EAS account. Verified instead: Android Hermes JS bundle export succeeds, Jest component tests pass, and screens were visually checked via react-native-web screenshots (dark, light, Arabic).
+- **Not tested on a physical Android or iOS device** (Phase 1–4 screens; camera, image picker and location only run on a device), and no native build (`expo run:android` / EAS) was run — the sandbox has no Android SDK or EAS account. Verified instead: Android Hermes JS bundle export succeeds, Jest component tests pass, and screens were visually checked via react-native-web screenshots (dark, light, Arabic).
 - Load tests ran only locally on one container; no staging environment exists.
 - `expo-doctor` could not run fully because docs.expo.dev / api.expo.dev are blocked in the sandbox.
 

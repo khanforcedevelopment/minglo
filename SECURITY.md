@@ -46,6 +46,15 @@
 - **Share links** are random, revocable codes that open the app; the landing `/open` page shows no profile data and is `noindex`.
 - **Deletion**: account deletion and photo/video removal queue storage keys in `storage_deletions` inside the same transaction; the worker deletes the files.
 
+## Matching and member safety (Phase 4)
+
+- **No fake activity**: matches are created only inside the transaction of a real second like, under a per-pair advisory lock and a unique pair key. Nothing seeds likes or matches.
+- **Eligibility**: candidates and profiles exclude banned, suspended, deleted, scheduled-for-deletion, paused, hidden and under-18 accounts (18+ is also a database trigger). Incognito members appear only to people they liked.
+- **Blocks** hide both people from each other everywhere (candidates, profiles, likes, matches) and end any match. Blocking and reporting work even when matching is switched off.
+- **Reports** are stored for moderators with the reporter kept private; 20 per day per user; an outbox event lets moderation tooling react. Review UI arrives in Phase 13.
+- **Quotas and entitlements** are enforced server-side in the swipe transaction; the app only displays them.
+- **Location** stays bucketed; candidate ranking uses exact distance only inside the database.
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

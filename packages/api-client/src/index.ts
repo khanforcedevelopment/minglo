@@ -1,5 +1,13 @@
 import type {
   ApiErrorBody,
+  BlockedUser,
+  CandidatePage,
+  LikesReceived,
+  MatchCandidate,
+  MatchFilters,
+  MatchQuota,
+  MatchSummary,
+  SwipeResult,
   AuthResult,
   AuthUser,
   HealthResponse,
@@ -20,6 +28,9 @@ import type {
   VersionResponse,
 } from '@minglo/types';
 import type {
+  MatchFiltersInput,
+  ReportUserRequest,
+  SwipeInput,
   AppleLoginRequest,
   CreateUploadInput,
   CropInput,
@@ -279,6 +290,36 @@ export function createApiClient(options: ApiClientOptions) {
           method: 'POST',
           body: { uploadId, challengeId },
         }),
+    },
+    match: {
+      candidates: (cursor?: string, limit = 10) =>
+        request<CandidatePage>('/v1/match/candidates', { query: { cursor, limit } }),
+      swipe: (body: SwipeInput) =>
+        request<SwipeResult>('/v1/match/swipes', { method: 'POST', body }),
+      rewind: () =>
+        request<{ candidate: MatchCandidate | null; quota: MatchQuota }>('/v1/match/rewind', {
+          method: 'POST',
+        }),
+      boost: () => request<MatchQuota>('/v1/match/boost', { method: 'POST' }),
+      quota: () => request<MatchQuota>('/v1/match/quota'),
+      filters: () => request<MatchFilters>('/v1/match/filters'),
+      updateFilters: (body: MatchFiltersInput) =>
+        request<MatchFilters>('/v1/match/filters', { method: 'PUT', body }),
+      matches: (cursor?: string, limit = 30) =>
+        request<{ items: MatchSummary[]; nextCursor: string | null }>('/v1/match/matches', {
+          query: { cursor, limit },
+        }),
+      unmatch: (matchId: string) =>
+        request<void>(`/v1/match/matches/${encodeURIComponent(matchId)}`, { method: 'DELETE' }),
+      likes: () => request<LikesReceived>('/v1/match/likes'),
+    },
+    safety: {
+      blocked: () => request<BlockedUser[]>('/v1/blocks'),
+      block: (userId: string) => request<void>('/v1/blocks', { method: 'POST', body: { userId } }),
+      unblock: (userId: string) =>
+        request<void>(`/v1/blocks/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+      report: (body: ReportUserRequest) =>
+        request<{ reportId: string }>('/v1/reports', { method: 'POST', body }),
     },
   };
 
