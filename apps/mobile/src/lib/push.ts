@@ -31,6 +31,7 @@ export async function unregisterPush(): Promise<void> {
 /** Where a notification tap should land. Payloads never contain message text. */
 export function routeForNotification(data: Record<string, unknown>): string | null {
   const conversationId = typeof data.conversationId === 'string' ? data.conversationId : null;
+  const callId = typeof data.callId === 'string' ? data.callId : null;
   switch (data.type) {
     case 'message':
     case 'conversation':
@@ -39,6 +40,10 @@ export function routeForNotification(data: Record<string, unknown>): string | nu
       return '/matches';
     case 'message_request':
       return '/connections';
+    case 'call':
+      return callId ? `/call/${callId}` : '/calls';
+    case 'missed_call':
+      return '/calls';
     default:
       return null;
   }

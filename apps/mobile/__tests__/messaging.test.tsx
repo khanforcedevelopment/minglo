@@ -234,6 +234,8 @@ describe('helpers', () => {
     expect(routeForNotification({ type: 'message', conversationId: 'c1' })).toBe('/chat/c1');
     expect(routeForNotification({ type: 'match', userId: 'u' })).toBe('/matches');
     expect(routeForNotification({ type: 'message_request' })).toBe('/connections');
+    expect(routeForNotification({ type: 'call', callId: 'k1' })).toBe('/call/k1');
+    expect(routeForNotification({ type: 'missed_call', callId: 'k1' })).toBe('/calls');
     expect(routeForNotification({ type: 'other' })).toBeNull();
   });
 

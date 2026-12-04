@@ -80,6 +80,11 @@ function AppStack() {
         <Stack.Screen name="saved-posts" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="rewards" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen
+          name="call/[id]"
+          options={{ animation: 'fade', presentation: 'fullScreenModal', gestureEnabled: false }}
+        />
+        <Stack.Screen name="calls" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <OfflineBanner />
     </>

@@ -1,4 +1,8 @@
 import type {
+  Call,
+  CallAvailability,
+  CallJoin,
+  CallPage,
   ApiErrorBody,
   BlockedUser,
   CandidatePage,
@@ -80,6 +84,8 @@ import type {
   ReceiptsInput,
   ReportMessageRequest,
   SendMessageInput,
+  EndCallRequest,
+  StartCallInput,
 } from '@minglo/validation';
 
 export interface ApiClientOptions {
@@ -537,6 +543,32 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>('/v1/push-tokens', { method: 'PUT', body }),
       removePushToken: (token: string) =>
         request<void>('/v1/push-tokens', { method: 'DELETE', body: { token } }),
+    },
+    calls: {
+      availability: () => request<CallAvailability>('/v1/calls/availability'),
+      list: (params: { cursor?: string; limit?: number; missed?: boolean } = {}) =>
+        request<CallPage>('/v1/calls', {
+          query: {
+            cursor: params.cursor,
+            limit: params.limit,
+            missed: params.missed ? 'true' : undefined,
+          },
+        }),
+      start: (body: StartCallInput) => request<CallJoin>('/v1/calls', { method: 'POST', body }),
+      get: (id: string) => request<Call>(`/v1/calls/${encodeURIComponent(id)}`),
+      accept: (id: string) =>
+        request<CallJoin>(`/v1/calls/${encodeURIComponent(id)}/accept`, { method: 'POST' }),
+      end: (id: string, body: EndCallRequest = {}) =>
+        request<Call>(`/v1/calls/${encodeURIComponent(id)}/end`, { method: 'POST', body }),
+      token: (id: string) =>
+        request<CallJoin>(`/v1/calls/${encodeURIComponent(id)}/token`, { method: 'POST' }),
+      hide: (id: string) =>
+        request<void>(`/v1/calls/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      report: (id: string, body: ReportMessageRequest) =>
+        request<{ reportId: string }>(`/v1/calls/${encodeURIComponent(id)}/report`, {
+          method: 'POST',
+          body,
+        }),
     },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),

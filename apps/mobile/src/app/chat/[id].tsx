@@ -33,6 +33,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
+import { startCall, useCallAvailability } from '@/lib/calls';
 import { imageContentType, uploadLocalFile } from '@/lib/media';
 import {
   MESSAGING_KEY,
@@ -77,6 +78,8 @@ export default function ChatScreen() {
   const [selected, setSelected] = useState<ChatMessage | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [menu, setMenu] = useState(false);
+  const callsAvailable = useCallAvailability();
+  const [calling, setCalling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const focused = useRef(false);
   const lastRead = useRef(0);
@@ -303,6 +306,18 @@ export default function ChatScreen() {
     );
   }
 
+  const placeCall = async (kind: 'audio' | 'video') => {
+    if (calling) return;
+    setCalling(true);
+    try {
+      await startCall(c.id, kind);
+    } catch (err) {
+      Alert.alert(t('call.failedTitle'), describeError(err, t).message);
+    } finally {
+      setCalling(false);
+    }
+  };
+
   const muted = isMuted(c.mutedUntil);
   const status = typing
     ? t('chat.typing')
@@ -341,6 +356,20 @@ export default function ChatScreen() {
             ) : null}
           </View>
         </PressableScale>
+        {callsAvailable.audio && c.canMessage ? (
+          <IconButton
+            icon="call-outline"
+            accessibilityLabel={t('call.startAudio', { name: c.peer.displayName })}
+            onPress={() => void placeCall('audio')}
+          />
+        ) : null}
+        {callsAvailable.video && c.canMessage ? (
+          <IconButton
+            icon="videocam-outline"
+            accessibilityLabel={t('call.startVideo', { name: c.peer.displayName })}
+            onPress={() => void placeCall('video')}
+          />
+        ) : null}
         <IconButton
           icon="ellipsis-vertical"
           accessibilityLabel={t('chat.options')}
