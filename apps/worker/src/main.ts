@@ -14,6 +14,7 @@ import {
   drainStorageDeletions,
   processDueDeletions,
 } from './maintenance';
+import { trimFeeds } from './social';
 import { createStorageDeleter } from './storage';
 import { relayOutboxBatch } from './outbox';
 import { type DeadLetterPayload, QUEUES, defaultJobOptions, isFinalFailure } from './queues';
@@ -101,6 +102,7 @@ async function main(): Promise<void> {
           return {
             match: await cleanupMatchArtifacts(pool),
             discover: await cleanupDiscoverArtifacts(pool),
+            feeds: await trimFeeds(pool),
           };
         case 'media.cleanup':
           return cleanupMedia(pool);

@@ -15,6 +15,7 @@ import {
   drainStorageDeletions,
   processDueDeletions,
 } from '../src/maintenance';
+import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
 
 const adminUrl = process.env.DATABASE_URL;
 const migrationsDir = path.resolve(
@@ -193,5 +194,64 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
       [a, b],
     );
     expect(await cleanupDiscoverArtifacts(pool)).toEqual({ quotas: 1, visits: 1, requests: 1 });
+  });
+
+  it('fans posts out to followers and friends, and pulls very popular authors', async () => {
+    const author = await createUser('fan-author@example.com');
+    const follower = await createUser('fan-follower@example.com');
+    const friend = await createUser('fan-friend@example.com');
+    const stranger = await createUser('fan-stranger@example.com');
+    await pool.query('INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2)', [
+      follower,
+      author,
+    ]);
+    const [a, b] = [author, friend].sort();
+    await pool.query('INSERT INTO friendships (user_a, user_b) VALUES ($1, $2)', [a, b]);
+    const post = await pool.query<{ id: string }>(
+      `INSERT INTO posts (author_id, kind, body) VALUES ($1, 'text', 'hello') RETURNING id`,
+      [author],
+    );
+    const postId = post.rows[0]!.id;
+    expect(await fanOutPost(pool, postId)).toEqual({ delivered: 2, pulled: false });
+    const inbox = await pool.query<{ user_id: string }>(
+      'SELECT user_id FROM feed_items WHERE post_id = $1',
+      [postId],
+    );
+    expect(inbox.rows.map((r) => r.user_id).sort()).toEqual([follower, friend].sort());
+    expect(inbox.rows.map((r) => r.user_id)).not.toContain(stranger);
+
+    await pool.query(`UPDATE app_settings SET value = '0' WHERE key = 'social.fanoutMaxFollowers'`);
+    const second = await pool.query<{ id: string }>(
+      `INSERT INTO posts (author_id, kind, body) VALUES ($1, 'text', 'again') RETURNING id`,
+      [author],
+    );
+    expect(await fanOutPost(pool, second.rows[0]!.id)).toEqual({ delivered: 0, pulled: true });
+    const pulled = await pool.query('SELECT 1 FROM feed_pull_authors WHERE author_id = $1', [
+      author,
+    ]);
+    expect(pulled.rowCount).toBe(1);
+
+    await pool.query(`UPDATE posts SET deleted_at = now() WHERE id = $1`, [postId]);
+    expect(await trimFeeds(pool)).toBe(2);
+  });
+
+  it('publishes a media post once all its media is approved', async () => {
+    const author = await createUser('media-author@example.com');
+    const post = await pool.query<{ id: string }>(
+      `INSERT INTO posts (author_id, kind, moderation_status) VALUES ($1, 'photo', 'pending') RETURNING id`,
+      [author],
+    );
+    const postId = post.rows[0]!.id;
+    const media = await pool.query<{ id: string }>(
+      `INSERT INTO post_media (post_id, kind, position, object_key, content_type)
+       VALUES ($1, 'photo', 0, 'a.jpg', 'image/jpeg'), ($1, 'photo', 1, 'b.jpg', 'image/jpeg') RETURNING id`,
+      [postId],
+    );
+    await approvePostMedia(pool, media.rows[0]!.id);
+    const status = () =>
+      pool.query<{ s: string }>('SELECT moderation_status AS s FROM posts WHERE id = $1', [postId]);
+    expect((await status()).rows[0]!.s).toBe('pending');
+    await approvePostMedia(pool, media.rows[1]!.id);
+    expect((await status()).rows[0]!.s).toBe('approved');
   });
 });

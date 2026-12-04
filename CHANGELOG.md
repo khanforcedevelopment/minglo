@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.0] — 2026-12-04 — Phase 6: Social networking and communities
+
+### Added
+
+- Social tables (migration 9): posts, media, reactions, comments, hashtags, mentions, saved posts, communities, feed fan-out tables, post reports, rewards.
+- Social API: hybrid home feed, trending posts and hashtags, hashtag and community pages, posts with photos or a short video, visibility controls, reactions, comments with replies, shares, saves, reports; optional check-in, achievements and opt-in rankings behind flags.
+- Worker: post fan-out, post media approval, feed trimming.
+- Mobile Feed tab, composer, post detail with comments, communities, hashtag pages, saved posts and rewards screen.
+
+### Changed
+
+- Reports can point at a post.
+
 ## [0.5.0] — 2026-12-04 — Phase 5: Minglo Discover
 
 ### Added

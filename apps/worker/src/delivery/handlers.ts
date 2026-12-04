@@ -1,5 +1,6 @@
 import type { Logger } from '@minglo/observability';
 import { open } from '@minglo/security/node';
+import { approvePostMedia, fanOutPost } from '../social';
 import { otpMessage } from './messages';
 import { type EmailProvider, PermanentDeliveryError, type SmsProvider } from './providers';
 
@@ -13,14 +14,19 @@ export interface DeliveryDeps {
 }
 
 export interface ModerationDeps {
-  db: { query(sql: string, params?: unknown[]): Promise<{ rowCount: number | null }> };
+  db: {
+    query<R = unknown>(
+      sql: string,
+      params?: unknown[],
+    ): Promise<{ rows: R[]; rowCount: number | null }>;
+  };
   /** dev_auto_approve only takes effect in development/test. */
   provider: 'manual' | 'dev_auto_approve';
   appEnv: string;
 }
 
 interface ModerationEvent {
-  mediaType: 'photo' | 'video';
+  mediaType: 'photo' | 'video' | 'post_media';
   id: string;
   userId: string;
   duplicateAccounts?: number;
@@ -87,6 +93,14 @@ export async function handleDomainEvent(
         );
         return true;
       }
+      if (event.mediaType === 'post_media') {
+        await approvePostMedia(m.db, event.id);
+        deps.logger.warn(
+          { mediaType: event.mediaType, id: event.id },
+          '[DEV ONLY] media auto-approved',
+        );
+        return true;
+      }
       const sql =
         event.mediaType === 'photo'
           ? `UPDATE profile_photos SET moderation_status = 'approved', moderation_reason = 'dev auto-approve', moderated_at = now()
@@ -100,6 +114,26 @@ export async function handleDomainEvent(
       );
       return true;
     }
+    case 'post.created': {
+      const event = envelope.payload as { postId?: string };
+      const m = deps.moderation;
+      if (!m || !event?.postId) throw new PermanentDeliveryError('malformed post event');
+      const result = await fanOutPost(m.db, event.postId);
+      deps.logger.info({ postId: event.postId, ...result }, 'post fanned out');
+      return true;
+    }
+    case 'post.commented':
+    case 'post.reported':
+    case 'user.followed':
+    case 'friend_request.created':
+    case 'friend_request.accepted':
+    case 'message_request.created':
+    case 'message_request.accepted':
+    case 'match.created':
+    case 'match.super_liked':
+      // In-app and push notifications for these arrive with messaging (Phase 7).
+      deps.logger.info({ event: name }, 'social event recorded (notifications pending)');
+      return false;
     case 'verification.requested':
       // Selfies are always reviewed by a person (or a provider later); never auto-approved.
       deps.logger.info({ event: name }, 'verification queued for manual review');

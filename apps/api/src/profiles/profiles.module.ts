@@ -21,6 +21,13 @@ import { VerificationService } from './verification.service';
     StorageService,
     VerificationService,
   ],
-  exports: [VerificationService, PhotosService, ProfileService, StorageService, FeaturesService],
+  exports: [
+    VerificationService,
+    PhotosService,
+    ProfileService,
+    StorageService,
+    FeaturesService,
+    MediaService,
+  ],
 })
 export class ProfilesModule {}

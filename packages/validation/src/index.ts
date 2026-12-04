@@ -632,3 +632,77 @@ export type DiscoverQueryInput = z.infer<typeof discoverQuerySchema>;
 export type DiscoverQueryRequest = z.input<typeof discoverQuerySchema>;
 export type DiscoverSettingsInput = z.infer<typeof discoverSettingsSchema>;
 export type MessageRequestInput = z.infer<typeof messageRequestSchema>;
+
+/* ------------------------------- Social (Phase 6) ------------------------------- */
+
+export const postVisibilitySchema = z.enum(['public', 'followers', 'friends', 'private']);
+export const reactionKindSchema = z.enum(['like', 'love', 'haha', 'wow', 'sad', 'celebrate']);
+export const MAX_POST_PHOTOS = 10;
+
+export const createPostSchema = z
+  .object({
+    body: z.string().trim().max(2000).optional(),
+    visibility: postVisibilitySchema.default('public'),
+    mediaUploadIds: z.array(z.string().uuid()).max(MAX_POST_PHOTOS).default([]),
+    community: z
+      .string()
+      .regex(/^[a-z0-9_]{2,40}$/)
+      .optional(),
+    mentions: z.array(z.string().uuid()).max(10).default([]),
+  })
+  .strict()
+  .refine((p) => (p.body && p.body.length > 0) || p.mediaUploadIds.length > 0, {
+    message: 'Write something or add a photo or video',
+    path: ['body'],
+  });
+
+export const updatePostSchema = z
+  .object({
+    body: z.string().trim().max(2000).optional(),
+    visibility: postVisibilitySchema.optional(),
+  })
+  .strict();
+
+export const sharePostSchema = z
+  .object({
+    body: z.string().trim().max(500).optional(),
+    visibility: postVisibilitySchema.default('public'),
+  })
+  .strict();
+
+export const reactSchema = z.object({ reaction: reactionKindSchema.default('like') }).strict();
+
+export const commentSchema = z
+  .object({
+    body: z.string().trim().min(1).max(1000),
+    parentId: z.string().uuid().optional(),
+  })
+  .strict();
+
+export const reportPostSchema = z
+  .object({
+    reason: reportReasonSchema,
+    details: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export const socialSettingsSchema = z.object({ showInRankings: z.boolean() }).strict();
+
+/** Lower-case ASCII hashtags (`#word`), unique, at most 20. */
+export function extractHashtags(text: string | null | undefined): string[] {
+  if (!text) return [];
+  const tags = new Set<string>();
+  for (const m of text.matchAll(/(^|[^\w&])#([A-Za-z0-9_]{1,50})(?![A-Za-z0-9_])/g)) {
+    const tag = m[2]!.toLowerCase();
+    if (!/^\d+$/.test(tag)) tags.add(tag);
+    if (tags.size >= 20) break;
+  }
+  return [...tags];
+}
+
+export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type CreatePostRequest = z.input<typeof createPostSchema>;
+export type UpdatePostInput = z.infer<typeof updatePostSchema>;
+export type SharePostInput = z.infer<typeof sharePostSchema>;
+export type CommentInput = z.infer<typeof commentSchema>;
+export type ReportPostInput = z.infer<typeof reportPostSchema>;

@@ -435,3 +435,102 @@ export interface Relationship {
   followers: number;
   followingCount: number;
 }
+
+/* ------------------------------- Social (Phase 6) ------------------------------- */
+
+export type PostVisibility = 'public' | 'followers' | 'friends' | 'private';
+export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'celebrate';
+export type PostKind = 'text' | 'photo' | 'video' | 'share';
+
+export interface PostAuthor {
+  userId: string;
+  displayName: string;
+  verified: boolean;
+  photoUrl: string | null;
+}
+
+export interface PostMedia {
+  id: string;
+  kind: 'photo' | 'video';
+  url: string;
+  thumbUrl: string | null;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+  /** Shown to the author only; others only ever see approved media. */
+  moderationStatus?: 'pending' | 'approved' | 'rejected';
+}
+
+export interface Post {
+  id: string;
+  author: PostAuthor;
+  kind: PostKind;
+  body: string | null;
+  visibility: PostVisibility;
+  community: string | null;
+  media: PostMedia[];
+  /** The original post for shares; null when it was removed or is not visible. */
+  shared: Post | null;
+  hashtags: string[];
+  mentions: { userId: string; displayName: string }[];
+  counts: { reactions: number; comments: number; shares: number };
+  myReaction: ReactionKind | null;
+  saved: boolean;
+  mine: boolean;
+  /** Author only: `pending` while media is being reviewed. */
+  moderationStatus?: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  editedAt: string | null;
+}
+
+export interface PostPage {
+  items: Post[];
+  nextCursor: string | null;
+}
+
+export interface PostComment {
+  id: string;
+  postId: string;
+  parentId: string | null;
+  author: PostAuthor;
+  body: string;
+  mine: boolean;
+  createdAt: string;
+}
+
+export interface CommentPage {
+  items: PostComment[];
+  nextCursor: string | null;
+}
+
+export interface Community {
+  slug: string;
+  memberCount: number;
+  joined: boolean;
+}
+
+export interface HashtagStat {
+  tag: string;
+  posts: number;
+}
+
+export interface RewardsSummary {
+  points: number;
+  streak: number;
+  checkedInToday: boolean;
+  achievements: { slug: string; points: number; awardedAt: string | null }[];
+  showInRankings: boolean;
+}
+
+export interface CheckInResult {
+  streak: number;
+  pointsAwarded: number;
+  points: number;
+  newAchievements: string[];
+}
+
+export interface RankingEntry {
+  rank: number;
+  author: PostAuthor;
+  score: number;
+}

@@ -33,6 +33,16 @@ import type {
   PeoplePage,
   Relationship,
   VisitorsPage,
+  CheckInResult,
+  CommentPage,
+  Community,
+  HashtagStat,
+  Post,
+  PostComment,
+  PostPage,
+  RankingEntry,
+  ReactionKind,
+  RewardsSummary,
 } from '@minglo/types';
 import type {
   MatchFiltersInput,
@@ -56,6 +66,10 @@ import type {
   RegisterPhoneRequest,
   ResetPasswordRequest,
   SocialCompleteRequest,
+  CommentInput,
+  CreatePostRequest,
+  ReportPostInput,
+  UpdatePostInput,
 } from '@minglo/validation';
 
 export interface ApiClientOptions {
@@ -372,6 +386,82 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>(`/v1/message-requests/${encodeURIComponent(id)}/${action}`, {
           method: 'POST',
         }),
+    },
+    social: {
+      feed: (cursor?: string, limit?: number) =>
+        request<PostPage>('/v1/feed', { query: { cursor, limit } }),
+      trending: (cursor?: string, limit?: number) =>
+        request<PostPage>('/v1/feed/trending', { query: { cursor, limit } }),
+      trendingHashtags: () => request<HashtagStat[]>('/v1/hashtags/trending'),
+      hashtag: (tag: string, cursor?: string, limit?: number) =>
+        request<PostPage>(`/v1/hashtags/${encodeURIComponent(tag)}/posts`, {
+          query: { cursor, limit },
+        }),
+      communities: () => request<Community[]>('/v1/communities'),
+      joinCommunity: (slug: string) =>
+        request<Community>(`/v1/communities/${encodeURIComponent(slug)}/membership`, {
+          method: 'PUT',
+        }),
+      leaveCommunity: (slug: string) =>
+        request<Community>(`/v1/communities/${encodeURIComponent(slug)}/membership`, {
+          method: 'DELETE',
+        }),
+      communityPosts: (slug: string, cursor?: string, limit?: number) =>
+        request<PostPage>(`/v1/communities/${encodeURIComponent(slug)}/posts`, {
+          query: { cursor, limit },
+        }),
+      userPosts: (userId: string, cursor?: string, limit?: number) =>
+        request<PostPage>(`/v1/users/${encodeURIComponent(userId)}/posts`, {
+          query: { cursor, limit },
+        }),
+      saved: (cursor?: string, limit?: number) =>
+        request<PostPage>('/v1/saved-posts', { query: { cursor, limit } }),
+      create: (body: CreatePostRequest) => request<Post>('/v1/posts', { method: 'POST', body }),
+      get: (id: string) => request<Post>(`/v1/posts/${encodeURIComponent(id)}`),
+      update: (id: string, body: Partial<UpdatePostInput>) =>
+        request<Post>(`/v1/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+      remove: (id: string) =>
+        request<void>(`/v1/posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      share: (id: string, body?: string) =>
+        request<Post>(`/v1/posts/${encodeURIComponent(id)}/share`, {
+          method: 'POST',
+          body: body ? { body } : {},
+        }),
+      react: (id: string, reaction: ReactionKind = 'like') =>
+        request<Post>(`/v1/posts/${encodeURIComponent(id)}/reaction`, {
+          method: 'PUT',
+          body: { reaction },
+        }),
+      unreact: (id: string) =>
+        request<void>(`/v1/posts/${encodeURIComponent(id)}/reaction`, { method: 'DELETE' }),
+      save: (id: string) =>
+        request<void>(`/v1/posts/${encodeURIComponent(id)}/saved`, { method: 'PUT' }),
+      unsave: (id: string) =>
+        request<void>(`/v1/posts/${encodeURIComponent(id)}/saved`, { method: 'DELETE' }),
+      report: (id: string, body: ReportPostInput) =>
+        request<{ reportId: string }>(`/v1/posts/${encodeURIComponent(id)}/report`, {
+          method: 'POST',
+          body,
+        }),
+      comments: (id: string, cursor?: string, limit?: number) =>
+        request<CommentPage>(`/v1/posts/${encodeURIComponent(id)}/comments`, {
+          query: { cursor, limit },
+        }),
+      comment: (id: string, body: CommentInput) =>
+        request<PostComment>(`/v1/posts/${encodeURIComponent(id)}/comments`, {
+          method: 'POST',
+          body,
+        }),
+      deleteComment: (id: string) =>
+        request<void>(`/v1/comments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      rewards: () => request<RewardsSummary>('/v1/rewards'),
+      checkIn: () => request<CheckInResult>('/v1/rewards/check-in', { method: 'POST' }),
+      rewardSettings: (showInRankings: boolean) =>
+        request<{ showInRankings: boolean }>('/v1/rewards/settings', {
+          method: 'PUT',
+          body: { showInRankings },
+        }),
+      rankings: () => request<RankingEntry[]>('/v1/rankings'),
     },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),
