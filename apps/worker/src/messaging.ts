@@ -21,7 +21,7 @@ export interface PushProvider {
   send(messages: PushMessage[]): Promise<{ invalidTokens: string[] }>;
 }
 
-const userChannel = (userId: string) => `rt:u:${userId}`;
+export const userChannel = (userId: string) => `rt:u:${userId}`;
 const presenceKey = (userId: string) => `presence:user:${userId}`;
 
 const KIND_TEXT: Record<string, string> = {
@@ -61,7 +61,7 @@ export async function approveMessageMedia(
   return true;
 }
 
-async function sendToUser(
+export async function sendToUser(
   db: Db,
   push: PushProvider,
   userId: string,

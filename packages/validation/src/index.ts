@@ -830,6 +830,40 @@ export const reportMessageSchema = z
   })
   .strict();
 
+export const startCallSchema = z
+  .object({
+    conversationId: z.uuid(),
+    kind: z.enum(['audio', 'video']),
+  })
+  .strict();
+
+export const endCallSchema = z
+  .object({
+    /** Why the app hung up; `network` and `error` count as provider failures. */
+    reason: z.enum(['hangup', 'network', 'error', 'permission']).default('hangup'),
+    /** Worst network quality seen (provider scale: 0 unknown, 1 excellent … 6 down). */
+    worstQuality: z.number().int().min(0).max(8).optional(),
+  })
+  .strict();
+
+export const callListQuerySchema = z
+  .object({
+    cursor: z.string().max(300).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(30),
+    missed: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+  })
+  .strict();
+
+export const reportCallSchema = reportMessageSchema;
+
+export type StartCallInput = z.infer<typeof startCallSchema>;
+export type EndCallInput = z.infer<typeof endCallSchema>;
+export type EndCallRequest = z.input<typeof endCallSchema>;
+export type CallListQuery = z.infer<typeof callListQuerySchema>;
+
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 export type ReceiptsInput = z.infer<typeof receiptsSchema>;
 export type ConversationSettingsInput = z.infer<typeof conversationSettingsSchema>;

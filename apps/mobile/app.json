@@ -18,7 +18,8 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "UIBackgroundModes": ["audio"]
       },
       "usesAppleSignIn": true
     },
@@ -36,6 +37,14 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE"
       ]
     },
     "web": {
@@ -66,7 +75,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Minglo needs access to your photos so you can add them to your profile.",
-          "cameraPermission": "Minglo uses the camera for profile photos and selfie verification.",
+          "cameraPermission": "Minglo uses the camera for profile photos, selfie verification and video calls you choose to make or answer.",
           "microphonePermission": false
         }
       ],
@@ -79,7 +88,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Minglo uses the microphone only while you record a voice note."
+          "microphonePermission": "Minglo uses the microphone while you record a voice note or are in a call. Calls are never recorded."
         }
       ],
       "expo-video",

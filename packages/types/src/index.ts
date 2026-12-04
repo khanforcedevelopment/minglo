@@ -614,6 +614,57 @@ export interface ConversationPage {
 }
 
 /** Frames the realtime gateway pushes to connected devices (protocol v1). */
+export type CallKind = 'audio' | 'video';
+export type CallStatus =
+  'ringing' | 'accepted' | 'declined' | 'missed' | 'cancelled' | 'ended' | 'failed';
+
+/** A call as one participant sees it. */
+export interface Call {
+  id: string;
+  conversationId: string;
+  kind: CallKind;
+  status: CallStatus;
+  direction: 'outgoing' | 'incoming';
+  peerId: string;
+  createdAt: string;
+  answeredAt: string | null;
+  endedAt: string | null;
+  durationSeconds: number;
+  endReason: string | null;
+  /** Seconds the call keeps ringing (for the incoming screen countdown). */
+  ringSeconds: number;
+}
+
+/** Everything the app needs to join the RTC channel. Tokens are short-lived. */
+export interface CallJoin {
+  call: Call;
+  rtc: {
+    provider: 'agora';
+    appId: string;
+    channel: string;
+    uid: number;
+    peerUid: number;
+    token: string;
+    expiresAt: string;
+  };
+}
+
+export interface CallHistoryItem extends Call {
+  peer: ConversationPeer;
+}
+
+export interface CallPage {
+  items: CallHistoryItem[];
+  nextCursor: string | null;
+}
+
+export interface CallAvailability {
+  audio: boolean;
+  video: boolean;
+  /** Why calling is off, if it is: flag off, provider not set up, or not offered in this region. */
+  reason: 'disabled' | 'provider' | 'region' | null;
+}
+
 export type RealtimeEvent =
   | { type: 'message.new'; data: ChatMessage }
   | { type: 'message.updated'; data: ChatMessage }
@@ -627,4 +678,6 @@ export type RealtimeEvent =
       };
     }
   | { type: 'typing'; data: { conversationId: string; userId: string; typing: boolean } }
+  | { type: 'call.incoming'; data: Call }
+  | { type: 'call.updated'; data: Call }
   | { type: 'conversation.updated'; data: { conversationId: string } };

@@ -77,6 +77,15 @@
 - **Anti-spam**: per-minute and per-day send limits and a duplicate-text check across chats, all configurable in `app_settings`; message requests keep their consent and contact-info rules from Phase 5.
 - **Privacy**: read receipts are reciprocal and can be turned off; online status follows the Phase 3 privacy setting.
 
+## Calls (Phase 8)
+
+- **Never recorded**: no local or cloud recording is started anywhere; the call screen says so.
+- **Consent**: only the callee can accept, a call rings for at most `calls.ringSeconds`, and only people who can already message each other can call. Blocking ends any live call at once.
+- **Tokens on the server**: the Agora app certificate stays in the API environment; clients get a short-lived token for one random channel and their own random uid, so a token cannot join any other call. Call views never include tokens or channel names except in the join response for that participant.
+- **Region gating**: calling is limited to `calls.allowedCountries`, empty by default (off everywhere until the owner completes the compliance review for each country). Both the profile country and the latest device country must be listed.
+- **Abuse limits**: calls per day and per hour to the same person (`app_settings`), one call at a time per person, report a call with optional block.
+- **No call content stored**: only metadata (times, duration, end reason, worst network quality).
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

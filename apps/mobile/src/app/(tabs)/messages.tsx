@@ -28,6 +28,7 @@ import {
   useMessagingEnabled,
   useRealtimeState,
 } from '@/lib/messaging';
+import { useCallAvailability } from '@/lib/calls';
 import { timeAgo } from '@/lib/social';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -236,10 +237,25 @@ function Inbox() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const items = (list.data?.pages ?? []).flatMap((p) => p.items);
+  const calls = useCallAvailability();
 
   return (
     <Screen>
-      <TopBar title={t('messages.title')} />
+      <TopBar
+        title={t('messages.title')}
+        right={
+          calls.any ? (
+            <PressableScale
+              onPress={() => router.push('/calls')}
+              accessibilityRole="button"
+              accessibilityLabel={t('calls.title')}
+              hitSlop={8}
+            >
+              <Ionicons name="call-outline" size={24} color={colors.textPrimary} />
+            </PressableScale>
+          ) : null
+        }
+      />
       <View
         style={[
           styles.search,

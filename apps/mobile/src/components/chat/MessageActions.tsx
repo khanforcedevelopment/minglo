@@ -128,11 +128,14 @@ const REASONS: ReportReason[] = [
 /** Reports one message (its text is attached as evidence) and can also block. */
 export function MessageReportPanel({
   message,
+  callId,
   peerName,
   onDone,
   onBlocked,
 }: {
-  message: ChatMessage;
+  /** What is being reported: a message, or a call when `callId` is given. */
+  message?: ChatMessage;
+  callId?: string;
   peerName: string;
   onDone: () => void;
   onBlocked: () => void;
@@ -151,11 +154,9 @@ export function MessageReportPanel({
     setBusy(true);
     setError(null);
     try {
-      await api.messaging.report(message.id, {
-        reason,
-        details: details.trim() || undefined,
-        alsoBlock,
-      });
+      const body = { reason, details: details.trim() || undefined, alsoBlock };
+      if (callId) await api.calls.report(callId, body);
+      else if (message) await api.messaging.report(message.id, body);
       setSent(true);
     } catch (err) {
       setError(describeError(err, t).message);
@@ -166,7 +167,7 @@ export function MessageReportPanel({
 
   return (
     <GlassCard style={{ padding: spacing.lg, gap: spacing.md, margin: spacing.md }}>
-      <Text variant="subtitle">{t('chat.reportTitle')}</Text>
+      <Text variant="subtitle">{callId ? t('calls.reportTitle') : t('chat.reportTitle')}</Text>
       {sent ? (
         <>
           <Text variant="body" tone="secondary">

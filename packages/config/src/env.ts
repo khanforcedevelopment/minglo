@@ -105,6 +105,20 @@ export const apiEnvSchema = z.object({
   /** Base URL for profile share links (landing site page that opens the app). */
   SHARE_LINK_BASE_URL: z.string().url().default('http://localhost:3002/open'),
   MEDIA_URL_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  /** Managed RTC provider for calls; `none` keeps calling unavailable. */
+  RTC_PROVIDER: z.enum(['none', 'agora']).default('none'),
+  AGORA_APP_ID: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/i, 'AGORA_APP_ID must be 32 hex characters')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  /** Server-side only. Used to sign short-lived RTC tokens; never sent to apps. */
+  AGORA_APP_CERTIFICATE: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/i, 'AGORA_APP_CERTIFICATE must be 32 hex characters')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  RTC_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
   ...authEnv,
   ...storageEnv,
 });

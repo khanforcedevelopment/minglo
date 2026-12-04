@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  callListQuerySchema,
+  endCallSchema,
+  startCallSchema,
   discoverQuerySchema,
   matchFiltersSchema,
   reportUserSchema,
@@ -226,5 +229,25 @@ describe('social schemas', () => {
   it('limits comments', () => {
     expect(commentSchema.safeParse({ body: '' }).success).toBe(false);
     expect(commentSchema.safeParse({ body: 'x'.repeat(1001) }).success).toBe(false);
+  });
+});
+
+describe('call schemas', () => {
+  it('accepts a call start and rejects unknown kinds', () => {
+    const conversationId = '0190a1b2-0000-7000-8000-0000000000c1';
+    expect(startCallSchema.safeParse({ conversationId, kind: 'video' }).success).toBe(true);
+    expect(startCallSchema.safeParse({ conversationId, kind: 'screen' }).success).toBe(false);
+    expect(startCallSchema.safeParse({ conversationId: 'x', kind: 'audio' }).success).toBe(false);
+  });
+
+  it('defaults the end reason and bounds the quality report', () => {
+    expect(endCallSchema.parse({})).toEqual({ reason: 'hangup' });
+    expect(endCallSchema.safeParse({ worstQuality: 9 }).success).toBe(false);
+    expect(endCallSchema.safeParse({ reason: 'recorded' }).success).toBe(false);
+  });
+
+  it('parses the missed-calls filter', () => {
+    expect(callListQuerySchema.parse({ missed: 'true' }).missed).toBe(true);
+    expect(callListQuerySchema.parse({}).missed).toBeFalsy();
   });
 });

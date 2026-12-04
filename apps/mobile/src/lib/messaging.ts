@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { api } from './api';
+import { handleCallEvent } from './calls';
 import { env } from './env';
 import { useFlag } from './social';
 import { useSession } from '@/stores/session';
@@ -256,7 +257,9 @@ export class RealtimeConnection {
         frame.type === 'message.updated' ||
         frame.type === 'receipt' ||
         frame.type === 'typing' ||
-        frame.type === 'conversation.updated'
+        frame.type === 'conversation.updated' ||
+        frame.type === 'call.incoming' ||
+        frame.type === 'call.updated'
       ) {
         this.onEvent(frame as RealtimeEvent);
       }
@@ -343,6 +346,10 @@ export function handleRealtimeEvent(qc: QueryClient, event: RealtimeEvent, myId:
       if (event.data.userId !== myId) {
         useRealtimeState.getState().setTyping(event.data.conversationId, event.data.typing);
       }
+      break;
+    case 'call.incoming':
+    case 'call.updated':
+      handleCallEvent(qc, event.type, event.data);
       break;
     case 'conversation.updated': {
       const id = event.data.conversationId;

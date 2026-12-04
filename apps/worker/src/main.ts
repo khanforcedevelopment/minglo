@@ -1,3 +1,4 @@
+import { sweepCalls } from './calls';
 import { createServer } from 'node:http';
 import { parseEnv, workerEnvSchema } from '@minglo/config';
 import { createPool, pingDatabase } from '@minglo/database';
@@ -96,6 +97,7 @@ async function main(): Promise<void> {
     { every: 12 * 60 * 60_000 },
     { name: 'messaging.maintenance' },
   );
+  await systemQueue.upsertJobScheduler('calls-sweep', { every: 60_000 }, { name: 'calls.sweep' });
   await systemQueue.upsertJobScheduler(
     'heartbeat',
     { every: 30_000 },
@@ -135,6 +137,11 @@ async function main(): Promise<void> {
             partitionsCreated: await ensurePartitions(pool),
             ...(await cleanupMessaging(pool)),
           };
+        case 'calls.sweep': {
+          const result = await sweepCalls(pool, { push, realtime, logger });
+          if (result.missed + result.ended + result.alerts > 0) logger.info(result, 'calls swept');
+          return result;
+        }
         case 'storage.drain-deletions': {
           let removed = 0;
           for (let i = 0; i < 10; i++) {
