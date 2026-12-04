@@ -7,6 +7,7 @@ import { type Queryable, insertOutboxEvent } from '../auth/db';
 import { RiskService } from '../auth/risk.service';
 import { AppError, Errors } from '../common/app-error';
 import { PG_POOL, REDIS } from '../infra/tokens';
+import { callFrames, endCallsBetweenIn } from '../calls/sql';
 import { conversationMembersKey, userChannel } from '../messaging/sql';
 
 /**
@@ -24,8 +25,23 @@ export class SafetyService {
 
   async block(userId: string, targetId: string): Promise<void> {
     if (userId === targetId) throw Errors.validation({ userId: 'You cannot block yourself' });
-    await withTransaction(this.pool, (tx) => this.blockIn(tx, userId, targetId));
+    const calls = await withTransaction(this.pool, async (tx) => {
+      await this.blockIn(tx, userId, targetId);
+      // A live or ringing call between them ends now; both apps leave the channel.
+      return endCallsBetweenIn(tx, userId, targetId, 'blocked');
+    });
     await this.endConversation(userId, targetId);
+    await this.publishCalls(calls);
+  }
+
+  private async publishCalls(calls: Awaited<ReturnType<typeof endCallsBetweenIn>>) {
+    try {
+      for (const call of calls) {
+        for (const f of callFrames(call, 0)) await this.redis.publish(f.channel, f.frame);
+      }
+    } catch {
+      // Best effort: token renewal and accept re-check the block anyway.
+    }
   }
 
   /**
@@ -93,11 +109,18 @@ export class SafetyService {
         eventType: 'user.reported',
         payload: { reportId, reportedId: input.userId, reason: input.reason },
       });
-      if (input.alsoBlock) await this.blockIn(tx, userId, input.userId);
-      return { reportId };
+      let calls: Awaited<ReturnType<typeof endCallsBetweenIn>> = [];
+      if (input.alsoBlock) {
+        await this.blockIn(tx, userId, input.userId);
+        calls = await endCallsBetweenIn(tx, userId, input.userId, 'blocked');
+      }
+      return { reportId, calls };
     });
-    if (input.alsoBlock) await this.endConversation(userId, input.userId);
-    return result;
+    if (input.alsoBlock) {
+      await this.endConversation(userId, input.userId);
+      await this.publishCalls(result.calls);
+    }
+    return { reportId: result.reportId };
   }
 
   private async blockIn(tx: Queryable, userId: string, targetId: string): Promise<void> {
