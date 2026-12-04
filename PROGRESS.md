@@ -1,5 +1,24 @@
 # Progress
 
+## Phase 9 — Minglo Live · status: complete (2026-12-04, standing owner approval)
+
+### Done
+
+- Migration 12: live streams, participants, guest requests, comments, moderation log, usage, spending alerts, stream reports, live settings (country allow-list empty).
+- API: availability, go live with eligibility and safety rules, discovery tabs and country filter, join and token renewal (publisher or subscriber), heartbeats and viewer counts, comments, hearts, follow host, guests (multi-guest seats), host moderation, reports with escalation, capacity and budget stops; blocks remove viewers.
+- Realtime: live rooms with member checks and per-room fan-out.
+- Worker: live sweep (silent and overlong streams, usage, spending alerts, comment cleanup) and the `live:terminate` emergency command.
+- Mobile: Live tab, Go Live screen, live room with comments, floating hearts, guests, host tools and report; 6 locales.
+- Tests: 8 API live integration tests, 1 worker test, 1 realtime test, 3 validation tests, 6 mobile tests.
+
+### Session log
+
+- 2026-12-04: Phase 9 implemented. Fixed during the session: the migration (edited before commit to point moderator columns at admin accounts, re-applied locally), report reasons in a test, leftover live streams between tests, a conditional hook call in the socket hook, and heart animation timers.
+
+### Next
+
+Phase 10 (premium memberships).
+
 ## Phase 8 — Audio and video calling · status: complete (2026-12-04, standing owner approval)
 
 ### Done
@@ -16,7 +35,7 @@
 
 ### Next
 
-Phase 9 (live streaming).
+Phase 9 (live streaming) — done, see above.
 
 ## Phase 7 — Real-time private messaging · status: complete (2026-12-04, standing owner approval)
 

@@ -63,6 +63,12 @@ Media flows through a managed RTC provider (Agora); Minglo servers only handle s
 
 A worker job every minute marks unanswered calls as missed (with a missed-call push), closes calls nobody hung up at `calls.maxMinutes` (counted as exactly the limit), and compares this month's participant-minutes with `calls.monthlyBudgetMinutes`, storing a `calls.spending_alert` once per threshold. Provider failures are handled as: no keys → calling is reported unavailable; token errors → `PROVIDER_NOT_CONFIGURED`; network loss in a call → the app shows "reconnecting" while Agora retries, and a call ended for `network` or `error` is counted as a failure in the daily usage.
 
+## Minglo Live (Phase 9)
+
+Live video never touches Minglo servers: the host (and up to `live.maxGuests` guests) publish to Agora in a live-broadcasting channel and viewers subscribe from Agora's edge network, which scales to large audiences without our API in the path. The API signs tokens (publisher for host and guests, 10-minute subscriber tokens for viewers so a removal takes effect quickly), stores stream state in Postgres and keeps the live audience in Redis: a sorted set of viewers by last heartbeat (`live:viewers:{id}`) and a member set the realtime gateway checks before letting a socket into the room (`rt:live:members:{id}`). Comments, hearts, guest changes and stats are published to `rt:live:{id}`; each gateway subscribes to that channel only while one of its sockets is in the room, so fan-out spreads across gateways. The host's heartbeat every 30 s updates the viewer count used for discovery ordering.
+
+The worker sweep (every minute) ends streams whose host went silent for 90 s or that passed `live.maxMinutes`, adds a minute of usage per live stream (host and guests as broadcaster minutes, counted viewers as viewer minutes), raises spending alerts once per threshold per month, and deletes comments after 30 days. Going live is refused at `live.maxConcurrentStreams` and, with `live.stopAtBudget`, once the monthly budget is used. Reports escalate a stream to moderators, and the `live:terminate` command ends any stream immediately.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).

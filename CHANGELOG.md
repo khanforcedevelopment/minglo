@@ -2,7 +2,22 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.8.0] — 2026-12-04 — Phase 8: Audio and video calling
+## [0.9.0] — 2026-12-04 — Phase 9: Minglo Live
+
+### Added
+
+- Live tables (migration 12): streams, participants, guest requests, comments, moderation actions, daily provider usage, spending alerts; stream reports; optional live flags (off); live settings with an empty country allow-list.
+- Live API: availability, go live (verified hosts, safety rules), discovery (trending, new, my country, following), join with publisher or short subscriber tokens, heartbeats and viewer counts, comments, hearts, follow host, guest requests and multi-guest seats, host moderation (hide comments, comments off, mute, remove, remove guest), reports with escalation, capacity and monthly budget stops.
+- Realtime: live rooms (`live.join` / `live.leave`) with member checks and per-room fan-out across gateways.
+- Worker: live sweep (silent hosts, maximum length, usage, spending alerts, comment retention) and the `live:terminate` emergency command for moderators.
+- Mobile: Live tab with discovery, Go Live screen with safety rules, live room (host, guests, viewers) with comments, floating hearts, follow, ask to join, host tools, report; 6 locales.
+
+### Changed
+
+- The realtime socket also runs when only Live is enabled.
+- Blocking takes the other person out of your live stream.
+- RTC tokens can be issued for viewers (subscriber role, shorter expiry).
+  — 2026-12-04 — Phase 8: Audio and video calling
 
 ### Added
 
