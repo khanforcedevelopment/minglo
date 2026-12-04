@@ -1,10 +1,10 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 4)._
+_Last updated: 2026-12-04 (end of Phase 5)._
 
 ## Not implemented (by design, later phases)
 
-- Discover, Messages and Live show synthetic labelled data in dev preview only; no backend endpoints exist for them yet. Match is real (Phase 4) but behind the `match.enabled` flag; with the flag off, dev builds still show the synthetic preview and other builds show "coming soon".
+- Messages and Live show synthetic labelled data in dev preview only; no backend endpoints exist for them yet. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
 - Subscription and wallet screens are previews; purchase buttons are disabled. No billing integration.
 - Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
@@ -50,9 +50,19 @@ _Last updated: 2026-12-04 (end of Phase 4)._
 - **City filter** is an exact (case-insensitive) match on the profile's city text.
 - The swipe deck, celebration and report screens were not tested on a device.
 
+## Phase 5 (Minglo Discover) gaps
+
+- **`discover.enabled` is off** by default.
+- **Accepted message requests do not open a chat yet**; conversations arrive with messaging (Phase 7). The app says so.
+- **No notifications** for follows, friend requests or message requests yet (outbox events are written).
+- **"Online"** means active in the last 10 minutes; **"Recently active" sort** can shift slightly between pages while people come online (keyset on last activity).
+- **Search** covers display names (prefix and fuzzy) and exact interest names; no full-text search over bios.
+- **Free plan sees the latest 3 visitors**; seeing all needs a plan with `canSeeAllVisitors` (billing is Phase 10).
+- Discover screens were checked by type-checking, lint and component tests only; no screenshots or device run this phase.
+
 ## Verification gaps
 
-- **Not tested on a physical Android or iOS device** (Phase 1–4 screens; camera, image picker and location only run on a device), and no native build (`expo run:android` / EAS) was run — the sandbox has no Android SDK or EAS account. Verified instead: Android Hermes JS bundle export succeeds, Jest component tests pass, and screens were visually checked via react-native-web screenshots (dark, light, Arabic).
+- **Not tested on a physical Android or iOS device** (Phase 1–5 screens; camera, image picker and location only run on a device), and no native build (`expo run:android` / EAS) was run — the sandbox has no Android SDK or EAS account. Verified instead: Android Hermes JS bundle export succeeds, Jest component tests pass, and screens were visually checked via react-native-web screenshots (dark, light, Arabic).
 - Load tests ran only locally on one container; no staging environment exists.
 - `expo-doctor` could not run fully because docs.expo.dev / api.expo.dev are blocked in the sandbox.
 

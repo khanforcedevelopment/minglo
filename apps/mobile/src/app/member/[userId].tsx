@@ -5,17 +5,20 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 import { FormMessage } from '@/components/FormMessage';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { ConnectActions } from '@/components/discover/ConnectActions';
 import { ProfileView } from '@/components/profile/ProfileView';
 import { ReportPanel } from '@/components/safety/ReportPanel';
 import { ErrorState, ListGroup, ListItem, Screen, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
+import { useDiscoverEnabled } from '@/lib/discover';
 
 /** Another member's full profile with unmatch, block and report. */
 export default function MemberProfile() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { userId, matchId } = useLocalSearchParams<{ userId: string; matchId?: string }>();
+  const discover = useDiscoverEnabled();
   const [reporting, setReporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const profile = useQuery({
@@ -27,8 +30,9 @@ export default function MemberProfile() {
 
   const leave = () => {
     void qc.invalidateQueries({ queryKey: ['match'] });
+    void qc.invalidateQueries({ queryKey: ['discover'] });
     if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/match');
+    else router.replace(discover ? '/(tabs)/discover' : '/(tabs)/match');
   };
 
   const confirm = (title: string, body: string, action: () => Promise<void>) =>
@@ -49,6 +53,7 @@ export default function MemberProfile() {
     <Screen scroll keyboard>
       <ScreenHeader title={name} />
       <FormMessage text={message} />
+      {discover && profile.data ? <ConnectActions userId={String(userId)} name={name} /> : null}
       {profile.data ? (
         <ProfileView profile={profile.data} />
       ) : profile.isError ? (

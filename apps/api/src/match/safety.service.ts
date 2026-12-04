@@ -9,7 +9,7 @@ import { PG_POOL } from '../infra/tokens';
 
 /**
  * Blocking and reporting. A block is mutual in effect: neither person sees the
- * other anywhere, and any match between them ends. Reports go to the moderation
+ * other anywhere, and any match, follow, friendship or request between them ends. Reports go to the moderation
  * queue (admin review in Phase 13).
  */
 @Injectable()
@@ -85,5 +85,30 @@ export class SafetyService {
         WHERE user_a = $1 AND user_b = $2 AND unmatched_at IS NULL`,
       [a, b, userId],
     );
+    // End every Discover connection between the two.
+    await tx.query(
+      `DELETE FROM user_follows
+        WHERE (follower_id = $1 AND followee_id = $2) OR (follower_id = $2 AND followee_id = $1)`,
+      [userId, targetId],
+    );
+    await tx.query(
+      `DELETE FROM user_favourites
+        WHERE (user_id = $1 AND target_id = $2) OR (user_id = $2 AND target_id = $1)`,
+      [userId, targetId],
+    );
+    await tx.query('DELETE FROM friendships WHERE user_a = $1 AND user_b = $2', [a, b]);
+    await tx.query(
+      `DELETE FROM profile_visits
+        WHERE (visitor_id = $1 AND visited_id = $2) OR (visitor_id = $2 AND visited_id = $1)`,
+      [userId, targetId],
+    );
+    for (const table of ['friend_requests', 'message_requests']) {
+      await tx.query(
+        `UPDATE ${table} SET status = 'cancelled', responded_at = now()
+          WHERE status IN ('pending', 'accepted')
+            AND ((sender_id = $1 AND recipient_id = $2) OR (sender_id = $2 AND recipient_id = $1))`,
+        [userId, targetId],
+      );
+    }
   }
 }

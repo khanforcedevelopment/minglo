@@ -26,6 +26,13 @@ import type {
   TotpSetupResponse,
   UploadTicket,
   VersionResponse,
+  DiscoverPage,
+  DiscoverSettings,
+  FriendRequestItem,
+  MessageRequestItem,
+  PeoplePage,
+  Relationship,
+  VisitorsPage,
 } from '@minglo/types';
 import type {
   MatchFiltersInput,
@@ -313,6 +320,59 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>(`/v1/match/matches/${encodeURIComponent(matchId)}`, { method: 'DELETE' }),
       likes: () => request<LikesReceived>('/v1/match/likes'),
     },
+    discover: {
+      feed: (params: DiscoverParams) =>
+        request<DiscoverPage>('/v1/discover', { query: discoverQuery(params) }),
+      search: (q: string, cursor?: string, limit = 20) =>
+        request<DiscoverPage>('/v1/discover/search', { query: { q, cursor, limit } }),
+      visitors: () => request<VisitorsPage>('/v1/discover/visitors'),
+      settings: () => request<DiscoverSettings>('/v1/discover/settings'),
+      updateSettings: (body: Partial<DiscoverSettings>) =>
+        request<DiscoverSettings>('/v1/discover/settings', { method: 'PUT', body }),
+      relationship: (userId: string) =>
+        request<Relationship>(`/v1/discover/relationship/${encodeURIComponent(userId)}`),
+      people: (
+        list: 'following' | 'followers' | 'favourites' | 'friends',
+        cursor?: string,
+        limit = 30,
+      ) => request<PeoplePage>(`/v1/discover/${list}`, { query: { cursor, limit } }),
+      follow: (userId: string) =>
+        request<void>(`/v1/discover/following/${encodeURIComponent(userId)}`, { method: 'PUT' }),
+      unfollow: (userId: string) =>
+        request<void>(`/v1/discover/following/${encodeURIComponent(userId)}`, {
+          method: 'DELETE',
+        }),
+      favourite: (userId: string) =>
+        request<void>(`/v1/discover/favourites/${encodeURIComponent(userId)}`, { method: 'PUT' }),
+      unfavourite: (userId: string) =>
+        request<void>(`/v1/discover/favourites/${encodeURIComponent(userId)}`, {
+          method: 'DELETE',
+        }),
+      unfriend: (userId: string) =>
+        request<void>(`/v1/discover/friends/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+      friendRequests: (box: 'incoming' | 'outgoing' = 'incoming') =>
+        request<FriendRequestItem[]>('/v1/friend-requests', { query: { box } }),
+      sendFriendRequest: (userId: string) =>
+        request<{ status: 'pending' | 'accepted'; requestId: string }>('/v1/friend-requests', {
+          method: 'POST',
+          body: { userId },
+        }),
+      respondFriendRequest: (id: string, action: 'accept' | 'decline' | 'cancel') =>
+        request<void>(`/v1/friend-requests/${encodeURIComponent(id)}/${action}`, {
+          method: 'POST',
+        }),
+      messageRequests: (box: 'incoming' | 'outgoing' = 'incoming') =>
+        request<MessageRequestItem[]>('/v1/message-requests', { query: { box } }),
+      sendMessageRequest: (userId: string, body: string) =>
+        request<{ requestId: string; remaining: number }>('/v1/message-requests', {
+          method: 'POST',
+          body: { userId, body },
+        }),
+      respondMessageRequest: (id: string, action: 'accept' | 'decline' | 'cancel') =>
+        request<void>(`/v1/message-requests/${encodeURIComponent(id)}/${action}`, {
+          method: 'POST',
+        }),
+    },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),
       block: (userId: string) => request<void>('/v1/blocks', { method: 'POST', body: { userId } }),
@@ -329,6 +389,48 @@ export function createApiClient(options: ApiClientOptions) {
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+/** Discover feed parameters; lists are sent comma separated. */
+export interface DiscoverParams {
+  section?: 'for_you' | 'nearby' | 'online' | 'new' | 'worldwide' | 'verified';
+  mode?: 'dating' | 'friendship';
+  sort?: 'recommended' | 'distance' | 'active' | 'newest';
+  cursor?: string;
+  limit?: number;
+  countryCodes?: string[];
+  city?: string;
+  distanceKm?: number;
+  onlineOnly?: boolean;
+  verifiedOnly?: boolean;
+  ageMin?: number;
+  ageMax?: number;
+  languages?: string[];
+  interests?: string[];
+  goals?: string[];
+}
+
+export function discoverQuery(
+  p: DiscoverParams,
+): Record<string, string | number | boolean | undefined> {
+  const list = (v?: string[]) => (v && v.length > 0 ? v.join(',') : undefined);
+  return {
+    section: p.section,
+    mode: p.mode,
+    sort: p.sort,
+    cursor: p.cursor,
+    limit: p.limit,
+    countryCodes: list(p.countryCodes),
+    city: p.city || undefined,
+    distanceKm: p.distanceKm,
+    onlineOnly: p.onlineOnly || undefined,
+    verifiedOnly: p.verifiedOnly || undefined,
+    ageMin: p.ageMin,
+    ageMax: p.ageMax,
+    languages: list(p.languages),
+    interests: list(p.interests),
+    goals: list(p.goals),
+  };
+}
 
 function safeJson(text: string): unknown {
   try {

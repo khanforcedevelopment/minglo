@@ -3,6 +3,7 @@ import { AppConfigModule } from './app-config/app-config.module';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
 import { InfraModule } from './infra/infra.module';
+import { DiscoverModule } from './discover/discover.module';
 import { MatchModule } from './match/match.module';
 import { ProfilesModule } from './profiles/profiles.module';
 
@@ -12,6 +13,14 @@ import { ProfilesModule } from './profiles/profiles.module';
  * Nest module here as phases are delivered.
  */
 @Module({
-  imports: [InfraModule, HealthModule, AppConfigModule, AuthModule, ProfilesModule, MatchModule],
+  imports: [
+    InfraModule,
+    HealthModule,
+    AppConfigModule,
+    AuthModule,
+    ProfilesModule,
+    MatchModule,
+    DiscoverModule,
+  ],
 })
 export class AppModule {}

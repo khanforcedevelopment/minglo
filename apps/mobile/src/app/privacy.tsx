@@ -116,6 +116,14 @@ export default function Privacy() {
         />
       </ListGroup>
 
+      <ListGroup title={t('discoverSettings.title')}>
+        <ListItem
+          icon="compass-outline"
+          title={t('discoverSettings.title')}
+          subtitle={t('discoverSettings.subtitle')}
+          onPress={() => router.push('/discover-settings')}
+        />
+      </ListGroup>
       <ListGroup title={t('safety.title')}>
         <ListItem
           icon="ban-outline"

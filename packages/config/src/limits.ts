@@ -10,6 +10,10 @@ export interface TierLimits {
   advancedFilters: boolean;
   adFree: boolean;
   priorityDiscovery: boolean;
+  /** Discover message requests per UTC day. */
+  dailyMessageRequests: number;
+  /** See every profile visitor (free shows the latest few). */
+  canSeeAllVisitors: boolean;
 }
 
 export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
@@ -22,6 +26,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     advancedFilters: false,
     adFree: false,
     priorityDiscovery: false,
+    dailyMessageRequests: 10,
+    canSeeAllVisitors: false,
   },
   plus: {
     dailyLikes: 'unlimited',
@@ -32,6 +38,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     advancedFilters: true,
     adFree: true,
     priorityDiscovery: false,
+    dailyMessageRequests: 25,
+    canSeeAllVisitors: true,
   },
   gold: {
     dailyLikes: 'unlimited',
@@ -42,6 +50,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     advancedFilters: true,
     adFree: true,
     priorityDiscovery: false,
+    dailyMessageRequests: 40,
+    canSeeAllVisitors: true,
   },
   vip: {
     dailyLikes: 'unlimited',
@@ -52,6 +62,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     advancedFilters: true,
     adFree: true,
     priorityDiscovery: true,
+    dailyMessageRequests: 60,
+    canSeeAllVisitors: true,
   },
 };
 

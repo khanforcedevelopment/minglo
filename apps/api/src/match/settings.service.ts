@@ -9,12 +9,15 @@ export interface MatchSettings {
   tiers: Record<MembershipTier, TierLimits>;
   boostMinutes: number;
   passResurfaceDays: number;
+  friendRequestsPerDay: number;
+  discoverCacheSeconds: number;
+  newMemberDays: number;
 }
 
 const CACHE_MS = 60_000;
 
 /**
- * Match limits and entitlements. Tier limits default to `@minglo/config` and
+ * Match and Discover limits and entitlements. Tier limits default to `@minglo/config` and
  * can be overridden per tier in `app_settings` (`limits.tiers`), so daily
  * limits are configurable without a release.
  */
@@ -28,13 +31,19 @@ export class MatchSettingsService {
     if (this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
     const { rows } = await this.pool.query<{ key: string; value: unknown }>(
       `SELECT key, value FROM app_settings
-        WHERE key IN ('limits.tiers', 'limits.free.dailyLikes', 'match.boostMinutes', 'match.passResurfaceDays')`,
+        WHERE key IN ('limits.tiers', 'limits.free.dailyLikes', 'limits.messageRequestsPerDay',
+                      'match.boostMinutes', 'match.passResurfaceDays', 'discover.friendRequestsPerDay',
+                      'discover.cacheSeconds', 'discover.newMemberDays')`,
     );
     const s = new Map(rows.map((r) => [r.key, r.value]));
     const tiers = structuredClone(defaultTierLimits);
     // Older single setting first; the per-tier override below wins.
     const freeLikes = s.get('limits.free.dailyLikes');
     if (typeof freeLikes === 'number' && freeLikes >= 0) tiers.free.dailyLikes = freeLikes;
+    const freeRequests = s.get('limits.messageRequestsPerDay');
+    if (typeof freeRequests === 'number' && freeRequests >= 0) {
+      tiers.free.dailyMessageRequests = freeRequests;
+    }
     const override = s.get('limits.tiers');
     if (override && typeof override === 'object') {
       for (const tier of Object.keys(tiers) as MembershipTier[]) {
@@ -50,6 +59,9 @@ export class MatchSettingsService {
       tiers,
       boostMinutes: num('match.boostMinutes', 30),
       passResurfaceDays: num('match.passResurfaceDays', 30),
+      friendRequestsPerDay: num('discover.friendRequestsPerDay', 30),
+      discoverCacheSeconds: num('discover.cacheSeconds', 60),
+      newMemberDays: num('discover.newMemberDays', 30),
     };
     this.cache = { at: Date.now(), value };
     return value;

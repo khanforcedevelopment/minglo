@@ -252,7 +252,12 @@ export class ProfilesController {
   @ApiOperation({
     summary: "Another member's profile (approved photos, coarse distance, no contact details)",
   })
-  view(@CurrentAuth() auth: AuthContext, @Param('userId', new ParseUUIDPipe()) userId: string) {
-    return this.profiles.getPublic(auth.userId, userId);
+  async view(
+    @CurrentAuth() auth: AuthContext,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+  ) {
+    const profile = await this.profiles.getPublic(auth.userId, userId);
+    await this.profiles.recordVisit(auth.userId, userId);
+    return profile;
   }
 }

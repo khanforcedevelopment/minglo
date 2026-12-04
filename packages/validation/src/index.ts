@@ -538,3 +538,97 @@ export type MatchFiltersInput = z.infer<typeof matchFiltersSchema>;
 export type ReportUserInput = z.infer<typeof reportUserSchema>;
 export type ReportUserRequest = z.input<typeof reportUserSchema>;
 export type ReportReason = z.infer<typeof reportReasonSchema>;
+
+/* ------------------------------- Discover (Phase 5) ------------------------------- */
+
+const queryList = <T extends z.ZodTypeAny>(item: T, max: number) =>
+  z.preprocess(
+    (v) =>
+      typeof v === 'string'
+        ? v
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : v,
+    z.array(item).max(max),
+  );
+
+const queryBool = z.preprocess(
+  (v) => (v === 'true' ? true : v === 'false' ? false : v),
+  z.boolean(),
+);
+
+export const discoverSectionSchema = z.enum([
+  'for_you',
+  'nearby',
+  'online',
+  'new',
+  'worldwide',
+  'verified',
+]);
+export const discoverModeSchema = z.enum(['dating', 'friendship']);
+export const discoverSortSchema = z.enum(['recommended', 'distance', 'active', 'newest']);
+
+export const discoverQuerySchema = z
+  .object({
+    section: discoverSectionSchema.default('for_you'),
+    mode: discoverModeSchema.default('dating'),
+    sort: discoverSortSchema.optional(),
+    cursor: z.string().max(512).optional(),
+    limit: z.coerce.number().int().min(1).max(30).default(20),
+    countryCodes: queryList(countryCodeSchema, 20).optional(),
+    city: z.string().trim().min(1).max(80).optional(),
+    distanceKm: z.coerce.number().int().min(1).max(500).optional(),
+    onlineOnly: queryBool.optional(),
+    verifiedOnly: queryBool.optional(),
+    ageMin: z.coerce.number().int().min(18).max(99).optional(),
+    ageMax: z.coerce.number().int().min(18).max(99).optional(),
+    languages: queryList(profileLanguageSchema, 10).optional(),
+    interests: queryList(interestSlugSchema, 10).optional(),
+    goals: queryList(relationshipGoalSchema, 5).optional(),
+  })
+  .strict()
+  .refine((q) => q.ageMin === undefined || q.ageMax === undefined || q.ageMin <= q.ageMax, {
+    message: 'ageMin must not exceed ageMax',
+    path: ['ageMin'],
+  });
+
+export const discoverSearchSchema = z
+  .object({
+    q: z.string().trim().min(2).max(50),
+    cursor: z.string().max(512).optional(),
+    limit: z.coerce.number().int().min(1).max(30).default(20),
+  })
+  .strict();
+
+export const peopleQuerySchema = z
+  .object({
+    cursor: z.string().max(512).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(30),
+  })
+  .strict();
+
+export const requestBoxSchema = z
+  .object({ box: z.enum(['incoming', 'outgoing']).default('incoming') })
+  .strict();
+
+export const discoverSettingsSchema = z
+  .object({
+    mode: z.enum(['dating', 'friendship', 'both']),
+    shareVisits: z.boolean(),
+    messageRequests: z.enum(['everyone', 'verified', 'nobody']),
+    friendRequests: z.enum(['everyone', 'nobody']),
+  })
+  .partial()
+  .strict();
+
+export const friendRequestSchema = z.object({ userId: z.string().uuid() }).strict();
+
+export const messageRequestSchema = z
+  .object({ userId: z.string().uuid(), body: z.string().trim().min(1).max(300) })
+  .strict();
+
+export type DiscoverQueryInput = z.infer<typeof discoverQuerySchema>;
+export type DiscoverQueryRequest = z.input<typeof discoverQuerySchema>;
+export type DiscoverSettingsInput = z.infer<typeof discoverSettingsSchema>;
+export type MessageRequestInput = z.infer<typeof messageRequestSchema>;

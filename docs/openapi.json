@@ -1373,6 +1373,604 @@
           "match"
         ]
       }
+    },
+    "/v1/discover": {
+      "get": {
+        "operationId": "DiscoverController_feed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Browse people by section, mode, filters and sort (cursor paginated)",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/search": {
+      "get": {
+        "operationId": "DiscoverController_search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search members by name or interest",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/visitors": {
+      "get": {
+        "operationId": "DiscoverController_visitors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People who viewed your profile in the last 30 days",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/settings": {
+      "get": {
+        "operationId": "DiscoverController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Discover mode, visit sharing and who can send you requests",
+        "tags": [
+          "discover"
+        ]
+      },
+      "put": {
+        "operationId": "DiscoverController_updateSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update Discover settings",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/relationship/{userId}": {
+      "get": {
+        "operationId": "DiscoverController_relationship",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow, favourite, friendship and request state with a member",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/following": {
+      "get": {
+        "operationId": "DiscoverController_following",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People you follow",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/followers": {
+      "get": {
+        "operationId": "DiscoverController_followers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People who follow you",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/favourites": {
+      "get": {
+        "operationId": "DiscoverController_favourites",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your private favourites",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/friends": {
+      "get": {
+        "operationId": "DiscoverController_friends",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your friends",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/following/{userId}": {
+      "put": {
+        "operationId": "DiscoverController_follow",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow a member",
+        "tags": [
+          "discover"
+        ]
+      },
+      "delete": {
+        "operationId": "DiscoverController_unfollow",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unfollow a member",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/favourites/{userId}": {
+      "put": {
+        "operationId": "DiscoverController_favourite",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a member to your private favourites",
+        "tags": [
+          "discover"
+        ]
+      },
+      "delete": {
+        "operationId": "DiscoverController_unfavourite",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a member from favourites",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/discover/friends/{userId}": {
+      "delete": {
+        "operationId": "DiscoverController_unfriend",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a friend",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/friend-requests": {
+      "get": {
+        "operationId": "DiscoverController_friendRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pending friend requests (incoming or outgoing)",
+        "tags": [
+          "discover"
+        ]
+      },
+      "post": {
+        "operationId": "DiscoverController_sendFriendRequest",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a friend request (accepts theirs if they already asked)",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/friend-requests/{id}/accept": {
+      "post": {
+        "operationId": "DiscoverController_friendAccept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a friend request",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/friend-requests/{id}/decline": {
+      "post": {
+        "operationId": "DiscoverController_friendDecline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline a friend request",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/friend-requests/{id}/cancel": {
+      "post": {
+        "operationId": "DiscoverController_friendCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a friend request you sent",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/message-requests": {
+      "get": {
+        "operationId": "DiscoverController_messageRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Message requests (incoming pending, or ones you sent)",
+        "tags": [
+          "discover"
+        ]
+      },
+      "post": {
+        "operationId": "DiscoverController_sendMessageRequest",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask a member you have not matched with to start a conversation",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/message-requests/{id}/accept": {
+      "post": {
+        "operationId": "DiscoverController_messageAccept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a message request",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/message-requests/{id}/decline": {
+      "post": {
+        "operationId": "DiscoverController_messageDecline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline a message request",
+        "tags": [
+          "discover"
+        ]
+      }
+    },
+    "/v1/message-requests/{id}/cancel": {
+      "post": {
+        "operationId": "DiscoverController_messageCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel a message request you sent",
+        "tags": [
+          "discover"
+        ]
+      }
     }
   },
   "info": {

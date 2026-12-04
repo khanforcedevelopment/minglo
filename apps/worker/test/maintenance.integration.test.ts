@@ -9,6 +9,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   cleanupAuthArtifacts,
+  cleanupDiscoverArtifacts,
   cleanupMatchArtifacts,
   cleanupMedia,
   drainStorageDeletions,
@@ -170,5 +171,27 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
       [id],
     );
     expect(await cleanupMatchArtifacts(pool)).toEqual({ quotas: 1, boosts: 1 });
+  });
+
+  it('drops old discover counters, visits and answered requests', async () => {
+    const a = await createUser('discover-cleanup-a@example.com');
+    const b = await createUser('discover-cleanup-b@example.com');
+    await pool.query(
+      `INSERT INTO discover_quotas (user_id, day, message_requests)
+       VALUES ($1, (now() AT TIME ZONE 'UTC')::date - 9, 3), ($1, (now() AT TIME ZONE 'UTC')::date, 1)`,
+      [a],
+    );
+    await pool.query(
+      `INSERT INTO profile_visits (visitor_id, visited_id, first_visited_at, last_visited_at)
+       VALUES ($1, $2, now() - interval '200 days', now() - interval '200 days'), ($2, $1, now(), now())`,
+      [a, b],
+    );
+    await pool.query(
+      `INSERT INTO friend_requests (sender_id, recipient_id, status, created_at, responded_at)
+       VALUES ($1, $2, 'declined', now() - interval '100 days', now() - interval '95 days'),
+              ($2, $1, 'pending', now(), NULL)`,
+      [a, b],
+    );
+    expect(await cleanupDiscoverArtifacts(pool)).toEqual({ quotas: 1, visits: 1, requests: 1 });
   });
 });

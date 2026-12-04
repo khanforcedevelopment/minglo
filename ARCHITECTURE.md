@@ -41,6 +41,10 @@ Score: liked you 25 (super like 40), same relationship goal 15, shared interests
 
 Daily limits and premium features come from `defaultTierLimits` in `@minglo/config`, overridable per tier through the `limits.tiers` app setting (cached 60 s). A user's tier is their highest active `membership_grants` row.
 
+## Minglo Discover (Phase 5)
+
+Each Discover page is one SQL statement whose shape depends on the sort: recently active (keyset on `last_active_at, id`), newest (keyset on the time-ordered UUID v7 id), distance (PostGIS radius, keyset on whole kilometres and id) and recommended (bounded pool of 1000 most recently active, scored by shared interests, goal, proximity, activity, completion, verification and boosts, keyset on score with a snapshot time). Dating mode applies both people's gender and age preferences; friendship mode does not. The id list of each page is cached in Redis for `discover.cacheSeconds`; profiles are hydrated through `ProfileService.getManyPublic` on every request.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).
