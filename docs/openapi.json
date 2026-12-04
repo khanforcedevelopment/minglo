@@ -3068,6 +3068,236 @@
           "messaging"
         ]
       }
+    },
+    "/v1/calls/availability": {
+      "get": {
+        "operationId": "CallsController_availability",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether audio and video calls are offered to you, and why not",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/v1/calls": {
+      "get": {
+        "operationId": "CallsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Call history, newest first; `missed=true` for missed calls",
+        "tags": [
+          "calls"
+        ]
+      },
+      "post": {
+        "operationId": "CallsController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start ringing the other person; returns your RTC token",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}": {
+      "get": {
+        "operationId": "CallsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One call",
+        "tags": [
+          "calls"
+        ]
+      },
+      "delete": {
+        "operationId": "CallsController_hide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a finished call from your history",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/accept": {
+      "post": {
+        "operationId": "CallsController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept an incoming call (callee only); returns your RTC token",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/end": {
+      "post": {
+        "operationId": "CallsController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline, cancel or hang up",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/token": {
+      "post": {
+        "operationId": "CallsController_token",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renew the short-lived RTC token for a live call",
+        "tags": [
+          "calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/report": {
+      "post": {
+        "operationId": "CallsController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report the other person in a call; optionally block them",
+        "tags": [
+          "calls"
+        ]
+      }
     }
   },
   "info": {

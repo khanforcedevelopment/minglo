@@ -2,7 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.7.0] — 2026-12-04 — Phase 7: Real-time private messaging
+## [0.8.0] — 2026-12-04 — Phase 8: Audio and video calling
+
+### Added
+
+- Calls tables (migration 11): calls, daily provider usage, monthly spending alerts; call reports; calling settings with an empty country allow-list.
+- Calls API: availability, start (ring), accept, end, token renewal, history with missed filter, hide, report; Agora AccessToken2 tokens signed on the server for a random channel and uid; one call at a time per person; per-day and per-pair limits; region allow-list on profile and device country.
+- Worker: incoming-call push, missed calls after the ring time with a missed-call push, auto-end at the maximum length, provider usage and spending alerts.
+- Mobile: call screen (ringing, incoming, in call) with mute, camera on/off, camera switch, speaker, signal bars, reconnecting state and duration; call history with missed filter, call back, report and remove; call buttons in chat; call notification routing; 6 locales.
+
+### Changed
+
+- Blocking someone ends any ringing or live call with them.
+- The message report panel can also report a call.
+  — 2026-12-04 — Phase 7: Real-time private messaging
 
 ### Added
 

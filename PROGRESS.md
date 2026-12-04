@@ -1,5 +1,23 @@
 # Progress
 
+## Phase 8 — Audio and video calling · status: complete (2026-12-04, standing owner approval)
+
+### Done
+
+- Migration 11: calls, daily usage, spending alerts, call reports, calling settings (country allow-list empty by default).
+- API: availability, ring, accept, end, token renewal, history with missed filter, hide, report with block; Agora tokens signed on the server; consent (only the callee accepts), one call at a time, per-day and per-pair limits, region gating on profile and device country; block ends live calls.
+- Worker: incoming-call push, missed calls with push, auto-end at the maximum length, provider usage and spending alerts (every minute).
+- Mobile: call screen with accept/decline, mute, camera, flip, speaker, signal bars, reconnecting and duration; call history; call buttons in chat and a Calls entry in Messages; notification routing; permissions; 6 locales.
+- Tests: 7 API call integration tests, worker sweep test, 3 validation tests, 6 mobile call tests.
+
+### Session log
+
+- 2026-12-04: Phase 8 implemented. Fixed during the session: a migration I edited before it was committed (re-applied locally), an uncapped duration for auto-ended calls, a route rate limit that hid the call limit error, CJS typecheck of a test helper, and React lint errors from reading refs during render.
+
+### Next
+
+Phase 9 (live streaming).
+
 ## Phase 7 — Real-time private messaging · status: complete (2026-12-04, standing owner approval)
 
 ### Done
@@ -17,7 +35,7 @@
 
 ### Next
 
-Phase 8 (voice and video calls).
+Phase 8 (voice and video calls) — done, see above.
 
 ## Phase 6 — Social networking and community · status: merged (PR #8, 2026-12-04)
 

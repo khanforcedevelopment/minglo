@@ -57,6 +57,12 @@ Postgres is the only store of messages. `POST /v1/conversations/:id/messages` re
 
 Typing indicators never touch Postgres: the API keeps the members of a conversation in a Redis set `rt:conv:{id}` and the gateway relays `typing` only between members. Blocking deletes that set and publishes `conversation.updated`, so typing stops at once and the next send fails the SQL check. The worker sends push notifications from the outbox (skipped when the recipient has a live socket, has muted the chat or is blocked; the text is never included), approves chat media through the moderation event, keeps four months of message partitions ahead, and removes idempotency keys after seven days.
 
+## Audio and video calls (Phase 8)
+
+Media flows through a managed RTC provider (Agora); Minglo servers only handle signalling and tokens. `POST /v1/calls` checks the flag, the provider, the messaging relationship, the region allow-list and the rate limits, then inside one transaction takes advisory locks on both user ids (sorted, so two people calling each other cannot deadlock), expires stale ringing calls, refuses if either person is already in a call, re-checks the relationship and inserts the call with a random channel name and random uids. It writes a `call.ringing` outbox event and publishes `call.incoming` to the callee over the same Redis per-user channels as messaging. The worker turns the outbox event into a push (sent even when a socket is open, since a backgrounded app may not show the ringing screen). Accepting returns a token for the callee; both apps join the channel with `react-native-agora`. Every state change is published as `call.updated` to both people.
+
+A worker job every minute marks unanswered calls as missed (with a missed-call push), closes calls nobody hung up at `calls.maxMinutes` (counted as exactly the limit), and compares this month's participant-minutes with `calls.monthlyBudgetMinutes`, storing a `calls.spending_alert` once per threshold. Provider failures are handled as: no keys → calling is reported unavailable; token errors → `PROVIDER_NOT_CONFIGURED`; network loss in a call → the app shows "reconnecting" while Agora retries, and a call ended for `network` or `error` is counted as a failure in the daily usage.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).

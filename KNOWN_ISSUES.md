@@ -1,6 +1,6 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 7)._
+_Last updated: 2026-12-04 (end of Phase 8)._
 
 ## Not implemented (by design, later phases)
 
@@ -82,6 +82,15 @@ _Last updated: 2026-12-04 (end of Phase 7)._
 - **Delete for me** hides history up to that point; there is no "delete for everyone" on whole chats (unsend works per message).
 - **No end-to-end encryption**: messages travel over TLS in production but are stored readable by the service (needed to review reports). Encryption at rest depends on the database host chosen later.
 - Voice recording, video playback and push were checked by type-checking and unit tests only; not run on a device.
+
+## Phase 8 (calls) gaps
+
+- **Calling is off**: `calls.audio` and `calls.video` flags are off, `RTC_PROVIDER=none` until the owner creates an Agora project and sets `AGORA_APP_ID` / `AGORA_APP_CERTIFICATE`, and `calls.allowedCountries` is empty until the compliance review for each country is done.
+- **No full-screen incoming call UI when the app is closed**: there is no CallKit (iOS) or ConnectionService / full-screen intent (Android) integration yet; a closed or backgrounded app gets a normal push notification, and tapping it opens the ringing screen. iOS VoIP push is not set up.
+- **Needs a development build**: `react-native-agora` is a native module, so calls do not work in Expo Go; an EAS or local native build is required.
+- **Never run with a real Agora project or on phones**: tokens are verified by decoding them in tests, but no real two-device call, network switch, Bluetooth headset or reconnect was tried.
+- **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
+- Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
 
 ## Verification gaps
 
