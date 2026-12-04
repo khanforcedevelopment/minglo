@@ -4,7 +4,8 @@
  * (tokens are never put in the URL, which ends up in proxy logs). Sending
  * `auth` again with a fresh token extends the connection past expiry.
  *
- * Client events: `ping`, `typing` { conversationId, typing }.
+ * Client events: `ping`, `typing` { conversationId, typing }, `live.join` and
+ * `live.leave` { streamId } (room events for a live stream the API let you into).
  * Server events: `message.new`, `message.updated`, `receipt`, `typing`,
  * `conversation.updated` (see RealtimeEvent in @minglo/types). Messages are
  * sent over HTTP (durable, idempotent); this socket only notifies. Unknown
@@ -27,6 +28,7 @@ export type ServerFrame =
       };
     }
   | { type: 'pong'; id?: string; data: { serverTime: string } }
+  | { type: 'live.joined'; id?: string; data: { streamId: string } }
   | { type: 'error'; id?: string; data: { code: string; message: string } };
 
 export const CLOSE_CODES = {

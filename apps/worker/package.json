@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
     "test": "vitest run",
-    "test:integration": "vitest run test/maintenance.integration.test.ts"
+    "test:integration": "vitest run test/maintenance.integration.test.ts",
+    "live:terminate": "node dist/terminate-live.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

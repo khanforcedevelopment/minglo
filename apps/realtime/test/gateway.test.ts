@@ -61,6 +61,7 @@ function memoryBus() {
       return handlers.length;
     },
     members: async (key) => sets.get(key) ?? [],
+    isMember: async (key, member) => (sets.get(key) ?? []).includes(member),
   };
   return { bus, sets, subscribed };
 }
@@ -273,6 +274,60 @@ describe('realtime gateway', () => {
     sets.delete(`rt:conv:${conv}`);
     a.send({ type: 'typing', id: 't2', data: { conversationId: conv, typing: false } });
     expect(await a.next()).toMatchObject({ type: 'error', data: { code: 'FORBIDDEN' } });
+    for (const c of [a, b, outsider]) c.ws.close();
+  });
+
+  it('delivers live room events only to members the API let in, and drops removed people', async () => {
+    const { bus, sets, subscribed } = memoryBus();
+    const stream = '0190a1b2-0000-7000-8000-000000000009';
+    sets.set(`rt:live:members:${stream}`, ['user-1', 'user-2']);
+    const url = await start({ bus });
+    const a = connect(url);
+    const b = connect(url);
+    const outsider = connect(url);
+    await Promise.all([a.next(), b.next(), outsider.next()]);
+    a.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-1' }) } });
+    b.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-2', sid: 's2' }) } });
+    outsider.send({
+      type: 'auth',
+      data: { accessToken: await token({ sub: 'user-3', sid: 's3' }) },
+    });
+    await Promise.all([a.next(), b.next(), outsider.next()]);
+
+    a.send({ type: 'live.join', id: 'j1', data: { streamId: stream } });
+    b.send({ type: 'live.join', id: 'j2', data: { streamId: stream } });
+    outsider.send({ type: 'live.join', id: 'j3', data: { streamId: stream } });
+    expect(await a.next()).toEqual({ type: 'live.joined', id: 'j1', data: { streamId: stream } });
+    expect(await b.next()).toMatchObject({ type: 'live.joined' });
+    expect(await outsider.next()).toMatchObject({ type: 'error', data: { code: 'FORBIDDEN' } });
+    expect(subscribed.has(`rt:live:${stream}`)).toBe(true);
+
+    const comment = JSON.stringify({
+      type: 'live.comment',
+      data: { streamId: stream, body: 'hi' },
+    });
+    await bus.publish(`rt:live:${stream}`, comment);
+    expect(await a.next()).toMatchObject({ type: 'live.comment' });
+    expect(await b.next()).toMatchObject({ type: 'live.comment' });
+
+    // The host removed user-2: their socket leaves the room.
+    await bus.publish(
+      `rt:live:${stream}`,
+      JSON.stringify({ type: 'live.kick', data: { streamId: stream, userId: 'user-2' } }),
+    );
+    expect(await a.next()).toMatchObject({ type: 'live.kick' });
+    await bus.publish(`rt:live:${stream}`, comment);
+    expect(await a.next()).toMatchObject({ type: 'live.comment' });
+    b.send({ type: 'ping', id: 'p' });
+    expect(await b.next()).toMatchObject({ type: 'pong' }); // no room frames reached b
+
+    // The stream ends: everyone gets it once and the gateway unsubscribes.
+    await bus.publish(
+      `rt:live:${stream}`,
+      JSON.stringify({ type: 'live.ended', data: { streamId: stream, status: 'ended' } }),
+    );
+    expect(await a.next()).toMatchObject({ type: 'live.ended' });
+    await vi.waitFor(() => expect(subscribed.has(`rt:live:${stream}`)).toBe(false));
     for (const c of [a, b, outsider]) c.ws.close();
   });
 });

@@ -175,6 +175,22 @@ export async function handleDomainEvent(
       deps.logger.info({ event: name, sent }, 'push processed');
       return true;
     }
+    case 'live.escalated': {
+      // Moderators are alerted from the admin dashboard (Phase 13); until then the
+      // warning goes to the logs, where on-call can run live:terminate.
+      const event = (envelope.payload ?? {}) as { streamId?: string; reports?: number };
+      deps.logger.warn(
+        { event: name, streamId: event.streamId, reports: event.reports },
+        'live stream flagged by reports: needs moderator review',
+      );
+      return true;
+    }
+    case 'live.started':
+    case 'live.terminated':
+    case 'live.spending_alert':
+    case 'calls.spending_alert':
+      deps.logger.info({ event: name }, 'live event recorded');
+      return true;
     case 'post.commented':
     case 'post.reported':
     case 'user.followed':
