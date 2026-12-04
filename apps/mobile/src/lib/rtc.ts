@@ -1,4 +1,4 @@
-import type { CallJoin } from '@minglo/types';
+import type { CallJoin, LiveJoin } from '@minglo/types';
 import {
   ChannelProfileType,
   ClientRoleType,
@@ -119,3 +119,121 @@ export class CallEngine {
 }
 
 export const callEngine = new CallEngine();
+
+export interface LiveRtcEvents {
+  onLinkState: (state: LinkState) => void;
+  /** Uids of everyone publishing video (host and guests), other than this device. */
+  onBroadcasters: (uids: number[]) => void;
+  onTokenWillExpire: () => void;
+}
+
+/**
+ * Live broadcasting: the host and guests publish, viewers only receive.
+ * Video is delivered by the provider's edge network, never through Minglo
+ * servers, and nothing is recorded.
+ */
+export class LiveEngine {
+  private engine: IRtcEngine | null = null;
+  private handler: IRtcEngineEventHandler | null = null;
+  private broadcasters = new Set<number>();
+
+  join(join: LiveJoin, events: LiveRtcEvents): void {
+    const engine = this.engine ?? createAgoraRtcEngine();
+    this.engine = engine;
+    this.broadcasters.clear();
+    engine.initialize({
+      appId: join.rtc.appId,
+      channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
+    });
+    const emit = () => events.onBroadcasters([...this.broadcasters]);
+    this.handler = {
+      onConnectionStateChanged: (_c, state) => {
+        events.onLinkState(
+          state === ConnectionStateType.ConnectionStateConnected
+            ? 'connected'
+            : state === ConnectionStateType.ConnectionStateReconnecting
+              ? 'reconnecting'
+              : state === ConnectionStateType.ConnectionStateFailed
+                ? 'failed'
+                : state === ConnectionStateType.ConnectionStateConnecting
+                  ? 'connecting'
+                  : 'idle',
+        );
+      },
+      // In a live channel only broadcasters raise these events.
+      onUserJoined: (_c, uid) => {
+        this.broadcasters.add(uid);
+        emit();
+      },
+      onUserOffline: (_c, uid) => {
+        this.broadcasters.delete(uid);
+        emit();
+      },
+      onTokenPrivilegeWillExpire: () => events.onTokenWillExpire(),
+    };
+    engine.registerEventHandler(this.handler);
+    engine.enableVideo();
+    const publisher = join.rtc.publisher;
+    if (publisher) engine.startPreview();
+    engine.setEnableSpeakerphone(true);
+    engine.joinChannel(join.rtc.token, join.rtc.channel, join.rtc.uid, {
+      channelProfile: ChannelProfileType.ChannelProfileLiveBroadcasting,
+      clientRoleType: publisher
+        ? ClientRoleType.ClientRoleBroadcaster
+        : ClientRoleType.ClientRoleAudience,
+      publishMicrophoneTrack: publisher,
+      publishCameraTrack: publisher,
+      autoSubscribeAudio: true,
+      autoSubscribeVideo: true,
+    });
+  }
+
+  /** Guest seat granted or taken away; `token` must carry the matching role. */
+  setPublisher(publisher: boolean, token: string) {
+    const engine = this.engine;
+    if (!engine) return;
+    engine.renewToken(token);
+    engine.setClientRole(
+      publisher ? ClientRoleType.ClientRoleBroadcaster : ClientRoleType.ClientRoleAudience,
+    );
+    if (publisher) engine.startPreview();
+    else engine.stopPreview();
+    engine.updateChannelMediaOptions({
+      clientRoleType: publisher
+        ? ClientRoleType.ClientRoleBroadcaster
+        : ClientRoleType.ClientRoleAudience,
+      publishMicrophoneTrack: publisher,
+      publishCameraTrack: publisher,
+    });
+  }
+
+  setMuted(muted: boolean) {
+    this.engine?.muteLocalAudioStream(muted);
+  }
+
+  setCameraOn(on: boolean) {
+    this.engine?.enableLocalVideo(on);
+    this.engine?.muteLocalVideoStream(!on);
+  }
+
+  switchCamera() {
+    this.engine?.switchCamera();
+  }
+
+  renewToken(token: string) {
+    this.engine?.renewToken(token);
+  }
+
+  leave() {
+    const engine = this.engine;
+    if (!engine) return;
+    if (this.handler) engine.unregisterEventHandler(this.handler);
+    this.handler = null;
+    this.broadcasters.clear();
+    engine.leaveChannel();
+    engine.release();
+    this.engine = null;
+  }
+}
+
+export const liveEngine = new LiveEngine();

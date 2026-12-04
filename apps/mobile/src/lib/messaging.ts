@@ -14,6 +14,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { api } from './api';
 import { handleCallEvent } from './calls';
+import { handleLiveEvent } from './live';
 import { env } from './env';
 import { useFlag } from './social';
 import { useSession } from '@/stores/session';
@@ -259,7 +260,8 @@ export class RealtimeConnection {
         frame.type === 'typing' ||
         frame.type === 'conversation.updated' ||
         frame.type === 'call.incoming' ||
-        frame.type === 'call.updated'
+        frame.type === 'call.updated' ||
+        (frame.type.startsWith('live.') && frame.type !== 'live.joined')
       ) {
         this.onEvent(frame as RealtimeEvent);
       }
@@ -281,6 +283,20 @@ export class RealtimeConnection {
 }
 
 let connection: RealtimeConnection | null = null;
+
+/** Live rooms this device follows; re-joined after every reconnect. */
+const liveRooms = new Set<string>();
+
+/** Starts receiving a live room's comments, hearts and guests (the API join comes first). */
+export function joinLiveRoom(streamId: string) {
+  liveRooms.add(streamId);
+  connection?.send({ type: 'live.join', data: { streamId } });
+}
+
+export function leaveLiveRoom(streamId: string) {
+  liveRooms.delete(streamId);
+  connection?.send({ type: 'live.leave', data: { streamId } });
+}
 
 /** Tells the peer we are (or stopped) typing; silently dropped when offline. */
 export function sendTyping(conversationId: string, typing: boolean) {
@@ -351,6 +367,18 @@ export function handleRealtimeEvent(qc: QueryClient, event: RealtimeEvent, myId:
     case 'call.updated':
       handleCallEvent(qc, event.type, event.data);
       break;
+    case 'live.comment':
+    case 'live.comment.hidden':
+    case 'live.stats':
+    case 'live.likes':
+    case 'live.guests':
+    case 'live.settings':
+    case 'live.ended':
+    case 'live.guestRequest':
+    case 'live.guestDecision':
+    case 'live.moderated':
+      handleLiveEvent(event);
+      break;
     case 'conversation.updated': {
       const id = event.data.conversationId;
       void qc.invalidateQueries({ queryKey: [...MESSAGING_KEY, 'list'] });
@@ -364,7 +392,10 @@ export function handleRealtimeEvent(qc: QueryClient, event: RealtimeEvent, myId:
 /** Keeps one realtime connection open while signed in with messaging enabled. */
 export function useRealtimeMessaging() {
   const qc = useQueryClient();
-  const enabled = useMessagingEnabled();
+  // Live rooms use the same socket, so it also runs when only Live is on.
+  const messagingOn = useMessagingEnabled();
+  const liveOn = useFlag('live.enabled');
+  const enabled = messagingOn || liveOn;
   const token = useSession((s) => s.accessToken);
   const myId = useSession((s) => s.user?.id ?? null);
 
@@ -375,6 +406,9 @@ export function useRealtimeMessaging() {
       (event) => handleRealtimeEvent(qc, event, useSession.getState().user?.id ?? null),
       (connected, reconnected) => {
         useRealtimeState.setState({ connected });
+        if (connected) {
+          for (const streamId of liveRooms) conn.send({ type: 'live.join', data: { streamId } });
+        }
         if (connected && reconnected) {
           // Catch up on everything missed while the socket was down.
           void qc.invalidateQueries({ queryKey: [...MESSAGING_KEY, 'list'] });

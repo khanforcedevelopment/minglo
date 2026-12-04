@@ -85,6 +85,11 @@ function AppStack() {
           options={{ animation: 'fade', presentation: 'fullScreenModal', gestureEnabled: false }}
         />
         <Stack.Screen name="calls" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="live/start" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen
+          name="live/[id]"
+          options={{ animation: 'fade', presentation: 'fullScreenModal' }}
+        />
       </Stack>
       <OfflineBanner />
     </>

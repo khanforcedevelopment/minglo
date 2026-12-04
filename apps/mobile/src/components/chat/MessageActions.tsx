@@ -129,6 +129,7 @@ const REASONS: ReportReason[] = [
 export function MessageReportPanel({
   message,
   callId,
+  liveId,
   peerName,
   onDone,
   onBlocked,
@@ -136,6 +137,8 @@ export function MessageReportPanel({
   /** What is being reported: a message, or a call when `callId` is given. */
   message?: ChatMessage;
   callId?: string;
+  /** A live stream, reported to the safety team (enough reports escalate it). */
+  liveId?: string;
   peerName: string;
   onDone: () => void;
   onBlocked: () => void;
@@ -155,7 +158,8 @@ export function MessageReportPanel({
     setError(null);
     try {
       const body = { reason, details: details.trim() || undefined, alsoBlock };
-      if (callId) await api.calls.report(callId, body);
+      if (liveId) await api.live.report(liveId, body);
+      else if (callId) await api.calls.report(callId, body);
       else if (message) await api.messaging.report(message.id, body);
       setSent(true);
     } catch (err) {
@@ -167,7 +171,13 @@ export function MessageReportPanel({
 
   return (
     <GlassCard style={{ padding: spacing.lg, gap: spacing.md, margin: spacing.md }}>
-      <Text variant="subtitle">{callId ? t('calls.reportTitle') : t('chat.reportTitle')}</Text>
+      <Text variant="subtitle">
+        {liveId
+          ? t('liveRoom.reportTitle')
+          : callId
+            ? t('calls.reportTitle')
+            : t('chat.reportTitle')}
+      </Text>
       {sent ? (
         <>
           <Text variant="body" tone="secondary">

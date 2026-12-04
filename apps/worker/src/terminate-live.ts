@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   const redis = new Redis(REDIS_URL, { maxRetriesPerRequest: 2 });
   try {
     const done = await terminateLiveStream(pool, redis, { streamId, adminId, reason });
-    console.log(done ? `Stream ${streamId} terminated.` : `Stream ${streamId} was not live.`);
+    console.warn(done ? `Stream ${streamId} terminated.` : `Stream ${streamId} was not live.`);
   } finally {
     await pool.end();
     await redis.quit();
