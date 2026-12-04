@@ -96,6 +96,15 @@
 - **No recording**: streams are not recorded and no cloud recording is configured. Comments are kept 30 days for safety review.
 - **Not yet**: automated video moderation (provider snapshots), moderator alerts outside the logs, and provider-side kicking (removal relies on refusing token renewal within 10 minutes plus the app leaving the channel).
 
+## Memberships and payments (Phase 10)
+
+- **Server-side entitlements only**: the tier is read from `membership_grants`, which only verified RevenueCat webhooks, the RevenueCat REST API, admin grants and server promo codes can write. The app never reports what it bought; `/v1/billing/sync` ignores any body and asks RevenueCat.
+- **Webhook authentication**: a shared Authorization secret (constant-time compare) and an optional HMAC-SHA256 signature over the raw body with a 5-minute timestamp window. With no secret configured the webhook refuses every call.
+- **Idempotent and ordered**: each RevenueCat event id is applied once; an event older than the stored state does not change it. Failures are recorded and return 500 so RevenueCat retries.
+- **Secrets**: `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_WEBHOOK_SIGNING_SECRET` and `REVENUECAT_SECRET_API_KEY` stay on the server. The app ships only RevenueCat's public SDK keys.
+- **Privacy**: subscriber attributes (which can hold an email or phone number) are not stored; no card or payment details ever reach Minglo.
+- **Refunds and lapses**: a refund revokes the tier at once; a worker sweep closes subscriptions whose expiry event was missed and turns off incognito when the membership no longer includes it.
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { ListGroup, ListItem, Screen, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
+import { useMembership } from '@/lib/membership';
 import { MESSAGING_KEY, useMessagingEnabled } from '@/lib/messaging';
 import { MY_PROFILE_KEY, useMyProfile } from '@/lib/profile';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -40,6 +41,9 @@ export default function Privacy() {
   const [message, setMessage] = useState<string | null>(null);
   const switchColors = { true: colors.primary, false: colors.border };
   const privacy = profile.data?.privacy;
+  const membership = useMembership();
+  // Incognito is a Minglo VIP perk; others are sent to the plans instead.
+  const incognitoLocked = membership.data ? !membership.data.limits.advancedPrivacy : false;
   const messagingOn = useMessagingEnabled();
   const msgSettings = useQuery({
     queryKey: [...MESSAGING_KEY, 'settings'],
@@ -97,12 +101,22 @@ export default function Privacy() {
             key={row.key}
             icon={row.icon}
             title={t(`privacy.${row.key}`)}
-            subtitle={t(`privacy.${row.key}Hint`)}
+            subtitle={
+              row.key === 'incognito' && incognitoLocked && !privacy?.incognito
+                ? `${t(`privacy.${row.key}Hint`)} · ${t('membership.incognitoVip')}`
+                : t(`privacy.${row.key}Hint`)
+            }
             right={
               <Switch
                 value={privacy?.[row.key] ?? false}
                 disabled={!privacy || update.isPending}
-                onValueChange={(value) => update.mutate({ [row.key]: value })}
+                onValueChange={(value) => {
+                  if (row.key === 'incognito' && value && incognitoLocked) {
+                    router.push('/subscription');
+                    return;
+                  }
+                  update.mutate({ [row.key]: value });
+                }}
                 trackColor={switchColors}
                 accessibilityLabel={t(`privacy.${row.key}`)}
               />

@@ -69,6 +69,12 @@ const CODE_TO_KEY: Record<string, string> = {
   UPLOAD_RATE_LIMITED: 'authFlow.errors.locked',
   CHALLENGE_EXPIRED: 'profileEdit.errors.challengeExpired',
   PROFILE_UNAVAILABLE: 'profileEdit.errors.unavailable',
+  PREMIUM_REQUIRED: 'membership.required',
+  PROMO_INVALID: 'membership.errors.PROMO_INVALID',
+  PROMO_ALREADY_USED: 'membership.errors.PROMO_ALREADY_USED',
+  PROMO_EXHAUSTED: 'membership.errors.PROMO_EXHAUSTED',
+  PROMO_NOT_ELIGIBLE: 'membership.errors.PROMO_NOT_ELIGIBLE',
+  BILLING_PROVIDER_ERROR: 'membership.errors.BILLING_PROVIDER_ERROR',
 };
 
 /** Translates API errors into user-facing text; field errors are returned separately. */

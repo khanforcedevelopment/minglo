@@ -939,3 +939,57 @@ export type LiveLikesInput = z.infer<typeof liveLikesSchema>;
 export type LiveSettingsInput = z.infer<typeof liveSettingsSchema>;
 export type LiveModerateInput = z.infer<typeof liveModerateSchema>;
 export type LiveGuestDecisionInput = z.infer<typeof liveGuestDecisionSchema>;
+
+/* ------------------------------ memberships ------------------------------- */
+
+export const redeemPromoSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{4,32}$/, 'Enter a valid code'),
+  })
+  .strict();
+
+const msTime = z.number().int().nonnegative().nullish();
+const idList = z.array(z.string().max(200)).max(50).nullish();
+
+/**
+ * One RevenueCat webhook delivery. Only the fields Minglo reads are checked;
+ * unknown fields and new event types are allowed through and ignored.
+ */
+export const revenueCatWebhookSchema = z.object({
+  api_version: z.string().max(20).optional(),
+  event: z
+    .object({
+      id: z.string().min(1).max(200),
+      type: z.string().min(1).max(80),
+      event_timestamp_ms: msTime,
+      app_user_id: z.string().max(200).nullish(),
+      original_app_user_id: z.string().max(200).nullish(),
+      aliases: idList,
+      product_id: z.string().max(200).nullish(),
+      new_product_id: z.string().max(200).nullish(),
+      entitlement_ids: idList,
+      period_type: z.string().max(40).nullish(),
+      purchased_at_ms: msTime,
+      expiration_at_ms: msTime,
+      grace_period_expiration_at_ms: msTime,
+      environment: z.string().max(40).nullish(),
+      store: z.string().max(40).nullish(),
+      transaction_id: z.string().max(200).nullish(),
+      original_transaction_id: z.string().max(200).nullish(),
+      cancel_reason: z.string().max(60).nullish(),
+      expiration_reason: z.string().max(60).nullish(),
+      price: z.number().nullish(),
+      currency: z.string().max(10).nullish(),
+      transferred_from: idList,
+      transferred_to: idList,
+    })
+    .passthrough(),
+});
+
+export type RedeemPromoInput = z.infer<typeof redeemPromoSchema>;
+export type RevenueCatWebhook = z.infer<typeof revenueCatWebhookSchema>;
+export type RevenueCatEvent = RevenueCatWebhook['event'];

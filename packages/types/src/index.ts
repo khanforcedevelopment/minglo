@@ -804,3 +804,55 @@ export type RealtimeEvent =
   | { type: 'call.updated'; data: Call }
   | { type: 'conversation.updated'; data: { conversationId: string } }
   | LiveEvent;
+
+/* ------------------------------ memberships ------------------------------- */
+
+export type PaidTier = Exclude<MembershipTier, 'free'>;
+export type MembershipPeriod = 'monthly' | 'quarterly' | 'annual';
+export type SubscriptionStatus =
+  'active' | 'trial' | 'billing_issue' | 'paused' | 'expired' | 'refunded';
+
+/** A store product the app may sell. The price shown comes from the store SDK. */
+export interface MembershipProduct {
+  productId: string;
+  store: 'app_store' | 'play_store' | 'any';
+  tier: PaidTier;
+  period: MembershipPeriod;
+  trialDays: number;
+}
+
+export interface MembershipSubscription {
+  id: string;
+  store: string;
+  productId: string;
+  tier: PaidTier;
+  period: MembershipPeriod | null;
+  status: SubscriptionStatus;
+  willRenew: boolean;
+  expiresAt: string | null;
+  sandbox: boolean;
+}
+
+/** What the server has verified this person owns. The app never decides this. */
+export interface Membership {
+  tier: MembershipTier;
+  source: 'free' | 'purchase' | 'admin' | 'promo';
+  expiresAt: string | null;
+  willRenew: boolean | null;
+  subscriptions: MembershipSubscription[];
+  limits: {
+    dailyLikes: number | 'unlimited';
+    dailySuperLikes: number;
+    monthlyBoosts: number;
+    canRewind: boolean;
+    canSeeWhoLikedYou: boolean;
+    advancedFilters: boolean;
+    adFree: boolean;
+    priorityDiscovery: boolean;
+    advancedPrivacy: boolean;
+    profileCustomization: boolean;
+  };
+  /** Extra configurable feature keys unlocked by this tier. */
+  exclusiveFeatures: string[];
+  purchases: { available: boolean; promoCodes: boolean };
+}

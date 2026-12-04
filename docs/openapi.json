@@ -3983,6 +3983,101 @@
           "live"
         ]
       }
+    },
+    "/v1/billing/membership": {
+      "get": {
+        "operationId": "BillingController_membership",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your membership tier and perks, as verified by the server",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/billing/products": {
+      "get": {
+        "operationId": "BillingController_products",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Store product ids for each tier and period (prices come from the store)",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/billing/sync": {
+      "post": {
+        "operationId": "BillingController_sync",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Re-check your purchases with the store (after buying or restoring)",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/billing/promo": {
+      "post": {
+        "operationId": "BillingController_redeem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Redeem a promotional membership code",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/v1/billing/webhooks/revenuecat": {
+      "post": {
+        "operationId": "BillingWebhookController_revenuecat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "RevenueCat webhook (Authorization header and optional HMAC signature)",
+        "tags": [
+          "billing"
+        ]
+      }
     }
   },
   "info": {

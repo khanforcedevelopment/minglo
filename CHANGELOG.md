@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.10.0] — 2026-12-04 — Phase 10: Premium memberships
+
+### Added
+
+- Membership tables (migration 13): store products per tier and period (monthly, quarterly, annual) for the App Store and Google Play, store subscriptions, an idempotent billing event log, server-side promo codes and redemptions; subscription and promo links on membership grants.
+- Billing API: verified membership (`GET /v1/billing/membership`), product ids, restore/sync from RevenueCat's REST API, promo code redemption, and the RevenueCat webhook (Authorization header plus optional HMAC signature) handling purchases, renewals, trials, cancellations, expirations, refunds, billing grace periods, pauses and transfers, exactly once per event and in order.
+- Minglo VIP perks: priority discovery in Match and incognito mode (advanced privacy); exclusive configurable features per tier (`membership.exclusiveFeatures`).
+- Worker: billing sweep closes subscriptions whose expiry webhook never arrived and turns incognito off when a membership no longer includes it.
+- Mobile: paywall with store prices from RevenueCat, period choice, purchase, restore, manage subscription, promo codes and current plan status; incognito sends non-VIP members to the plans; 6 locales.
+
+### Changed
+
+- Incognito mode now needs a tier with advanced privacy (Minglo VIP by default).
+- The API keeps the raw JSON body for webhook signature checks.
+
 ## [0.9.0] — 2026-12-04 — Phase 9: Minglo Live
 
 ### Added
@@ -17,7 +32,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - The realtime socket also runs when only Live is enabled.
 - Blocking takes the other person out of your live stream.
 - RTC tokens can be issued for viewers (subscriber role, shorter expiry).
-  — 2026-12-04 — Phase 8: Audio and video calling
+
+## [0.8.0] — 2026-12-04 — Phase 8: Audio and video calling
 
 ### Added
 
@@ -30,7 +46,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 - Blocking someone ends any ringing or live call with them.
 - The message report panel can also report a call.
-  — 2026-12-04 — Phase 7: Real-time private messaging
+
+## [0.7.0] — 2026-12-04 — Phase 7: Real-time private messaging
 
 ### Added
 

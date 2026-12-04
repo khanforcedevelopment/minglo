@@ -1,5 +1,7 @@
 import type {
   Call,
+  Membership,
+  MembershipProduct,
   CallAvailability,
   CallJoin,
   CallPage,
@@ -659,6 +661,15 @@ export function createApiClient(options: ApiClientOptions) {
           method: 'POST',
           body,
         }),
+    },
+    billing: {
+      /** The membership the server has verified for you. */
+      membership: () => request<Membership>('/v1/billing/membership'),
+      products: () => request<MembershipProduct[]>('/v1/billing/products'),
+      /** Ask the server to re-check your purchases with the store (after buying or restoring). */
+      sync: () => request<Membership>('/v1/billing/sync', { method: 'POST' }),
+      redeem: (code: string) =>
+        request<Membership>('/v1/billing/promo', { method: 'POST', body: { code } }),
     },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),

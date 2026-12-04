@@ -25,6 +25,7 @@ import {
 } from '../src/messaging';
 import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
 import { pushIncomingCall, sweepCalls } from '../src/calls';
+import { sweepBilling } from '../src/billing';
 import { sweepLive, terminateLiveStream } from '../src/live';
 
 const adminUrl = process.env.DATABASE_URL;
@@ -572,5 +573,63 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
       type: 'live.ended',
       data: { streamId: healthy, status: 'terminated' },
     });
+  });
+
+  it('closes subscriptions whose expiry was missed and turns off incognito without VIP', async () => {
+    const lapsed = await createUser('billing-lapsed@minglo.invalid');
+    const vip = await createUser('billing-vip@minglo.invalid');
+    const free = await createUser('billing-free@minglo.invalid');
+    const sub = async (userId: string, tier: string, expires: string, status = 'active') => {
+      const { rows } = await pool.query<{ id: string }>(
+        `INSERT INTO store_subscriptions (user_id, store, environment, product_id, tier,
+           original_transaction_id, status, purchased_at, expires_at, last_event_at)
+         VALUES ($1, 'app_store', 'production', 'minglo_' || $2 || '_monthly', $2,
+                 encode(gen_random_bytes(8), 'hex'), $4, now() - interval '40 days',
+                 now() + $3::interval, now() - interval '1 day')
+         RETURNING id`,
+        [userId, tier, expires, status],
+      );
+      await pool.query(
+        `INSERT INTO membership_grants (user_id, tier, source, starts_at, ends_at, subscription_id)
+         VALUES ($1, $2, 'purchase', now() - interval '40 days', now() + $3::interval, $4)`,
+        [userId, tier, expires, rows[0]!.id],
+      );
+      return rows[0]!.id;
+    };
+    const old = await sub(lapsed, 'vip', '-2 days');
+    const current = await sub(vip, 'vip', '20 days');
+    for (const id of [lapsed, vip, free]) {
+      await pool.query(
+        `INSERT INTO user_preferences (user_id, incognito) VALUES ($1, true)
+         ON CONFLICT (user_id) DO UPDATE SET incognito = true`,
+        [id],
+      );
+    }
+
+    const result = await sweepBilling(pool);
+    expect(result).toEqual({ expired: 1, incognitoOff: 2 });
+    const subs = await pool.query<{ id: string; status: string; will_renew: boolean }>(
+      'SELECT id, status, will_renew FROM store_subscriptions WHERE id = ANY($1::uuid[]) ORDER BY id',
+      [[old, current]],
+    );
+    expect(Object.fromEntries(subs.rows.map((r) => [r.id, r.status]))).toEqual({
+      [old]: 'expired',
+      [current]: 'active',
+    });
+    const grants = await pool.query<{ revoked: boolean }>(
+      'SELECT revoked_at IS NOT NULL AS revoked FROM membership_grants WHERE subscription_id = $1',
+      [old],
+    );
+    expect(grants.rows[0]!.revoked).toBe(true);
+    const prefs = await pool.query<{ user_id: string; incognito: boolean }>(
+      'SELECT user_id, incognito FROM user_preferences WHERE user_id = ANY($1::uuid[])',
+      [[lapsed, vip, free]],
+    );
+    expect(Object.fromEntries(prefs.rows.map((r) => [r.user_id, r.incognito]))).toEqual({
+      [lapsed]: false,
+      [vip]: true,
+      [free]: false,
+    });
+    expect(await sweepBilling(pool)).toEqual({ expired: 0, incognitoOff: 0 });
   });
 });

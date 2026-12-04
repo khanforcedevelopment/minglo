@@ -20,7 +20,7 @@ import { PG_POOL } from '../infra/tokens';
 import { FeaturesService } from '../profiles/features.service';
 import { ProfileService } from '../profiles/profile.service';
 import { StorageService } from '../profiles/storage.service';
-import { MatchSettingsService } from './settings.service';
+import { MatchSettingsService, priorityTiers } from './settings.service';
 
 /** Upper bound on rows considered per page; keeps candidate selection index-bound. */
 const POOL_SIZE = 1000;
@@ -147,6 +147,7 @@ export class MatchService {
       cursor?.id ?? null, // $20
       query.limit + 1, // $21
       POOL_SIZE, // $22
+      priorityTiers(settings.tiers), // $23
     ]);
 
     const page = rows.slice(0, query.limit);
@@ -728,6 +729,12 @@ scored AS (
          + c.completion_percent / 10.0 + CASE WHEN c.is_verified THEN 5 ELSE 0 END
          + CASE WHEN EXISTS (SELECT 1 FROM profile_boosts bo WHERE bo.user_id = c.id
                               AND bo.starts_at <= $2::timestamptz AND bo.ends_at > $2::timestamptz) THEN 30 ELSE 0 END
+         -- Priority discovery for the tiers that include it (Minglo VIP by default).
+         + CASE WHEN cardinality($23::text[]) > 0 AND EXISTS (
+                  SELECT 1 FROM membership_grants mg
+                   WHERE mg.user_id = c.id AND mg.tier = ANY($23::text[]) AND mg.revoked_at IS NULL
+                     AND mg.starts_at <= $2::timestamptz
+                     AND (mg.ends_at IS NULL OR mg.ends_at > $2::timestamptz)) THEN 10 ELSE 0 END
          )::numeric, 4) AS score,
          EXISTS (SELECT 1 FROM swipes s WHERE s.swiper_id = c.id AND s.target_id = $1
                   AND s.action = 'super_like') AS super_liked_you,

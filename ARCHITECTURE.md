@@ -69,6 +69,10 @@ Live video never touches Minglo servers: the host (and up to `live.maxGuests` gu
 
 The worker sweep (every minute) ends streams whose host went silent for 90 s or that passed `live.maxMinutes`, adds a minute of usage per live stream (host and guests as broadcaster minutes, counted viewers as viewer minutes), raises spending alerts once per threshold per month, and deletes comments after 30 days. Going live is refused at `live.maxConcurrentStreams` and, with `live.stopAtBudget`, once the monthly budget is used. Reports escalate a stream to moderators, and the `live:terminate` command ends any stream immediately.
 
+## Memberships (Phase 10)
+
+Purchases go from the app to the App Store or Google Play through RevenueCat's SDK, with the Minglo user id as RevenueCat's app user id. RevenueCat validates the receipt and calls the API webhook; the API stores the event once, updates one `store_subscriptions` row per original transaction and keeps that subscription's single `membership_grants` row in step (tier and end time, or revoked). After a purchase or a restore the app calls `/v1/billing/sync`, and the API re-reads the subscriber from RevenueCat's REST API, so a membership shows at once even before the webhook lands. Every tier check in Match, Discover and privacy reads the active grants, so admin grants, promo codes and store purchases all work the same way. A worker sweep every 15 minutes closes subscriptions whose expiry webhook never came.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).

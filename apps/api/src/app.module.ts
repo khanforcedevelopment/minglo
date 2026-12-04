@@ -7,6 +7,7 @@ import { DiscoverModule } from './discover/discover.module';
 import { MatchModule } from './match/match.module';
 import { CallsModule } from './calls/calls.module';
 import { LiveModule } from './live/live.module';
+import { BillingModule } from './billing/billing.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { SocialModule } from './social/social.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -29,6 +30,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     MessagingModule,
     CallsModule,
     LiveModule,
+    BillingModule,
   ],
 })
 export class AppModule {}

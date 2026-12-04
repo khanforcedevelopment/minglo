@@ -324,6 +324,17 @@ describe.skipIf(!adminUrl)('profiles (integration)', () => {
     // The owner can still preview it.
     expect((await h.call('GET', '/v1/profiles/me/preview', { token: a.token })).status).toBe(200);
 
+    // Incognito is a Minglo VIP perk (advanced privacy).
+    const denied = await h.call('PATCH', '/v1/profiles/me/privacy', {
+      token: a.token,
+      body: { paused: false, incognito: true },
+    });
+    expect(denied.status).toBe(403);
+    expect(denied.body.error.code).toBe('PREMIUM_REQUIRED');
+    await h.pool.query(
+      `INSERT INTO membership_grants (user_id, tier, source) VALUES ($1, 'vip', 'admin')`,
+      [a.userId],
+    );
     await h.call('PATCH', '/v1/profiles/me/privacy', {
       token: a.token,
       body: { paused: false, incognito: true },

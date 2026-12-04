@@ -4,12 +4,12 @@ import { ProfilesModule } from '../profiles/profiles.module';
 import { MatchController } from './match.controller';
 import { MatchService } from './match.service';
 import { SafetyService } from './safety.service';
-import { MatchSettingsService } from './settings.service';
 
 @Module({
   imports: [AuthModule, ProfilesModule],
   controllers: [MatchController],
-  providers: [MatchService, MatchSettingsService, SafetyService],
-  exports: [MatchSettingsService, SafetyService],
+  providers: [MatchService, SafetyService],
+  // MatchSettingsService comes from ProfilesModule (privacy checks need tiers too).
+  exports: [ProfilesModule, SafetyService],
 })
 export class MatchModule {}

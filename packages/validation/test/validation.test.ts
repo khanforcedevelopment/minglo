@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  redeemPromoSchema,
+  revenueCatWebhookSchema,
   liveListQuerySchema,
   liveModerateSchema,
   startLiveSchema,
@@ -272,5 +274,26 @@ describe('live schemas', () => {
     const userId = '0190a1b2-0000-7000-8000-0000000000c1';
     expect(liveModerateSchema.safeParse({ action: 'mute', userId }).success).toBe(true);
     expect(liveModerateSchema.safeParse({ action: 'terminate', userId }).success).toBe(false);
+  });
+});
+
+describe('membership schemas', () => {
+  it('normalizes promo codes and rejects odd ones', () => {
+    expect(redeemPromoSchema.parse({ code: ' welcome-vip ' })).toEqual({ code: 'WELCOME-VIP' });
+    expect(redeemPromoSchema.safeParse({ code: 'ab' }).success).toBe(false);
+    expect(redeemPromoSchema.safeParse({ code: 'DROP TABLE' }).success).toBe(false);
+    expect(redeemPromoSchema.safeParse({ code: 'OK-CODE', tier: 'vip' }).success).toBe(false);
+  });
+
+  it('accepts RevenueCat events with unknown fields and needs an id and type', () => {
+    const ok = revenueCatWebhookSchema.safeParse({
+      api_version: '1.0',
+      event: { id: 'e1', type: 'SOMETHING_NEW', brand_new_field: 1, app_user_id: 'u' },
+    });
+    expect(ok.success).toBe(true);
+    expect(revenueCatWebhookSchema.safeParse({ event: { type: 'RENEWAL' } }).success).toBe(false);
+    expect(
+      revenueCatWebhookSchema.safeParse({ event: { id: 'e', type: 'X', price: 'free' } }).success,
+    ).toBe(false);
   });
 });
