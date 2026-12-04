@@ -1,4 +1,5 @@
 import type { Logger } from '@minglo/observability';
+import { pushIncomingCall } from '../calls';
 import { open } from '@minglo/security/node';
 import {
   type PushProvider,
@@ -148,6 +149,16 @@ export async function handleDomainEvent(
       // Log ids and counts only: never message text or push tokens.
       const result = await pushNewMessage(m.db, deps.push, deps.realtime, event);
       deps.logger.info({ messageId: event.messageId, ...result }, 'message push processed');
+      return true;
+    }
+    case 'call.ringing': {
+      const event = envelope.payload as Parameters<typeof pushIncomingCall>[2];
+      const m = deps.moderation;
+      if (!m || !event?.callId || !event.calleeId)
+        throw new PermanentDeliveryError('malformed call event');
+      if (!deps.push) return false;
+      const result = await pushIncomingCall(m.db, deps.push, event);
+      deps.logger.info({ callId: event.callId, ...result }, 'call push processed');
       return true;
     }
     case 'match.created':

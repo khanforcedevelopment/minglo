@@ -24,6 +24,7 @@ import {
   pushSocialEvent,
 } from '../src/messaging';
 import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
+import { pushIncomingCall, sweepCalls } from '../src/calls';
 
 const adminUrl = process.env.DATABASE_URL;
 const migrationsDir = path.resolve(
@@ -350,5 +351,111 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
       [a, convId],
     );
     expect(await cleanupMessaging(pool)).toEqual({ sendKeys: 1 });
+  });
+
+  it('pushes incoming calls, turns unanswered calls into missed, ends overlong calls and alerts on spend', async () => {
+    const a = await createUser('call-a@minglo.invalid');
+    const b = await createUser('call-b@minglo.invalid');
+    await pool.query(
+      `INSERT INTO profiles (user_id, display_name, gender, country_code) VALUES ($1, 'Zara', 'woman', 'PK')`,
+      [a],
+    );
+    const [x, y] = [a, b].sort();
+    const conv = await pool.query<{ id: string }>(
+      `INSERT INTO conversations (user_a, user_b, origin) VALUES ($1, $2, 'match') RETURNING id`,
+      [x, y],
+    );
+    const insertCall = async (status: string, created: string, answered: string | null) => {
+      const { rows } = await pool.query<{ id: string }>(
+        `INSERT INTO calls (conversation_id, caller_id, callee_id, kind, status, provider, channel,
+                            caller_uid, callee_uid, created_at, answered_at)
+         VALUES ($1, $2, $3, 'video', $4, 'agora', encode(gen_random_bytes(18), 'hex'), 11, 22,
+                 now() - $5::interval, now() - $6::interval) RETURNING id`,
+        [conv.rows[0]!.id, a, b, status, created, answered],
+      );
+      return rows[0]!.id;
+    };
+    await pool.query(
+      `INSERT INTO push_tokens (token, user_id, platform) VALUES ('ExponentPushToken[callee-0000]', $1, 'android')`,
+      [b],
+    );
+    const sent: PushMessage[] = [];
+    const push = {
+      name: 'test',
+      send: async (messages: PushMessage[]) => {
+        sent.push(...messages);
+        return { invalidTokens: [] };
+      },
+    };
+    const published: { channel: string; frame: string }[] = [];
+    const realtime = {
+      exists: async () => 1,
+      publish: async (channel: string, frame: string) => {
+        published.push({ channel, frame });
+        return 1;
+      },
+    };
+    const logger = { warn: () => undefined, info: () => undefined };
+
+    const ringing = await insertCall('ringing', '5 seconds', null);
+    // Pushed even while the callee has a socket open (the app may be in the background).
+    expect(
+      await pushIncomingCall(pool, push, {
+        callId: ringing,
+        callerId: a,
+        calleeId: b,
+        kind: 'video',
+      }),
+    ).toEqual({ sent: 1 });
+    expect(sent[0]).toMatchObject({
+      title: 'Zara',
+      body: 'Incoming video call',
+      data: { type: 'call', callId: ringing },
+    });
+
+    const stale = await insertCall('ringing', '2 minutes', null);
+    const long = await insertCall('accepted', '3 hours', '3 hours');
+    await pool.query(
+      `UPDATE app_settings SET value = '10' WHERE key = 'calls.monthlyBudgetMinutes'`,
+    );
+    const result = await sweepCalls(pool, { push, realtime, logger });
+    expect(result).toEqual({ missed: 1, ended: 1, alerts: 3 });
+
+    const rows = await pool.query<{
+      id: string;
+      status: string;
+      end_reason: string;
+      duration_seconds: number;
+    }>('SELECT id, status, end_reason, duration_seconds FROM calls WHERE id = ANY($1::uuid[])', [
+      [ringing, stale, long],
+    ]);
+    const byId = new Map(rows.rows.map((r) => [r.id, r]));
+    expect(byId.get(ringing)?.status).toBe('ringing');
+    expect(byId.get(stale)).toMatchObject({ status: 'missed', end_reason: 'timeout' });
+    expect(byId.get(long)).toMatchObject({ status: 'ended', end_reason: 'max_duration' });
+    expect(byId.get(long)!.duration_seconds).toBe(120 * 60);
+    expect(sent.at(-1)).toMatchObject({ body: 'Missed video call', data: { type: 'missed_call' } });
+    expect(
+      published
+        .filter((p) => p.channel === `rt:u:${b}`)
+        .map((p) => JSON.parse(p.frame).data.status)
+        .sort(),
+    ).toEqual(['ended', 'missed']);
+    // Missed pushes are not sent for calls no longer ringing.
+    expect(
+      await pushIncomingCall(pool, push, {
+        callId: stale,
+        callerId: a,
+        calleeId: b,
+        kind: 'video',
+      }),
+    ).toEqual({ sent: 0, skipped: 'not_ringing' });
+
+    const usage = await pool.query('SELECT participant_minutes FROM call_usage_daily');
+    expect(usage.rows[0]?.participant_minutes).toBe(240);
+    // Alerts fire once per threshold per month.
+    expect((await sweepCalls(pool, { push, realtime, logger })).alerts).toBe(0);
+    const alerts = await pool.query('SELECT threshold_pct FROM call_spending_alerts ORDER BY 1');
+    expect(alerts.rows.map((r) => r.threshold_pct)).toEqual([50, 80, 100]);
   });
 });
