@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#07060B",
     "primaryColor": "#6C2BD9",
-    "description": "Minglo \u2014 Meet. Match. Mingle.",
+    "description": "Minglo — Meet. Match. Mingle.",
     "ios": {
       "bundleIdentifier": "com.minglo.app",
       "buildNumber": "1",
@@ -74,6 +74,19 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Minglo uses your approximate location to show people nearby. Your exact location is never shown to anyone."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Minglo uses the microphone only while you record a voice note."
+        }
+      ],
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "color": "#FF4D6D"
         }
       ]
     ],

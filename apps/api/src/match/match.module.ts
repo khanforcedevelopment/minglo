@@ -10,6 +10,6 @@ import { MatchSettingsService } from './settings.service';
   imports: [AuthModule, ProfilesModule],
   controllers: [MatchController],
   providers: [MatchService, MatchSettingsService, SafetyService],
-  exports: [MatchSettingsService],
+  exports: [MatchSettingsService, SafetyService],
 })
 export class MatchModule {}

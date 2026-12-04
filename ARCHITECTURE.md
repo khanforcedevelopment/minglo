@@ -51,6 +51,12 @@ The home feed is hybrid. When a post is created the API writes a `post.created` 
 
 Posts with media start as `pending`; each file goes through the same moderation event as profile media and the post becomes visible when every file is approved. Trending ranks the last 48 hours by `(reactions + 2·comments + 3·shares + 1) / (age_h + 2)^1.5`, caches the top 200 ids in Redis for 120 s and filters per viewer at read time. Rewards (check-in, achievements, rankings) are optional, behind their own flags, and award non-cash points through an append-only ledger.
 
+## Private messaging (Phase 7)
+
+Postgres is the only store of messages. `POST /v1/conversations/:id/messages` re-checks permission inside the transaction (`CAN_MESSAGE` in `apps/api/src/messaging/sql.ts`: both active, no block either way, active match or accepted request or friendship), takes the next `seq` under the conversation row lock (gap-free order per chat), stores the message and the idempotency key, updates both members' counters and writes a `message.created` outbox event, all in one transaction. After commit the API publishes small frames to Redis channels `rt:u:{userId}`. The realtime gateway (`apps/realtime`) subscribes only to the channels of users connected to that instance, so any number of gateways can run behind a load balancer; pub/sub is a notification path and losing a frame loses nothing. Clients resync with `?after=<seq>` after reconnecting, and the inbox and unread counts are always read from Postgres.
+
+Typing indicators never touch Postgres: the API keeps the members of a conversation in a Redis set `rt:conv:{id}` and the gateway relays `typing` only between members. Blocking deletes that set and publishes `conversation.updated`, so typing stops at once and the next send fails the SQL check. The worker sends push notifications from the outbox (skipped when the recipient has a live socket, has muted the chat or is blocked; the text is never included), approves chat media through the moderation event, keeps four months of message partitions ahead, and removes idempotency keys after seven days.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).

@@ -69,6 +69,14 @@
 - **No automated or fake accounts**: there are no bot posters or seeded social content; synthetic data stays dev-only.
 - **Rewards** are collectible points with no cash value. Popularity rankings are opt-in and off by default.
 
+## Messaging (Phase 7)
+
+- **Permission on every operation**: membership is checked for every read and write; sending re-checks the relationship and blocks inside the transaction, so a block takes effect immediately even for a request already in flight. Blocked pairs cannot see the conversation at all.
+- **No message content in logs or pushes**: the API logs only event types and error messages; push notifications say "sent you a photo" and carry only ids. Report evidence (the reported message text) is stored only on the report row for the safety team.
+- **Media** goes through the same stripping as profile media, and the recipient cannot load it until it is approved.
+- **Anti-spam**: per-minute and per-day send limits and a duplicate-text check across chats, all configurable in `app_settings`; message requests keep their consent and contact-info rules from Phase 5.
+- **Privacy**: read receipts are reciprocal and can be turned off; online status follows the Phase 3 privacy setting.
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

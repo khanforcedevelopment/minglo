@@ -141,6 +141,12 @@ export const workerEnvSchema = z.object({
    * reviewer; `dev_auto_approve` approves automatically and only runs in development/test.
    */
   MODERATION_PROVIDER: z.enum(['manual', 'dev_auto_approve']).default('manual'),
+  /**
+   * Push notifications. `log` records that a push would be sent (no content,
+   * development only); `expo` sends through the Expo push service.
+   */
+  PUSH_PROVIDER: z.enum(['log', 'expo']).default('log'),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
   ...storageEnv,
 });
 

@@ -1,5 +1,12 @@
 import type { Logger } from '@minglo/observability';
 import { open } from '@minglo/security/node';
+import {
+  type PushProvider,
+  type RealtimeLink,
+  approveMessageMedia,
+  pushNewMessage,
+  pushSocialEvent,
+} from '../messaging';
 import { approvePostMedia, fanOutPost } from '../social';
 import { otpMessage } from './messages';
 import { type EmailProvider, PermanentDeliveryError, type SmsProvider } from './providers';
@@ -11,6 +18,8 @@ export interface DeliveryDeps {
   logger: Logger;
   /** Needed for moderation events; optional so delivery-only callers stay simple. */
   moderation?: ModerationDeps;
+  push?: PushProvider;
+  realtime?: RealtimeLink;
 }
 
 export interface ModerationDeps {
@@ -26,7 +35,7 @@ export interface ModerationDeps {
 }
 
 interface ModerationEvent {
-  mediaType: 'photo' | 'video' | 'post_media';
+  mediaType: 'photo' | 'video' | 'post_media' | 'message_media';
   id: string;
   userId: string;
   duplicateAccounts?: number;
@@ -93,6 +102,14 @@ export async function handleDomainEvent(
         );
         return true;
       }
+      if (event.mediaType === 'message_media') {
+        await approveMessageMedia(m.db, event.id, deps.realtime);
+        deps.logger.warn(
+          { mediaType: event.mediaType, id: event.id },
+          '[DEV ONLY] media auto-approved',
+        );
+        return true;
+      }
       if (event.mediaType === 'post_media') {
         await approvePostMedia(m.db, event.id);
         deps.logger.warn(
@@ -122,16 +139,38 @@ export async function handleDomainEvent(
       deps.logger.info({ postId: event.postId, ...result }, 'post fanned out');
       return true;
     }
+    case 'message.created': {
+      const event = envelope.payload as Parameters<typeof pushNewMessage>[3];
+      const m = deps.moderation;
+      if (!m || !event?.messageId || !event.recipientId)
+        throw new PermanentDeliveryError('malformed message event');
+      if (!deps.push) return false;
+      // Log ids and counts only: never message text or push tokens.
+      const result = await pushNewMessage(m.db, deps.push, deps.realtime, event);
+      deps.logger.info({ messageId: event.messageId, ...result }, 'message push processed');
+      return true;
+    }
+    case 'match.created':
+    case 'message_request.created':
+    case 'message_request.accepted': {
+      const m = deps.moderation;
+      if (!m || !deps.push) return false;
+      const sent = await pushSocialEvent(
+        m.db,
+        deps.push,
+        name,
+        (envelope.payload ?? {}) as Record<string, unknown>,
+      );
+      deps.logger.info({ event: name, sent }, 'push processed');
+      return true;
+    }
     case 'post.commented':
     case 'post.reported':
     case 'user.followed':
     case 'friend_request.created':
     case 'friend_request.accepted':
-    case 'message_request.created':
-    case 'message_request.accepted':
-    case 'match.created':
     case 'match.super_liked':
-      // In-app and push notifications for these arrive with messaging (Phase 7).
+      // In-app notifications for these arrive with the notifications work (later phase).
       deps.logger.info({ event: name }, 'social event recorded (notifications pending)');
       return false;
     case 'verification.requested':

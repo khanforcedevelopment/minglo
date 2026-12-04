@@ -12,6 +12,7 @@ import { applyLocale } from '@/i18n';
 import { api, useApiHealth } from '@/lib/api';
 import { env } from '@/lib/env';
 import { type ThemePreference, usePreferences } from '@/stores/preferences';
+import { unregisterPush } from '@/lib/push';
 import { signOutLocally } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -31,6 +32,7 @@ export default function Settings() {
 
   const logout = async () => {
     // Revoke server-side first (best effort), then always clear local tokens.
+    await unregisterPush();
     await api.auth.logout().catch(() => undefined);
     await signOutLocally();
     router.replace('/(auth)/welcome');

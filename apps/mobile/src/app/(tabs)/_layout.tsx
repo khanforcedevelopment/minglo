@@ -2,6 +2,8 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
 import { TabBar } from '@/components/TabBar';
+import { useRealtimeMessaging } from '@/lib/messaging';
+import { usePushRegistration } from '@/lib/push';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -9,6 +11,8 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const status = useSession((s) => s.status);
+  useRealtimeMessaging();
+  usePushRegistration();
   // The main app requires a signed-in account.
   if (status !== 'signedIn') return <Redirect href="/(auth)/welcome" />;
   return (

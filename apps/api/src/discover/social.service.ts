@@ -13,6 +13,7 @@ import { insertOutboxEvent } from '../auth/db';
 import { AppError, Errors } from '../common/app-error';
 import { PG_POOL } from '../infra/tokens';
 import { MatchSettingsService } from '../match/settings.service';
+import { insertMessageIn, openConversationIn } from '../messaging/sql';
 import { FeaturesService } from '../profiles/features.service';
 import { ProfileService } from '../profiles/profile.service';
 import { decodeKeyset, encodeKeyset, toPerson, utcDay } from './people';
@@ -346,22 +347,40 @@ export class SocialService {
     await this.features.require('discover.enabled');
     const next = { accept: 'accepted', decline: 'declined', cancel: 'cancelled' }[action];
     const who = action === 'cancel' ? 'sender_id' : 'recipient_id';
-    const { rows } = await this.pool.query<{ sender_id: string; recipient_id: string }>(
-      `UPDATE message_requests SET status = $3, responded_at = now()
-        WHERE id = $1 AND ${who} = $2 AND status = 'pending'
-        RETURNING sender_id, recipient_id`,
-      [requestId, userId, next],
-    );
-    const r = rows[0];
-    if (!r) throw new AppError(404, 'REQUEST_NOT_FOUND', 'Request not found.');
-    if (action === 'accept') {
-      await insertOutboxEvent(this.pool, {
+    await withTransaction(this.pool, async (tx) => {
+      const { rows } = await tx.query<{ sender_id: string; recipient_id: string; body: string }>(
+        `UPDATE message_requests SET status = $3, responded_at = now()
+          WHERE id = $1 AND ${who} = $2 AND status = 'pending'
+          RETURNING sender_id, recipient_id, body`,
+        [requestId, userId, next],
+      );
+      const r = rows[0];
+      if (!r) throw new AppError(404, 'REQUEST_NOT_FOUND', 'Request not found.');
+      if (action !== 'accept') return;
+      // Accepting opens the conversation, with the request as its first message.
+      const conversationId = await openConversationIn(tx, r.sender_id, r.recipient_id, 'request');
+      await insertMessageIn(tx, {
+        conversationId,
+        senderId: r.sender_id,
+        kind: 'text',
+        body: r.body,
+      });
+      await tx.query('UPDATE message_requests SET conversation_id = $2 WHERE id = $1', [
+        requestId,
+        conversationId,
+      ]);
+      await insertOutboxEvent(tx, {
         aggregateType: 'message_request',
         aggregateId: requestId,
         eventType: 'message_request.accepted',
-        payload: { requestId, senderId: r.sender_id, recipientId: r.recipient_id },
+        payload: {
+          requestId,
+          senderId: r.sender_id,
+          recipientId: r.recipient_id,
+          conversationId,
+        },
       });
-    }
+    });
   }
 
   async messageRequests(userId: string, box: Box): Promise<MessageRequestItem[]> {

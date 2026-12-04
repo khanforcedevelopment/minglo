@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale, Text } from '@/components/ui';
+import { useUnreadCount } from '@/lib/messaging';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const ICONS: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
@@ -21,11 +22,13 @@ function TabItem({
   focused,
   label,
   name,
+  badge,
   onPress,
 }: {
   focused: boolean;
   label: string;
   name: string;
+  badge?: number;
   onPress: () => void;
 }) {
   const { colors, gradients, motion } = useTheme();
@@ -40,7 +43,7 @@ function TabItem({
       haptic="selection"
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
+      accessibilityLabel={badge ? `${label}, ${badge}` : label}
       style={styles.item}
       testID={`tab-${name}`}
     >
@@ -58,6 +61,13 @@ function TabItem({
           size={22}
           color={focused ? colors.textOnBrand : colors.tabIconInactive}
         />
+        {badge ? (
+          <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+            <Text variant="caption" tone="onBrand" style={styles.badgeText}>
+              {badge > 99 ? '99+' : badge}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <Text
         variant="caption"
@@ -78,6 +88,7 @@ function TabItem({
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { colors, radii, scheme } = useTheme();
   const insets = useSafeAreaInsets();
+  const unread = useUnreadCount();
   return (
     <View
       style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 10) }]}
@@ -100,6 +111,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               name={route.name}
               label={label}
               focused={focused}
+              badge={route.name === 'messages' ? unread : undefined}
               onPress={() => {
                 const event = emitter.emit({
                   type: 'tabPress',
@@ -128,4 +140,16 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   iconWrap: { width: 46, height: 30, alignItems: 'center', justifyContent: 'center' },
   pill: { flex: 1, borderRadius: 15 },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: 2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 10, lineHeight: 12 },
 });

@@ -27,20 +27,25 @@
 
 - **API social integration** (`apps/api/test/social.integration.test.ts`): flag gating; visibility for public, followers, friends, private and blocked; hybrid home feed (fan-out, read-time merge) and communities incl. not-a-member; reactions, comments and replies, hashtags, mentions, shares, saves, edit, delete, contact-info rejection; photo post pending until approved; trending and reporting threshold; rewards flags, check-in, points and opt-in rankings.
 
-## Latest results (2026-12-04, Phase 6, sandbox container, real runs)
+- **API messaging integration** (`apps/api/test/messaging.integration.test.ts`): flag gating and who may talk; one conversation per pair; outsiders get 404; concurrent retries with one `clientId` store one message; `before`/`after` sequence paging; realtime frames on Redis; unread counts, receipts and reciprocal read receipts; block (404, typing key removed, unblock does not restore contact); message request accept opens the chat; photo hidden until approved; replies, reactions, unsend; search, archive, mute, delete for me; duplicate-text spam limit and input validation; reports with evidence and `alsoBlock`; push token registration.
+- **Worker messaging integration**: chat media approval, push skipped when online or muted, invalid push token removal, match push, partition maintenance, idempotency key cleanup.
+- **Realtime**: per-user fan-out across devices through the event bus and unsubscribe on last close; typing relayed only between members.
+- **Mobile**: message cache upsert and ordering, receipts and typing events, socket auth/backoff/resync, notification routing, message bubble states.
 
-| Suite                                                                       | Result                                                           |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 19 passed                               |
-| api / realtime / worker (unit)                                              | 7 / 8 / 12 passed (worker integration tests skipped in unit run) |
-| mobile (Jest)                                                               | 26 passed (incl. post card, feed cache helpers)                  |
-| integration: database + Redis                                               | 10 passed                                                        |
-| integration: API (real Postgres + Redis)                                    | 44 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social)  |
-| integration: worker                                                         | 7 passed (incl. fan-out, feed trim, post media approval)         |
-| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                            |
-| builds                                                                      | 13/13; Android Hermes bundle export OK                           |
-| `pnpm audit --prod --audit-level high`                                      | no high/critical (7 moderate, transitive)                        |
+## Latest results (2026-12-04, Phase 7, sandbox container, real runs)
+
+| Suite                                                                       | Result                                                                        |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 19 passed                                            |
+| api / realtime / worker (unit)                                              | 7 / 10 / 12 passed (worker integration tests skipped in unit run)             |
+| mobile (Jest)                                                               | 35 passed (incl. messaging cache, socket client, bubbles)                     |
+| integration: database + Redis                                               | 10 passed                                                                     |
+| integration: API (real Postgres + Redis)                                    | 54 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social, 10 messaging) |
+| integration: worker                                                         | 8 passed (incl. push, chat media approval, partitions)                        |
+| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                                         |
+| builds                                                                      | 13/13; Android Hermes bundle export OK                                        |
+| `pnpm audit --prod --audit-level high`                                      | no high/critical (7 moderate, transitive)                                     |
 
 The profiles integration suite covers: editing and completion %, contact-info rejection, photo upload through a signed URL with crop and EXIF/GPS removal, visibility only after approval, tampered signed URLs, wrong type / oversized / non-image uploads, the 9-photo limit, reorder and delete, duplicate photos, privacy (pause, incognito, hidden distance, bucketed distance, hidden online status), share links and revoke, the verification badge (trigger refuses a badge without an approved request; selfie challenge, submission and decision), intro video duration and metadata stripping.
 
-**Not run:** native Android/iOS builds, tests on a physical device (camera, picker, location), the S3 driver against a real bucket, real moderation or ID providers, end-to-end UI automation, staging load tests.
+**Not run:** native Android/iOS builds, real push delivery (no EAS project or FCM/APNs keys), voice recording and video playback on a device, two phones chatting live, tests on a physical device (camera, picker, location), the S3 driver against a real bucket, real moderation or ID providers, end-to-end UI automation, staging load tests.

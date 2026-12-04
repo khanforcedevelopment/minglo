@@ -427,27 +427,36 @@ export const promptAnswersSchema = z.object({
     ),
 });
 
-export const uploadKindSchema = z.enum(['photo', 'video', 'selfie']);
+export const uploadKindSchema = z.enum(['photo', 'video', 'selfie', 'voice']);
 /** HEIC is converted to JPEG on the device before upload. */
 export const imageContentTypeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp']);
 export const videoContentTypeSchema = z.enum(['video/mp4', 'video/quicktime']);
+/** Voice notes are AAC in an MP4 container (.m4a). */
+export const audioContentTypeSchema = z.enum(['audio/mp4']);
+export const VOICE_NOTE_MAX_BYTES = 5 * 1024 * 1024;
 
 export const createUploadSchema = z
   .object({
     kind: uploadKindSchema,
-    contentType: z.union([imageContentTypeSchema, videoContentTypeSchema]),
+    contentType: z.union([imageContentTypeSchema, videoContentTypeSchema, audioContentTypeSchema]),
     byteSize: z.number().int().min(1),
   })
   .superRefine((v, ctx) => {
-    const isVideo = v.contentType.startsWith('video/');
-    if ((v.kind === 'video') !== isVideo) {
+    const family = v.contentType.split('/')[0];
+    const expected = v.kind === 'video' ? 'video' : v.kind === 'voice' ? 'audio' : 'image';
+    if (family !== expected) {
       ctx.addIssue({
         code: 'custom',
         path: ['contentType'],
         message: 'File type does not match upload kind',
       });
     }
-    const max = v.kind === 'video' ? INTRO_VIDEO_MAX_BYTES : PHOTO_MAX_BYTES;
+    const max =
+      v.kind === 'video'
+        ? INTRO_VIDEO_MAX_BYTES
+        : v.kind === 'voice'
+          ? VOICE_NOTE_MAX_BYTES
+          : PHOTO_MAX_BYTES;
     if (v.byteSize > max) {
       ctx.addIssue({ code: 'custom', path: ['byteSize'], message: 'File is too large' });
     }
@@ -699,6 +708,138 @@ export function extractHashtags(text: string | null | undefined): string[] {
   }
   return [...tags];
 }
+
+/* ----------------------------- Messaging (Phase 7) ----------------------------- */
+
+/** Built-in sticker set (original artwork drawn in the app). */
+export const STICKER_IDS = [
+  'hello_wave',
+  'coffee_date',
+  'big_laugh',
+  'heart_eyes',
+  'high_five',
+  'good_night',
+  'thinking',
+  'party',
+  'thank_you',
+  'miss_you',
+  'hug',
+  'on_fire',
+] as const;
+export const stickerIdSchema = z.enum(STICKER_IDS);
+
+export const MESSAGE_MAX_CHARS = 4000;
+export const MESSAGE_REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥'] as const;
+
+export const sendMessageSchema = z
+  .object({
+    /** Client-generated idempotency key; retries with the same key return the first message. */
+    clientId: z.uuid(),
+    kind: z.enum(['text', 'sticker', 'photo', 'video', 'voice']),
+    body: z.string().trim().min(1).max(MESSAGE_MAX_CHARS).optional(),
+    sticker: stickerIdSchema.optional(),
+    mediaUploadId: z.uuid().optional(),
+    replyToId: z.uuid().optional(),
+  })
+  .strict()
+  .superRefine((m, ctx) => {
+    const need = (ok: boolean, path: string, message: string) => {
+      if (!ok) ctx.addIssue({ code: 'custom', path: [path], message });
+    };
+    if (m.kind === 'text') {
+      need(!!m.body, 'body', 'Write a message');
+      need(!m.sticker && !m.mediaUploadId, 'kind', 'A text message has text only');
+    } else if (m.kind === 'sticker') {
+      need(!!m.sticker, 'sticker', 'Choose a sticker');
+      need(!m.body && !m.mediaUploadId, 'kind', 'A sticker message has a sticker only');
+    } else {
+      need(!!m.mediaUploadId, 'mediaUploadId', 'Attach a file');
+      need(!m.sticker, 'kind', 'Media messages cannot have a sticker');
+      need(m.kind !== 'voice' || !m.body, 'body', 'Voice notes have no caption');
+      if (m.body) need(m.body.length <= 1000, 'body', 'Captions are up to 1000 characters');
+    }
+  });
+
+export const messageReactionSchema = z.object({ emoji: z.enum(MESSAGE_REACTIONS) }).strict();
+
+export const receiptsSchema = z
+  .object({
+    deliveredSeq: z.number().int().min(0).optional(),
+    readSeq: z.number().int().min(0).optional(),
+  })
+  .strict()
+  .refine((r) => r.deliveredSeq !== undefined || r.readSeq !== undefined, {
+    message: 'Send deliveredSeq or readSeq',
+  });
+
+export const conversationSettingsSchema = z
+  .object({
+    archived: z.boolean().optional(),
+    /** Minutes to mute for; 0 unmutes; -1 mutes until turned back on. */
+    muteMinutes: z
+      .number()
+      .int()
+      .min(-1)
+      .max(60 * 24 * 365)
+      .optional(),
+  })
+  .strict();
+
+export const openConversationSchema = z.object({ userId: z.uuid() }).strict();
+export const removePushTokenSchema = z.object({ token: z.string().min(10).max(300) }).strict();
+
+export const messagingSettingsSchema = z.object({ readReceipts: z.boolean() }).strict();
+
+export const conversationListQuerySchema = z
+  .object({
+    cursor: z.string().max(300).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(30),
+    archived: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    q: z.string().trim().min(2).max(50).optional(),
+  })
+  .strict();
+
+export const messageListQuerySchema = z
+  .object({
+    /** Older history: messages with seq < before. */
+    before: z.coerce.number().int().min(1).optional(),
+    /** Sync after reconnecting: messages with seq > after, oldest first. */
+    after: z.coerce.number().int().min(0).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  })
+  .strict()
+  .refine((q) => q.before === undefined || q.after === undefined, {
+    message: 'Use before or after, not both',
+  });
+
+export const pushTokenSchema = z
+  .object({
+    token: z.string().min(10).max(300),
+    platform: z.enum(['android', 'ios']),
+  })
+  .strict();
+
+export const reportMessageSchema = z
+  .object({
+    reason: reportReasonSchema,
+    details: z.string().trim().max(1000).optional(),
+    alsoBlock: z.boolean().default(false),
+  })
+  .strict();
+
+export type SendMessageInput = z.infer<typeof sendMessageSchema>;
+export type ReceiptsInput = z.infer<typeof receiptsSchema>;
+export type ConversationSettingsInput = z.infer<typeof conversationSettingsSchema>;
+export type ConversationListQuery = z.infer<typeof conversationListQuerySchema>;
+export type MessageListQuery = z.infer<typeof messageListQuerySchema>;
+export type PushTokenInput = z.infer<typeof pushTokenSchema>;
+export type ReportMessageInput = z.infer<typeof reportMessageSchema>;
+export type ReportMessageRequest = z.input<typeof reportMessageSchema>;
+export type StickerId = z.infer<typeof stickerIdSchema>;
+export type MessageReactionEmoji = (typeof MESSAGE_REACTIONS)[number];
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type CreatePostRequest = z.input<typeof createPostSchema>;

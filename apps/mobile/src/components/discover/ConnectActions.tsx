@@ -1,5 +1,6 @@
 import type { Relationship } from '@minglo/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -8,6 +9,7 @@ import { Button, GlassCard, Text, TextField } from '@/components/ui';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { DISCOVER_KEY } from '@/lib/discover';
+import { useMessagingEnabled } from '@/lib/messaging';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Follow, favourite, friend and message-request actions for another member. */
@@ -21,6 +23,7 @@ export function ConnectActions({ userId, name }: { userId: string; name: string 
   const [message, setMessage] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState('');
+  const messagingOn = useMessagingEnabled();
 
   const run = async (id: string, action: () => Promise<unknown>, done?: string) => {
     setBusy(id);
@@ -144,7 +147,20 @@ export function ConnectActions({ userId, name }: { userId: string; name: string 
       </View>
 
       <View style={{ marginTop: spacing.md }}>
-        {r.matched ? (
+        {messagingOn && (r.matched || r.friendship === 'friends' || mr?.status === 'accepted') ? (
+          <Button
+            label={t('chat.message')}
+            icon="chatbubble-ellipses"
+            size="sm"
+            loading={busy === 'chat'}
+            onPress={() =>
+              void run('chat', async () => {
+                const c = await api.messaging.open(userId);
+                router.push({ pathname: '/chat/[id]', params: { id: c.id } });
+              })
+            }
+          />
+        ) : r.matched ? (
           <Text variant="caption" tone="muted">
             {t('connect.matchedHint')}
           </Text>

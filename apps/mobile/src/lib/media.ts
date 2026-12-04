@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export type UploadKind = 'photo' | 'video' | 'selfie';
+export type UploadKind = 'photo' | 'video' | 'selfie' | 'voice';
 
 /**
  * Uploads a local file (camera/library URI) to private storage through a
@@ -9,7 +9,8 @@ export type UploadKind = 'photo' | 'video' | 'selfie';
 export async function uploadLocalFile(
   kind: UploadKind,
   uri: string,
-  contentType: 'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4' | 'video/quicktime',
+  contentType:
+    'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4' | 'video/quicktime' | 'audio/mp4',
 ): Promise<string> {
   const file = await fetch(uri);
   const blob = await file.blob();

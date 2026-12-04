@@ -534,3 +534,97 @@ export interface RankingEntry {
   author: PostAuthor;
   score: number;
 }
+
+/* ----------------------------- Messaging (Phase 7) ----------------------------- */
+
+export type MessageKind = 'text' | 'sticker' | 'photo' | 'video' | 'voice' | 'system';
+
+export interface MessageMedia {
+  url: string | null;
+  width: number | null;
+  height: number | null;
+  durationMs: number | null;
+  /** `pending` while being checked; the recipient gets no URL until approved. */
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  seq: number;
+  senderId: string | null;
+  kind: MessageKind;
+  body: string | null;
+  sticker: string | null;
+  media: MessageMedia | null;
+  replyTo: {
+    id: string;
+    senderId: string | null;
+    kind: MessageKind;
+    preview: string | null;
+  } | null;
+  reactions: { emoji: string; userId: string }[];
+  mine: boolean;
+  deleted: boolean;
+  createdAt: string;
+}
+
+export interface MessagePage {
+  items: ChatMessage[];
+  /** For `before` paging: pass as `before` to load older messages. */
+  nextBefore: number | null;
+  /** For `after` sync: true when more newer messages remain. */
+  hasMore: boolean;
+}
+
+export interface ConversationPeer {
+  userId: string;
+  displayName: string;
+  verified: boolean;
+  photoUrl: string | null;
+  activity: ActivityStatus | null;
+  /** False when the member paused, left, or is otherwise unavailable. */
+  available: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  peer: ConversationPeer;
+  origin: 'match' | 'request' | 'friend';
+  lastMessage: {
+    seq: number;
+    kind: MessageKind;
+    preview: string | null;
+    senderId: string | null;
+    createdAt: string;
+  } | null;
+  lastSeq: number;
+  unreadCount: number;
+  archived: boolean;
+  mutedUntil: string | null;
+  /** The peer's read/delivered cursors; null when either side turned read receipts off. */
+  peerReadSeq: number | null;
+  peerDeliveredSeq: number;
+  canMessage: boolean;
+}
+
+export interface ConversationPage {
+  items: Conversation[];
+  nextCursor: string | null;
+}
+
+/** Frames the realtime gateway pushes to connected devices (protocol v1). */
+export type RealtimeEvent =
+  | { type: 'message.new'; data: ChatMessage }
+  | { type: 'message.updated'; data: ChatMessage }
+  | {
+      type: 'receipt';
+      data: {
+        conversationId: string;
+        userId: string;
+        deliveredSeq: number;
+        readSeq: number | null;
+      };
+    }
+  | { type: 'typing'; data: { conversationId: string; userId: string; typing: boolean } }
+  | { type: 'conversation.updated'; data: { conversationId: string } };

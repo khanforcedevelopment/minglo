@@ -16,11 +16,12 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
+  'audio/mp4': 'm4a',
 };
 
 export interface ConsumedUpload {
   id: string;
-  kind: 'photo' | 'video' | 'selfie';
+  kind: 'photo' | 'video' | 'selfie' | 'voice';
   contentType: string;
   objectKey: string;
   body: Buffer;

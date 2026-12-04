@@ -23,6 +23,7 @@ import {
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { DISCOVER_KEY, useDiscoverEnabled } from '@/lib/discover';
+import { useMessagingEnabled } from '@/lib/messaging';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const TABS = ['visitors', 'requests', 'friends', 'following', 'followers', 'favourites'] as const;
@@ -152,6 +153,7 @@ function Requests() {
   const { spacing } = useTheme();
   const qc = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
+  const messagingOn = useMessagingEnabled();
   const friends = useQuery({
     queryKey: [...DISCOVER_KEY, 'friend-requests'],
     queryFn: () => api.discover.friendRequests('incoming'),
@@ -193,7 +195,12 @@ function Requests() {
             body={r.body}
             onAccept={() =>
               void act(
-                api.discover.respondMessageRequest(r.id, 'accept'),
+                api.discover.respondMessageRequest(r.id, 'accept').then(async () => {
+                  // Accepting starts the chat with their first message in it.
+                  if (!messagingOn) return;
+                  const c = await api.messaging.open(r.person.userId);
+                  router.push({ pathname: '/chat/[id]', params: { id: c.id } });
+                }),
                 t('connections.messageAccepted'),
               )
             }
