@@ -1971,6 +1971,687 @@
           "discover"
         ]
       }
+    },
+    "/v1/feed": {
+      "get": {
+        "operationId": "SocialController_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Home feed: people you follow, friends, your communities and you",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/feed/trending": {
+      "get": {
+        "operationId": "SocialController_trending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trending public posts from the last 48 hours",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/hashtags/trending": {
+      "get": {
+        "operationId": "SocialController_trendingTags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Most used hashtags in the last 48 hours",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/hashtags/{tag}/posts": {
+      "get": {
+        "operationId": "SocialController_hashtag",
+        "parameters": [
+          {
+            "name": "tag",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Posts with a hashtag",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/communities": {
+      "get": {
+        "operationId": "SocialController_communities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Interest communities, yours first",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/communities/{slug}/membership": {
+      "put": {
+        "operationId": "SocialController_join",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join a community",
+        "tags": [
+          "social"
+        ]
+      },
+      "delete": {
+        "operationId": "SocialController_leave",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave a community",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/communities/{slug}/posts": {
+      "get": {
+        "operationId": "SocialController_communityPosts",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Posts in a community",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/users/{userId}/posts": {
+      "get": {
+        "operationId": "SocialController_byAuthor",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A member's posts you are allowed to see",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/saved-posts": {
+      "get": {
+        "operationId": "SocialController_saved",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your saved posts",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts": {
+      "post": {
+        "operationId": "SocialController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a text, photo (up to 10) or short video post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{id}": {
+      "get": {
+        "operationId": "SocialController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One post",
+        "tags": [
+          "social"
+        ]
+      },
+      "patch": {
+        "operationId": "SocialController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your post text or visibility",
+        "tags": [
+          "social"
+        ]
+      },
+      "delete": {
+        "operationId": "SocialController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{id}/share": {
+      "post": {
+        "operationId": "SocialController_share",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Share someone's public post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{id}/reaction": {
+      "put": {
+        "operationId": "SocialController_react",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Like or react to a post",
+        "tags": [
+          "social"
+        ]
+      },
+      "delete": {
+        "operationId": "SocialController_unreact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove your reaction",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{id}/saved": {
+      "put": {
+        "operationId": "SocialController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a post",
+        "tags": [
+          "social"
+        ]
+      },
+      "delete": {
+        "operationId": "SocialController_unsave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a saved post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{id}/report": {
+      "post": {
+        "operationId": "SocialController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{id}/comments": {
+      "get": {
+        "operationId": "SocialController_comments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comments, oldest first",
+        "tags": [
+          "social"
+        ]
+      },
+      "post": {
+        "operationId": "SocialController_comment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comment, or reply to a comment",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/comments/{id}": {
+      "delete": {
+        "operationId": "SocialController_deleteComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your comment, or a comment on your post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/rewards": {
+      "get": {
+        "operationId": "SocialController_rewardsSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Points, streak, achievements and ranking opt-in",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/rewards/check-in": {
+      "post": {
+        "operationId": "SocialController_checkIn",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Daily check-in (flag rewards.dailyCheckIn)",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/rewards/settings": {
+      "put": {
+        "operationId": "SocialController_rewardSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Opt in or out of popularity rankings",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/rankings": {
+      "get": {
+        "operationId": "SocialController_rankings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Weekly popularity among members who opted in (flag social.rankings)",
+        "tags": [
+          "social"
+        ]
+      }
     }
   },
   "info": {

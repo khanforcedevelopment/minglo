@@ -1,6 +1,6 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 5)._
+_Last updated: 2026-12-04 (end of Phase 6)._
 
 ## Not implemented (by design, later phases)
 
@@ -59,6 +59,18 @@ _Last updated: 2026-12-04 (end of Phase 5)._
 - **Search** covers display names (prefix and fuzzy) and exact interest names; no full-text search over bios.
 - **Free plan sees the latest 3 visitors**; seeing all needs a plan with `canSeeAllVisitors` (billing is Phase 10).
 - Discover screens were checked by type-checking, lint and component tests only; no screenshots or device run this phase.
+
+## Phase 6 (social) gaps
+
+- **`social.feed` is off** by default; the optional `rewards.dailyCheckIn`, `social.achievements` and `social.rankings` flags are off too.
+- **Mini-games are not built**; the `social.miniGames` flag exists and the app shows them as not available.
+- **Video posts cannot be played in the app yet** (no player library added; the card shows length and a note). No transcoding or thumbnails; videos are the uploaded MP4 with metadata stripped.
+- **Media moderation uses the dev provider** (auto-approve in development); a real provider is still needed (owner to-do).
+- **Hashtags are ASCII only** (`a–z`, `0–9`, `_`); tags in Arabic or Urdu script are not indexed yet.
+- **Mentions** are by user id from the client; the app has no mention picker yet, so mentions are only shown as highlighted text.
+- **No notifications** for reactions, comments, mentions or shares yet (outbox events are written).
+- **Member profiles do not list posts in the app yet**; the API route `GET /v1/users/:userId/posts` exists.
+- Social screens were checked by type-checking, lint and component tests only; no screenshots or device run this phase.
 
 ## Verification gaps
 

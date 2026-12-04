@@ -148,7 +148,7 @@ describe('moderation events', () => {
   });
 
   it('auto-approves only with dev_auto_approve in development/test', async () => {
-    const db = { query: vi.fn(async () => ({ rowCount: 1 })) };
+    const db = { query: vi.fn(async () => ({ rows: [] as never[], rowCount: 1 })) };
     const base = {
       sealingKey,
       email: { name: 'x', send: vi.fn() },
@@ -176,7 +176,7 @@ describe('moderation events', () => {
   });
 
   it('never auto-approves verification requests', async () => {
-    const db = { query: vi.fn(async () => ({ rowCount: 1 })) };
+    const db = { query: vi.fn(async () => ({ rows: [] as never[], rowCount: 1 })) };
     const deps = {
       sealingKey,
       email: { name: 'x', send: vi.fn() },

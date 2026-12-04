@@ -25,17 +25,19 @@
 
 - **API discover integration** (`apps/api/test/discover.integration.test.ts`): flag gating, nearby distance order and privacy rules (hidden, blocked, incognito, no photo, friends-only mode), cache with fresh block checks, needs-location, pagination without duplicates, country/age/online/new filters, cursor tampering, shared-interest ranking, search, visitors (privacy, free vs paid), follows, favourites, friend requests (auto-accept, cool-down, policy), block cleanup, message requests (consent, contact-info filter, settings, configurable daily limit).
 
-## Latest results (2026-12-04, Phase 5, sandbox container, real runs)
+- **API social integration** (`apps/api/test/social.integration.test.ts`): flag gating; visibility for public, followers, friends, private and blocked; hybrid home feed (fan-out, read-time merge) and communities incl. not-a-member; reactions, comments and replies, hashtags, mentions, shares, saves, edit, delete, contact-info rejection; photo post pending until approved; trending and reporting threshold; rewards flags, check-in, points and opt-in rankings.
+
+## Latest results (2026-12-04, Phase 6, sandbox container, real runs)
 
 | Suite                                                                       | Result                                                           |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 16 passed                               |
+| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 19 passed                               |
 | api / realtime / worker (unit)                                              | 7 / 8 / 12 passed (worker integration tests skipped in unit run) |
-| mobile (Jest)                                                               | 21 passed (incl. match deck and discover tile)                   |
+| mobile (Jest)                                                               | 26 passed (incl. post card, feed cache helpers)                  |
 | integration: database + Redis                                               | 10 passed                                                        |
-| integration: API (real Postgres + Redis)                                    | 37 passed (13 auth, 7 profiles, 10 match, 7 discover)            |
-| integration: worker                                                         | 5 passed (incl. match and discover cleanup)                      |
-| lint + typecheck + test                                                     | 53/53 Turbo tasks green; Prettier clean                          |
+| integration: API (real Postgres + Redis)                                    | 44 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social)  |
+| integration: worker                                                         | 7 passed (incl. fan-out, feed trim, post media approval)         |
+| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                            |
 | builds                                                                      | 13/13; Android Hermes bundle export OK                           |
 | `pnpm audit --prod --audit-level high`                                      | no high/critical (7 moderate, transitive)                        |
 

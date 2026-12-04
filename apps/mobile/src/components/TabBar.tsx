@@ -11,6 +11,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 const ICONS: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
   match: ['flame', 'flame-outline'],
   discover: ['compass', 'compass-outline'],
+  feed: ['newspaper', 'newspaper-outline'],
   live: ['radio', 'radio-outline'],
   messages: ['chatbubbles', 'chatbubbles-outline'],
   profile: ['person-circle', 'person-circle-outline'],

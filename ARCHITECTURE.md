@@ -45,6 +45,12 @@ Daily limits and premium features come from `defaultTierLimits` in `@minglo/conf
 
 Each Discover page is one SQL statement whose shape depends on the sort: recently active (keyset on `last_active_at, id`), newest (keyset on the time-ordered UUID v7 id), distance (PostGIS radius, keyset on whole kilometres and id) and recommended (bounded pool of 1000 most recently active, scored by shared interests, goal, proximity, activity, completion, verification and boosts, keyset on score with a snapshot time). Dating mode applies both people's gender and age preferences; friendship mode does not. The id list of each page is cached in Redis for `discover.cacheSeconds`; profiles are hydrated through `ProfileService.getManyPublic` on every request.
 
+## Social feed (Phase 6)
+
+The home feed is hybrid. When a post is created the API writes a `post.created` outbox event; the worker fans the post out into `feed_items` for every follower (one `INSERT ... SELECT`). Authors with more than `social.fanoutMaxFollowers` followers are recorded in `feed_pull_authors` instead, and their posts are merged in at read time together with your own posts and your communities. The feed query keysets on the time-ordered post id and applies one shared visibility predicate (`VISIBLE_POST` in `apps/api/src/social/sql.ts`: audience, blocks both ways, incognito, author active and not paused, moderation approved; authors always see their own posts). The worker removes `feed_items` for deleted posts and posts older than 60 days (older posts are still reachable on profiles, hashtags and communities).
+
+Posts with media start as `pending`; each file goes through the same moderation event as profile media and the post becomes visible when every file is approved. Trending ranks the last 48 hours by `(reactions + 2·comments + 3·shares + 1) / (age_h + 2)^1.5`, caches the top 200 ids in Redis for 120 s and filters per viewer at read time. Rewards (check-in, achievements, rankings) are optional, behind their own flags, and award non-cash points through an append-only ledger.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).

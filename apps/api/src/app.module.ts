@@ -5,6 +5,7 @@ import { HealthModule } from './health/health.module';
 import { InfraModule } from './infra/infra.module';
 import { DiscoverModule } from './discover/discover.module';
 import { MatchModule } from './match/match.module';
+import { SocialModule } from './social/social.module';
 import { ProfilesModule } from './profiles/profiles.module';
 
 /**
@@ -21,6 +22,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     ProfilesModule,
     MatchModule,
     DiscoverModule,
+    SocialModule,
   ],
 })
 export class AppModule {}

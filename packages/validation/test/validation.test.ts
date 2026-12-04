@@ -17,6 +17,9 @@ import {
   phoneSchema,
   profileSetupSchema,
   registrationSchema,
+  commentSchema,
+  createPostSchema,
+  extractHashtags,
 } from '../src/index';
 
 function yearsAgo(years: number, extraDays = 0): string {
@@ -197,5 +200,31 @@ describe('discover query', () => {
     expect(discoverQuerySchema.safeParse({ section: 'everyone' }).success).toBe(false);
     expect(discoverQuerySchema.safeParse({ ageMin: '40', ageMax: '30' }).success).toBe(false);
     expect(discoverQuerySchema.safeParse({ admin: 'true' }).success).toBe(false);
+  });
+});
+
+describe('social schemas', () => {
+  it('needs text or media and caps attachments', () => {
+    expect(createPostSchema.safeParse({}).success).toBe(false);
+    expect(createPostSchema.safeParse({ body: '   ' }).success).toBe(false);
+    const ok = createPostSchema.parse({ body: 'Hello' });
+    expect(ok.visibility).toBe('public');
+    expect(ok.mediaUploadIds).toEqual([]);
+    const ids = Array.from({ length: 11 }, () => '0190a1b2-0000-7000-8000-000000000001');
+    expect(createPostSchema.safeParse({ mediaUploadIds: ids }).success).toBe(false);
+    expect(createPostSchema.safeParse({ body: 'x', visibility: 'secret' }).success).toBe(false);
+    expect(createPostSchema.safeParse({ body: 'x', authorId: 'someone' }).success).toBe(false);
+  });
+
+  it('extracts lowercase hashtags once, ignoring number-only tags', () => {
+    expect(extractHashtags('Chai #Karachi #karachi #2024 #chai_time')).toEqual([
+      'karachi',
+      'chai_time',
+    ]);
+  });
+
+  it('limits comments', () => {
+    expect(commentSchema.safeParse({ body: '' }).success).toBe(false);
+    expect(commentSchema.safeParse({ body: 'x'.repeat(1001) }).success).toBe(false);
   });
 });

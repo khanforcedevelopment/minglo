@@ -1,6 +1,24 @@
 # Progress
 
-## Phase 5 — Minglo Discover · status: complete (2026-12-04, standing owner approval)
+## Phase 6 — Social networking and community · status: complete (2026-12-04, standing owner approval)
+
+### Done
+
+- Migration 9: communities, posts, media, reactions, comments, hashtags, mentions, saved posts, feed fan-out tables, post reports, optional rewards tables.
+- API: hybrid home feed, trending posts and hashtags, hashtag and community pages, posts (text, up to 10 photos or a 60 s video) with visibility controls, reactions, comments and replies, shares, saves, reports; optional check-in, achievements and opt-in rankings behind flags.
+- Worker: fan-out on write with read-time merge for popular authors, post media approval, feed trimming.
+- Mobile: Feed tab (Following, Trending, Communities), composer, post detail with comments, hashtag and community pages, saved posts, rewards screen; 6 locales.
+- Tests: 7 social integration tests, 2 worker integration tests, validation and mobile tests.
+
+### Session log
+
+- 2026-12-04: Phase 6 implemented. Fixed during the session: a migration I edited before it was committed (local DB reset), worker test mocks, an unused import. Mobile tests needed a router mock and a React Query client without cache timers.
+
+### Next
+
+Phase 7 (real-time messaging).
+
+## Phase 5 — Minglo Discover · status: merged (PR #7, 2026-12-04)
 
 ### Done
 

@@ -70,6 +70,15 @@ function AppStack() {
           name="discover-filters"
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
+        <Stack.Screen
+          name="compose"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen name="post/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="hashtag/[tag]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="community/[slug]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="saved-posts" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="rewards" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <OfflineBanner />
     </>

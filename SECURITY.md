@@ -62,6 +62,13 @@
 - **Blocks** remove follows, favourites, friendships, visits and pending requests between the two people.
 - **Caching** stores only id lists for 60 seconds; profiles are re-checked on every request, so a new block or privacy change applies immediately.
 
+## Social (Phase 6)
+
+- **Audience controls** on every post (everyone, followers, friends, only me), enforced by one SQL predicate used by every list and single read; blocked members never see each other's posts or comments. Shares can only point at public posts by someone else.
+- **Moderation**: photos and videos are re-encoded/stripped like profile media and stay invisible to others until approved. Text with contact details is rejected. Reports are one per person per post; enough distinct reports send a post back to review. Hourly post limits and per-minute comment and reaction limits.
+- **No automated or fake accounts**: there are no bot posters or seeded social content; synthetic data stays dev-only.
+- **Rewards** are collectible points with no cash value. Popularity rankings are opt-in and off by default.
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
