@@ -1,11 +1,11 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 9)._
+_Last updated: 2026-12-04 (end of Phase 10)._
 
 ## Not implemented (by design, later phases)
 
 - Live (Phase 9) is real but behind `live.enabled` and an empty country allow-list. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
-- Subscription and wallet screens are previews; purchase buttons are disabled. No billing integration.
+- Memberships (Phase 10) are real but behind `payments.subscriptions` and need RevenueCat keys; the wallet screen is still a preview until Phase 11.
 - Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
 - Terraform is a scaffold (provider pins only, no resources).
@@ -91,6 +91,18 @@ _Last updated: 2026-12-04 (end of Phase 9)._
 - **Never run with a real Agora project or on phones**: tokens are verified by decoding them in tests, but no real two-device call, network switch, Bluetooth headset or reconnect was tried.
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
+
+## Phase 10 (memberships) gaps
+
+- **Purchases are off**: `payments.subscriptions` and `payments.promoCodes` are off, and no RevenueCat project, App Store Connect or Google Play products exist yet. Until the owner creates them and sets the keys, the paywall shows plans and says purchases are not available.
+- **Never run against real RevenueCat or the stores**: the webhook and REST handling follow RevenueCat's documented event fields and were tested with signed sample events and a local stand-in for the REST API. The REST v1 subscriber field names come from RevenueCat's docs and need a real sandbox purchase to confirm.
+- **Product ids must match**: the 18 default ids (`minglo_gold_monthly` on the App Store, `minglo_gold:monthly` on Google Play, and so on) must be created with the same names in the stores, or updated in `membership_products`.
+- **Prices**: shown only from the store SDK (localized). `last_price_usd` is recorded from production purchase events for finance; there is no server price list.
+- **Promotional offers**: server promo codes work. Store-side promotional and win-back offers and introductory prices are configured in the stores and shown through the SDK; Minglo does not create them.
+- **Profile customization (VIP)** is listed as coming soon and its flag stays off; nothing is built yet.
+- **Upgrades and downgrades** between tiers are applied when the store reports the new period (RENEWAL or INITIAL_PURCHASE); `PRODUCT_CHANGE` events are logged and not acted on.
+- **No admin tools yet**: promo codes, products and failed billing events are managed with SQL until the admin dashboard (Phase 13).
+- **Incognito clean-up runs every 15 minutes**, so a lapsed VIP can stay incognito for up to 15 minutes (plus the 6-hour missed-webhook window when no expiry event arrives).
 
 ## Phase 9 (live) gaps
 

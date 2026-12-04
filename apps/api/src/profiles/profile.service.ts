@@ -25,6 +25,7 @@ import type { Redis } from 'ioredis';
 import { AppError, Errors } from '../common/app-error';
 import { RiskService } from '../auth/risk.service';
 import { API_ENV, PG_POOL, REDIS } from '../infra/tokens';
+import { MatchSettingsService } from '../match/settings.service';
 import { refreshCompletion } from './completion';
 import { FeaturesService } from './features.service';
 import { PhotosService } from './photos.service';
@@ -89,6 +90,7 @@ export class ProfileService {
     private readonly photos: PhotosService,
     private readonly risk: RiskService,
     private readonly features: FeaturesService,
+    private readonly tiers: MatchSettingsService,
   ) {}
 
   /* --------------------------------- reads --------------------------------- */
@@ -268,6 +270,14 @@ export class ProfileService {
   }
 
   async updatePrivacy(userId: string, input: PrivacyUpdateInput): Promise<PrivacySettings> {
+    if (input.incognito === true) {
+      const { limits } = await this.tiers.limitsOf(this.pool, userId);
+      if (!limits.advancedPrivacy) {
+        throw Errors.forbidden('PREMIUM_REQUIRED', 'Incognito mode is part of Minglo VIP.', {
+          feature: 'incognito',
+        });
+      }
+    }
     await withTransaction(this.pool, async (tx) => {
       await tx.query(
         `UPDATE user_preferences

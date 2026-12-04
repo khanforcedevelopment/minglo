@@ -1,5 +1,24 @@
 # Progress
 
+## Phase 10 — Premium memberships · status: complete (2026-12-04, standing owner approval)
+
+### Done
+
+- Migration 13: membership products (18 default store ids), store subscriptions, billing events, promo offers and redemptions; settings for sandbox purchases, extra grace hours and exclusive features; `payments.promoCodes` and `membership.profileCustomization` flags (off).
+- API: membership status, products, sync/restore through the RevenueCat REST API, promo codes, and a verified, idempotent RevenueCat webhook (purchase, renewal, trial, cancel, uncancel, expiry, refund, refund reversal, billing issue with grace, pause, transfer). The app never reports its own purchases.
+- Tier perks: priority discovery for VIP in Match ranking; incognito gated by advanced privacy; exclusive feature keys per tier.
+- Worker: billing sweep (missed expiries, incognito clean-up).
+- Mobile: paywall with store prices, periods, buy, restore, manage, promo codes and plan status; `react-native-purchases` 12; Google Play billing permission; 6 locales.
+- Tests: 9 API billing integration tests, 5 webhook verification unit tests, 1 worker test, 2 validation tests, 3 mobile tests; the profiles test now checks the VIP gate for incognito.
+
+### Session log
+
+- 2026-12-04: Phase 10 implemented. Fixed during the session: error body paths in the new tests and a stray lint directive. Also repaired the missing 0.7.0 and 0.8.0 headings in CHANGELOG.md.
+
+### Next
+
+Phase 11 (Minglo Coins and virtual gifts).
+
 ## Phase 9 — Minglo Live · status: complete (2026-12-04, standing owner approval)
 
 ### Done
@@ -17,7 +36,7 @@
 
 ### Next
 
-Phase 10 (premium memberships).
+Phase 10 (premium memberships), done.
 
 ## Phase 8 — Audio and video calling · status: complete (2026-12-04, standing owner approval)
 

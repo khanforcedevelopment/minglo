@@ -38,6 +38,8 @@ export async function createApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: false,
     logger: ['error', 'warn'],
+    // Raw JSON bodies are kept for webhook signature checks (RevenueCat).
+    rawBody: true,
   });
 
   const env = app.get<ApiEnv>(API_ENV);

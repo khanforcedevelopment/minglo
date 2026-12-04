@@ -119,6 +119,27 @@ export const apiEnvSchema = z.object({
     .optional()
     .or(z.literal('').transform(() => undefined)),
   RTC_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  /**
+   * Memberships (RevenueCat). The webhook is refused unless at least one of the
+   * two webhook secrets is set. All three values are server-side only.
+   */
+  REVENUECAT_WEBHOOK_AUTH: z
+    .string()
+    .min(16)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  REVENUECAT_WEBHOOK_SIGNING_SECRET: z
+    .string()
+    .min(16)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  /** Secret REST API key, used to re-check a subscriber after a purchase or restore. */
+  REVENUECAT_SECRET_API_KEY: z
+    .string()
+    .min(8)
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  REVENUECAT_API_URL: z.string().url().default('https://api.revenuecat.com'),
   ...authEnv,
   ...storageEnv,
 });

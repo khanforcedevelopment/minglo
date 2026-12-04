@@ -38,23 +38,26 @@
 
 - **API live integration** (`apps/api/test/live.integration.test.ts`): flag, region, verification and account-age gates; safety rules and contact details in titles; one stream per host; publisher vs subscriber tokens decoded (privileges, channel, uid, 10-minute viewer expiry); discovery tabs, country filter, following and paging; viewer count from heartbeats; comments, hearts and room events; comment hiding and comments off; guest requests, seat limit, guest tokens, removing a guest; mute, unmute and remove with moderation log; blocks hide streams and remove the viewer; report escalation once; capacity and budget stops.
 - **Worker live integration**: silent and overlong streams ended, guest requests closed, usage metered, spending alerts once, moderator termination with log and outbox event.
+- **API billing integration** (`apps/api/test/billing.integration.test.ts`): free tier and product list; webhooks refused without the secret, with a bad HMAC or a stale timestamp; purchase, duplicate delivery, cancel, out-of-order event, expiry; refund revokes at once; Google Play product ids, trials and billing grace; test events, unknown accounts and non-membership products ignored; transfers; restore through a stand-in RevenueCat REST API (request body ignored, no duplicates, sandbox switch); promo codes (flag, once per person, cap, new members only) unlocking VIP incognito; exclusive features per tier.
+- **RevenueCat unit tests** (`apps/api/test/revenuecat.test.ts`): Authorization and HMAC checks, timestamp window, both checks together, subscriber parsing.
+- **Worker billing integration**: missed expiries closed and grants revoked, incognito turned off without VIP, second run changes nothing.
 - **Realtime**: live room membership check, room fan-out, kick drops the removed user, ended stream unsubscribes.
 - **Mobile**: live room events (comments de-duplicated and capped, hearts, stats, guests, end, host decisions), heart batching, count formatting.
 
-## Latest results (2026-12-04, Phase 9, sandbox container, real runs)
+## Latest results (2026-12-04, Phase 10, sandbox container, real runs)
 
-| Suite                                                                       | Result                                                                                         |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 25 passed                                                             |
-| api / realtime / worker (unit)                                              | 7 / 11 / 12 passed (worker integration tests skipped in unit run)                              |
-| mobile (Jest)                                                               | 47 passed (incl. live room events, heart batching, count formatting)                           |
-| integration: database + Redis                                               | 10 passed                                                                                      |
-| integration: API (real Postgres + Redis)                                    | 69 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social, 10 messaging, 7 calls, 8 live) |
-| integration: worker                                                         | 10 passed (incl. calls and live sweeps)                                                        |
-| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                                                          |
-| builds                                                                      | 13/13; Android Hermes bundle export OK                                                         |
-| `pnpm audit --prod --audit-level high`                                      | no high/critical (7 moderate, transitive)                                                      |
+| Suite                                                                       | Result                                                                                                    |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 27 passed                                                                        |
+| api / realtime / worker (unit)                                              | 12 / 11 / 12 passed (incl. RevenueCat webhook verification; worker integration tests skipped in unit run) |
+| mobile (Jest)                                                               | 50 passed (incl. membership catalog matching)                                                             |
+| integration: database + Redis                                               | 10 passed                                                                                                 |
+| integration: API (real Postgres + Redis)                                    | 78 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social, 10 messaging, 7 calls, 8 live, 9 billing) |
+| integration: worker                                                         | 11 passed (incl. calls, live and billing sweeps)                                                          |
+| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                                                                     |
+| builds                                                                      | 13/13; Android Hermes bundle export OK                                                                    |
+| `pnpm audit --prod --audit-level high`                                      | no high/critical (7 moderate, transitive)                                                                 |
 
 The profiles integration suite covers: editing and completion %, contact-info rejection, photo upload through a signed URL with crop and EXIF/GPS removal, visibility only after approval, tampered signed URLs, wrong type / oversized / non-image uploads, the 9-photo limit, reorder and delete, duplicate photos, privacy (pause, incognito, hidden distance, bucketed distance, hidden online status), share links and revoke, the verification badge (trigger refuses a badge without an approved request; selfie challenge, submission and decision), intro video duration and metadata stripping.
 
-**Not run:** real calls and live streams (no Agora project, no device), native Android/iOS builds, real push delivery (no EAS project or FCM/APNs keys), voice recording and video playback on a device, two phones chatting live, tests on a physical device (camera, picker, location), the S3 driver against a real bucket, real moderation or ID providers, end-to-end UI automation, staging load tests.
+**Not run:** real calls and live streams (no Agora project, no device), real store purchases (no RevenueCat project or store products), native Android/iOS builds, real push delivery (no EAS project or FCM/APNs keys), voice recording and video playback on a device, two phones chatting live, tests on a physical device (camera, picker, location), the S3 driver against a real bucket, real moderation or ID providers, end-to-end UI automation, staging load tests.

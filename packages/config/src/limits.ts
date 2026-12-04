@@ -14,6 +14,10 @@ export interface TierLimits {
   dailyMessageRequests: number;
   /** See every profile visitor (free shows the latest few). */
   canSeeAllVisitors: boolean;
+  /** Incognito mode: only people you liked or messaged can find you. */
+  advancedPrivacy: boolean;
+  /** Profile customization (VIP; the feature itself is behind `membership.profileCustomization`). */
+  profileCustomization: boolean;
 }
 
 export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
@@ -28,6 +32,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     priorityDiscovery: false,
     dailyMessageRequests: 10,
     canSeeAllVisitors: false,
+    advancedPrivacy: false,
+    profileCustomization: false,
   },
   plus: {
     dailyLikes: 'unlimited',
@@ -40,6 +46,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     priorityDiscovery: false,
     dailyMessageRequests: 25,
     canSeeAllVisitors: true,
+    advancedPrivacy: false,
+    profileCustomization: false,
   },
   gold: {
     dailyLikes: 'unlimited',
@@ -52,6 +60,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     priorityDiscovery: false,
     dailyMessageRequests: 40,
     canSeeAllVisitors: true,
+    advancedPrivacy: false,
+    profileCustomization: false,
   },
   vip: {
     dailyLikes: 'unlimited',
@@ -64,6 +74,8 @@ export const defaultTierLimits: Record<MembershipTier, TierLimits> = {
     priorityDiscovery: true,
     dailyMessageRequests: 60,
     canSeeAllVisitors: true,
+    advancedPrivacy: true,
+    profileCustomization: true,
   },
 };
 

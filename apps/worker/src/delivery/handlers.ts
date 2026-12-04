@@ -191,6 +191,10 @@ export async function handleDomainEvent(
     case 'calls.spending_alert':
       deps.logger.info({ event: name }, 'live event recorded');
       return true;
+    case 'billing.membership_changed':
+      // Apps refresh their membership on open and after a purchase; nothing to push yet.
+      deps.logger.info({ event: name }, 'membership changed');
+      return true;
     case 'post.commented':
     case 'post.reported':
     case 'user.followed':

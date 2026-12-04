@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from '../app-config/app-config.module';
 import { AuthModule } from '../auth/auth.module';
+import { MatchSettingsService } from '../match/settings.service';
 import { FeaturesService } from './features.service';
 import { MediaController } from './media.controller';
 import { MediaService } from './media.service';
@@ -15,6 +16,7 @@ import { VerificationService } from './verification.service';
   controllers: [ProfilesController, MediaController],
   providers: [
     FeaturesService,
+    MatchSettingsService,
     MediaService,
     PhotosService,
     ProfileService,
@@ -28,6 +30,7 @@ import { VerificationService } from './verification.service';
     StorageService,
     FeaturesService,
     MediaService,
+    MatchSettingsService,
   ],
 })
 export class ProfilesModule {}

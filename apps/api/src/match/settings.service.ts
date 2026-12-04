@@ -16,6 +16,13 @@ export interface MatchSettings {
 
 const CACHE_MS = 60_000;
 
+/** Paid tiers whose members are ranked a little higher in Match. */
+export function priorityTiers(tiers: Record<MembershipTier, TierLimits>): string[] {
+  return (Object.keys(tiers) as MembershipTier[]).filter(
+    (t) => t !== 'free' && tiers[t].priorityDiscovery,
+  );
+}
+
 /**
  * Match and Discover limits and entitlements. Tier limits default to `@minglo/config` and
  * can be overridden per tier in `app_settings` (`limits.tiers`), so daily
