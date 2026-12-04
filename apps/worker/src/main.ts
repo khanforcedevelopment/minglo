@@ -8,6 +8,7 @@ import { type OutboxEnvelope, handleDomainEvent } from './delivery/handlers';
 import { PermanentDeliveryError, createProviders } from './delivery/providers';
 import {
   cleanupAuthArtifacts,
+  cleanupMatchArtifacts,
   cleanupMedia,
   drainStorageDeletions,
   processDueDeletions,
@@ -55,6 +56,11 @@ async function main(): Promise<void> {
     { name: 'auth.cleanup' },
   );
   await systemQueue.upsertJobScheduler(
+    'match-cleanup',
+    { every: 6 * 60 * 60_000 },
+    { name: 'match.cleanup' },
+  );
+  await systemQueue.upsertJobScheduler(
     'media-cleanup',
     { every: 15 * 60_000 },
     { name: 'media.cleanup' },
@@ -90,6 +96,8 @@ async function main(): Promise<void> {
         }
         case 'auth.cleanup':
           return cleanupAuthArtifacts(pool);
+        case 'match.cleanup':
+          return cleanupMatchArtifacts(pool);
         case 'media.cleanup':
           return cleanupMedia(pool);
         case 'storage.drain-deletions': {

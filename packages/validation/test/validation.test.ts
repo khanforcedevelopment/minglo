@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  matchFiltersSchema,
+  reportUserSchema,
+  swipeSchema,
   cursorPaginationSchema,
   dateOfBirthSchema,
   emailSchema,
@@ -142,5 +145,31 @@ describe('auth request schemas', () => {
       forgotPasswordRequestSchema.safeParse({ email: 'a@example.com', phone: '+923001234567' })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('match schemas', () => {
+  const id = '0190a1b2-0000-7000-8000-00000000000a';
+  it('accepts only known swipe actions and rejects extra fields', () => {
+    expect(swipeSchema.safeParse({ targetId: id, action: 'super_like' }).success).toBe(true);
+    expect(swipeSchema.safeParse({ targetId: id, action: 'love' }).success).toBe(false);
+    expect(swipeSchema.safeParse({ targetId: id, action: 'like', match: true }).success).toBe(
+      false,
+    );
+  });
+
+  it('defaults report context and caps details', () => {
+    const r = reportUserSchema.parse({ userId: id, reason: 'spam_scam' });
+    expect(r.context).toBe('profile');
+    expect(r.alsoBlock).toBe(false);
+    expect(
+      reportUserSchema.safeParse({ userId: id, reason: 'other', details: 'x'.repeat(1001) })
+        .success,
+    ).toBe(false);
+  });
+
+  it('limits filter goals', () => {
+    expect(matchFiltersSchema.safeParse({ relationshipGoals: ['long_term'] }).success).toBe(true);
+    expect(matchFiltersSchema.safeParse({ relationshipGoals: ['forever'] }).success).toBe(false);
   });
 });

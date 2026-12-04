@@ -1,6 +1,25 @@
 # Progress
 
-## Phase 3 — Complete user profile system · status: complete, awaiting owner approval (2026-12-03)
+## Phase 4 — Minglo Match · status: complete (2026-12-04, standing owner approval for all phases)
+
+### Done
+
+- Migration 7: swipes, matches (unique ordered pair), blocks, reports, boosts, membership grants, daily quotas, saved filters, discovery indexes, two settings.
+- API: ranked candidates (PostGIS pool + scoring + keyset cursor), swipe with atomic mutual matching, super like, rewind, boost, quota, filters, matches list, unmatch, who liked you, block/unblock/list, report (+ optional block). Tier limits configurable via `limits.tiers`. Everything behind `match.enabled` except safety.
+- Profiles: one shared visibility check for single and batch reads (blocks both ways, incognito visible only to people they liked).
+- Worker: match cleanup job (old quota rows, ended boosts) every 6 h.
+- Mobile: live swipe deck (optimistic, undo on error), Super Like, Rewind, Boost, quota badges, full profile view with unmatch/block/report, match celebration, matches + liked-you screen, discovery filters, blocked list; dev preview kept for when the flag is off; 6 locales.
+- Tests: 10 match integration tests (incl. concurrent like race), worker cleanup test, mobile deck tests, validation tests.
+
+### Session log
+
+- 2026-12-04: Phase 4 implemented. Tests caught: the legacy free-likes setting overriding the new per-tier setting (order fixed in code); two wrong expectations in my own tests (distance bucket, a leftover user from an earlier test) fixed in the tests. Owner gave standing approval for all remaining phases; owner-only tasks go to the owner to-do list.
+
+### Next
+
+Phase 5 (Minglo Discover).
+
+## Phase 3 — Complete user profile system · status: approved and merged (2026-12-04)
 
 ### Done
 
@@ -19,7 +38,7 @@
 
 ### Next
 
-Phase 4 starts only after owner approval.
+Phase 4.
 
 ## Phase 2 — Authentication and account security · status: approved and merged (2026-12-03)
 

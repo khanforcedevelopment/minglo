@@ -1,0 +1,89 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { type Pool, withTransaction } from '@minglo/database';
+import type { BlockedUser } from '@minglo/types';
+import type { ReportUserInput } from '@minglo/validation';
+import { type Queryable, insertOutboxEvent } from '../auth/db';
+import { RiskService } from '../auth/risk.service';
+import { AppError, Errors } from '../common/app-error';
+import { PG_POOL } from '../infra/tokens';
+
+/**
+ * Blocking and reporting. A block is mutual in effect: neither person sees the
+ * other anywhere, and any match between them ends. Reports go to the moderation
+ * queue (admin review in Phase 13).
+ */
+@Injectable()
+export class SafetyService {
+  constructor(
+    @Inject(PG_POOL) private readonly pool: Pool,
+    private readonly risk: RiskService,
+  ) {}
+
+  async block(userId: string, targetId: string): Promise<void> {
+    if (userId === targetId) throw Errors.validation({ userId: 'You cannot block yourself' });
+    await withTransaction(this.pool, (tx) => this.blockIn(tx, userId, targetId));
+  }
+
+  async unblock(userId: string, targetId: string): Promise<void> {
+    await this.pool.query('DELETE FROM user_blocks WHERE blocker_id = $1 AND blocked_id = $2', [
+      userId,
+      targetId,
+    ]);
+  }
+
+  async listBlocked(userId: string): Promise<BlockedUser[]> {
+    const { rows } = await this.pool.query<{
+      blocked_id: string;
+      display_name: string | null;
+      created_at: Date;
+    }>(
+      `SELECT b.blocked_id, p.display_name, b.created_at
+         FROM user_blocks b LEFT JOIN profiles p ON p.user_id = b.blocked_id
+        WHERE b.blocker_id = $1 ORDER BY b.created_at DESC LIMIT 500`,
+      [userId],
+    );
+    return rows.map((r) => ({
+      userId: r.blocked_id,
+      displayName: r.display_name ?? '—',
+      blockedAt: r.created_at.toISOString(),
+    }));
+  }
+
+  async report(userId: string, input: ReportUserInput): Promise<{ reportId: string }> {
+    if (userId === input.userId) throw Errors.validation({ userId: 'You cannot report yourself' });
+    await this.risk.enforce(`report:${userId}`, 20, 86_400, 'REPORT_RATE_LIMITED');
+    return withTransaction(this.pool, async (tx) => {
+      const exists = await tx.query('SELECT 1 FROM users WHERE id = $1', [input.userId]);
+      if (exists.rowCount === 0) throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
+      const { rows } = await tx.query<{ id: string }>(
+        `INSERT INTO user_reports (reporter_id, reported_id, reason, details, context)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [userId, input.userId, input.reason, input.details || null, input.context],
+      );
+      const reportId = rows[0]!.id;
+      await insertOutboxEvent(tx, {
+        aggregateType: 'user_report',
+        aggregateId: reportId,
+        eventType: 'user.reported',
+        payload: { reportId, reportedId: input.userId, reason: input.reason },
+      });
+      if (input.alsoBlock) await this.blockIn(tx, userId, input.userId);
+      return { reportId };
+    });
+  }
+
+  private async blockIn(tx: Queryable, userId: string, targetId: string): Promise<void> {
+    const exists = await tx.query('SELECT 1 FROM users WHERE id = $1', [targetId]);
+    if (exists.rowCount === 0) throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
+    await tx.query(
+      `INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+      [userId, targetId],
+    );
+    const [a, b] = [userId, targetId].sort();
+    await tx.query(
+      `UPDATE matches SET unmatched_at = now(), unmatched_by = $3
+        WHERE user_a = $1 AND user_b = $2 AND unmatched_at IS NULL`,
+      [a, b, userId],
+    );
+  }
+}

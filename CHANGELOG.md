@@ -2,7 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.3.0] — 2026-12-03 — Phase 3: Complete user profile system (pending owner approval)
+## [0.4.0] — 2026-12-04 — Phase 4: Minglo Match
+
+### Added
+
+- Swipes, mutual matches, unmatch, blocks, reports, boosts, membership grants, daily quotas and saved filters (migration 7).
+- Match API with ranked PostGIS candidates and cursor pagination; safety API for blocks and reports.
+- Mobile live swipe deck, match celebration, matches and liked-you screen, discovery filters, member profile with unmatch/block/report, blocked list.
+- Worker job that cleans up old quota rows and boosts.
+
+### Changed
+
+- Public profile reads go through one batch visibility check that also hides blocked members; incognito members are visible to people they liked.
+
+## [0.3.0] — 2026-12-03 — Phase 3: Complete user profile system (approved)
 
 ### Added
 

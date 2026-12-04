@@ -33,6 +33,14 @@
 
 Expo SDK 58 / React Native 0.88 / React 19, expo-router (file-based), JS tabs with a custom floating tab bar, Reanimated 4 + Gesture Handler 3 for the swipe deck, TanStack Query for server state, zustand (persisted to SecureStore) for preferences, i18next with 6 locales (ar/ur RTL). Dev-only synthetic data lives in `src/dev/synthetic.ts` and is only rendered when `EXPO_PUBLIC_APP_ENV=development`.
 
+## Minglo Match (Phase 4)
+
+Candidate selection is one SQL statement. A bounded pool (1000 rows) is chosen through indexes: nearby people by PostGIS `ST_DWithin` on the GIST index (or the country filter when the viewer has no location), most recently active first. Hard filters run on the pool (both people's gender and age preferences, distance, status, privacy, approved photo, blocks, earlier swipes). The pool is then scored and keyset-paginated on `(score, id)` with a cursor carrying a snapshot time, so pages never repeat or skip.
+
+Score: liked you 25 (super like 40), same relationship goal 15, shared interests 4 each (max 5), proximity up to 20, active today 15 / this week 8, profile completion /10, verified 5, active boost 30. Weights live in `apps/api/src/match/match.service.ts`.
+
+Daily limits and premium features come from `defaultTierLimits` in `@minglo/config`, overridable per tier through the `limits.tiers` app setting (cached 60 s). A user's tier is their highest active `membership_grants` row.
+
 ## Key decisions
 
 - **Postgres as system of record, Redis as cache/queues only** (Redis `noeviction` so queues are never silently dropped).

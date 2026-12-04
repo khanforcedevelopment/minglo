@@ -126,17 +126,39 @@ export class ProfileService {
   }
 
   /**
-   * Another member's profile. Hidden when the account is not active, paused or
-   * in incognito mode. (Blocks and incognito exceptions for people you liked
-   * arrive with matching in Phase 4.)
+   * Another member's profile. Hidden when the account is not active, paused,
+   * deleted or scheduled for deletion, when either person blocked the other,
+   * and in incognito mode unless the owner liked the viewer.
    */
   async getPublic(viewerId: string, targetId: string): Promise<PublicProfile> {
     if (viewerId === targetId) return this.preview(viewerId);
-    const row = await this.load(targetId);
-    if (!row || row.status !== 'active' || row.is_paused || row.incognito) {
-      throw new AppError(404, 'PROFILE_UNAVAILABLE', 'This profile is not available.');
-    }
-    return this.toPublic(row, { owner: false, viewerId });
+    const [profile] = await this.getManyPublic(viewerId, [targetId]);
+    if (!profile) throw new AppError(404, 'PROFILE_UNAVAILABLE', 'This profile is not available.');
+    return profile;
+  }
+
+  /**
+   * Public profiles for several people in one query, in the order given.
+   * People the viewer may not see are left out.
+   */
+  async getManyPublic(viewerId: string, targetIds: string[]): Promise<PublicProfile[]> {
+    if (targetIds.length === 0) return [];
+    const { rows } = await this.pool.query<ProfileRow>(
+      `${PROFILE_SELECT}
+        WHERE u.id = ANY($1::uuid[]) AND u.id <> $2
+          AND u.status = 'active' AND u.deleted_at IS NULL AND NOT p.is_paused
+          AND NOT EXISTS (SELECT 1 FROM account_deletion_requests d
+                           WHERE d.user_id = u.id AND d.status = 'scheduled')
+          AND NOT EXISTS (SELECT 1 FROM user_blocks b
+                           WHERE (b.blocker_id = $2 AND b.blocked_id = u.id)
+                              OR (b.blocker_id = u.id AND b.blocked_id = $2))
+          AND (NOT pr.incognito OR EXISTS (SELECT 1 FROM swipes s
+                WHERE s.swiper_id = u.id AND s.target_id = $2 AND s.action <> 'pass'))`,
+      [targetIds, viewerId],
+    );
+    const byId = new Map(rows.map((r) => [r.user_id, r]));
+    const ordered = targetIds.map((id) => byId.get(id)).filter((r): r is ProfileRow => !!r);
+    return Promise.all(ordered.map((r) => this.toPublic(r, { owner: false, viewerId })));
   }
 
   /* -------------------------------- updates -------------------------------- */

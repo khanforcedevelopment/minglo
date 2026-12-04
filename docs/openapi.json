@@ -1083,6 +1083,296 @@
           "profiles"
         ]
       }
+    },
+    "/v1/match/candidates": {
+      "get": {
+        "operationId": "MatchController_candidates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recommended profiles to swipe (cursor paginated)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/swipes": {
+      "post": {
+        "operationId": "MatchController_swipe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Like, pass or Super Like a profile; returns a match when mutual",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/rewind": {
+      "post": {
+        "operationId": "MatchController_rewind",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Undo the last swipe (paid plans)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/boost": {
+      "post": {
+        "operationId": "MatchController_boost",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a profile boost (plans with boosts)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/quota": {
+      "get": {
+        "operationId": "MatchController_quota",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remaining likes, Super Likes, boosts and plan features",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/filters": {
+      "get": {
+        "operationId": "MatchController_filters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "match"
+        ]
+      },
+      "put": {
+        "operationId": "MatchController_updateFilters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save discovery filters (advanced filters apply on paid plans)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/matches": {
+      "get": {
+        "operationId": "MatchController_matches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your matches, newest first (cursor paginated)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/matches/{id}": {
+      "delete": {
+        "operationId": "MatchController_unmatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/match/likes": {
+      "get": {
+        "operationId": "MatchController_likes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How many people liked you (and who, on plans that include it)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/blocks": {
+      "get": {
+        "operationId": "MatchController_blocked",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "match"
+        ]
+      },
+      "post": {
+        "operationId": "MatchController_block",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Block someone everywhere (also ends a match)",
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/blocks/{userId}": {
+      "delete": {
+        "operationId": "MatchController_unblock",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "match"
+        ]
+      }
+    },
+    "/v1/reports": {
+      "post": {
+        "operationId": "MatchController_report",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a member to the moderation team",
+        "tags": [
+          "match"
+        ]
+      }
     }
   },
   "info": {

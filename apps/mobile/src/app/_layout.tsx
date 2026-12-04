@@ -57,6 +57,13 @@ function AppStack() {
         <Stack.Screen name="privacy" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="verify" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="u/[code]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="matches" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen
+          name="match-filters"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen name="member/[userId]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="blocked" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <OfflineBanner />
     </>
