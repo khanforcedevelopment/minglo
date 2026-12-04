@@ -28,12 +28,36 @@ export const userPresenceKey = (userId: string) => `presence:user:${userId}`;
 
 export const INSTANCES_KEY = 'realtime:instances';
 
+/** Channel the API publishes a member's events to (see apps/api/src/messaging/sql.ts). */
+export const userChannel = (userId: string) => `rt:u:${userId}`;
+/** Set of members allowed to exchange typing signals in a conversation. */
+export const conversationMembersKey = (conversationId: string) => `rt:conv:${conversationId}`;
+
+/**
+ * Cross-instance delivery. Each gateway subscribes only to the channels of
+ * members connected to it, so adding instances spreads the load. Pub/sub is a
+ * notification path only: messages are stored by the API before they are
+ * published, and devices resync by sequence number after reconnecting.
+ */
+export interface EventBus {
+  subscribe(channel: string): Promise<unknown>;
+  unsubscribe(channel: string): Promise<unknown>;
+  onMessage(handler: (channel: string, message: string) => void): void;
+  publish(channel: string, message: string): Promise<unknown>;
+  members(key: string): Promise<string[]>;
+}
+
+const TYPING_MIN_INTERVAL_MS = 1500;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface Client {
   id: string;
   socket: WebSocket;
   isAlive: boolean;
   principal: SocketPrincipal | null;
   authTimer?: NodeJS.Timeout;
+  /** Last typing signal per conversation (simple per-socket throttle). */
+  typingAt: Map<string, number>;
 }
 
 export interface GatewayDeps {
@@ -46,6 +70,8 @@ export interface GatewayDeps {
   auth: SocketAuthenticator;
   instanceId?: string;
   authTimeoutMs?: number;
+  /** Optional so the gateway can run without messaging (tests, early phases). */
+  bus?: EventBus;
 }
 
 export interface Gateway {
@@ -60,7 +86,10 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
   const instanceId = deps.instanceId ?? `rt-${randomUUID()}`;
   const startedAt = Date.now();
   const clients = new Map<string, Client>();
+  /** userId -> local sockets, for delivering bus events. */
+  const byUser = new Map<string, Set<Client>>();
   let draining = false;
+  const bus = deps.bus;
 
   const app = Fastify({ logger: false, trustProxy: true });
   await app.register(websocket, { options: { maxPayload: MAX_FRAME_BYTES } });
@@ -72,6 +101,80 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       return;
     }
     socket.send(JSON.stringify(frame));
+  };
+
+  bus?.onMessage((channel, message) => {
+    if (!channel.startsWith('rt:u:')) return;
+    const local = byUser.get(channel.slice(5));
+    if (!local) return;
+    // The API already shaped the frame for this member; pass it through unchanged.
+    for (const c of local) {
+      if (c.socket.readyState === c.socket.OPEN) {
+        if (c.socket.bufferedAmount > 1_000_000)
+          c.socket.close(CLOSE_CODES.tryAgainLater, 'backpressure');
+        else c.socket.send(message);
+      }
+    }
+  });
+
+  const attach = async (client: Client, userId: string) => {
+    let set = byUser.get(userId);
+    if (!set) {
+      set = new Set();
+      byUser.set(userId, set);
+      await bus?.subscribe(userChannel(userId));
+    }
+    set.add(client);
+  };
+
+  const detach = (client: Client) => {
+    const userId = client.principal?.userId;
+    if (!userId) return;
+    const set = byUser.get(userId);
+    if (!set) return;
+    set.delete(client);
+    if (set.size === 0) {
+      byUser.delete(userId);
+      void bus?.unsubscribe(userChannel(userId)).catch(() => undefined);
+    }
+  };
+
+  /** Relays a typing signal to the other member, only if both belong to the conversation. */
+  const typing = async (client: Client, data: unknown, frameId?: string) => {
+    const d = data as { conversationId?: unknown; typing?: unknown } | undefined;
+    const conversationId = typeof d?.conversationId === 'string' ? d.conversationId : '';
+    if (!bus || !UUID_RE.test(conversationId) || typeof d?.typing !== 'boolean') {
+      send(client.socket, {
+        type: 'error',
+        id: frameId,
+        data: { code: 'INVALID_FRAME', message: 'typing needs conversationId and typing' },
+      });
+      return;
+    }
+    const now = Date.now();
+    if (d.typing && now - (client.typingAt.get(conversationId) ?? 0) < TYPING_MIN_INTERVAL_MS)
+      return;
+    client.typingAt.set(conversationId, d.typing ? now : 0);
+    if (client.typingAt.size > 50) client.typingAt.clear();
+    const userId = client.principal!.userId;
+    const members = await bus
+      .members(conversationMembersKey(conversationId))
+      .catch((): string[] => []);
+    if (!members.includes(userId)) {
+      send(client.socket, {
+        type: 'error',
+        id: frameId,
+        data: { code: 'FORBIDDEN', message: 'Not a member of this conversation' },
+      });
+      return;
+    }
+    const frame = JSON.stringify({
+      type: 'typing',
+      data: { conversationId, userId, typing: d.typing },
+    });
+    for (const other of members) {
+      if (other !== userId) await bus.publish(userChannel(other), frame).catch(() => undefined);
+    }
   };
 
   const presenceTtl = Math.ceil((env.REALTIME_HEARTBEAT_MS * 2.5) / 1000);
@@ -134,6 +237,13 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     }
     clearTimeout(client.authTimer);
     client.principal = principal;
+    try {
+      await attach(client, principal.userId);
+    } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'event subscription failed');
+      client.socket.close(CLOSE_CODES.tryAgainLater, 'event bus unavailable');
+      return;
+    }
     // Close at token expiry unless the client re-authenticates with a fresh token.
     const msLeft = principal.exp * 1000 - Date.now();
     client.authTimer = setTimeout(
@@ -165,7 +275,13 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       return;
     }
 
-    const client: Client = { id: randomUUID(), socket, isAlive: true, principal: null };
+    const client: Client = {
+      id: randomUUID(),
+      socket,
+      isAlive: true,
+      principal: null,
+      typingAt: new Map(),
+    };
     clients.set(client.id, client);
     client.authTimer = setTimeout(() => {
       if (!client.principal) socket.close(CLOSE_CODES.unauthorized, 'authentication required');
@@ -215,6 +331,10 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
         });
         return;
       }
+      if (frame.type === 'typing') {
+        void typing(client, (frame as { data?: unknown }).data, frame.id);
+        return;
+      }
       // Never log frame contents — they may contain private messages.
       send(socket, {
         type: 'error',
@@ -226,6 +346,7 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     socket.on('close', () => {
       clearTimeout(client.authTimer);
       clients.delete(client.id);
+      detach(client);
       const userId = client.principal?.userId;
       // Last socket for this user on this instance: go offline now (other instances
       // re-mark the user on their next heartbeat if still connected there).
@@ -259,6 +380,7 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       if (!client.isAlive) {
         client.socket.terminate();
         clients.delete(client.id);
+        detach(client);
         continue;
       }
       client.isAlive = false;
@@ -287,6 +409,10 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
         client.socket.close(CLOSE_CODES.serviceRestart, 'server restarting, please reconnect');
       }
       clients.clear();
+      for (const userId of byUser.keys()) {
+        await bus?.unsubscribe(userChannel(userId)).catch(() => undefined);
+      }
+      byUser.clear();
     },
   };
 }

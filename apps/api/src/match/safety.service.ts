@@ -2,10 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type Pool, withTransaction } from '@minglo/database';
 import type { BlockedUser } from '@minglo/types';
 import type { ReportUserInput } from '@minglo/validation';
+import type { Redis } from 'ioredis';
 import { type Queryable, insertOutboxEvent } from '../auth/db';
 import { RiskService } from '../auth/risk.service';
 import { AppError, Errors } from '../common/app-error';
-import { PG_POOL } from '../infra/tokens';
+import { PG_POOL, REDIS } from '../infra/tokens';
+import { conversationMembersKey, userChannel } from '../messaging/sql';
 
 /**
  * Blocking and reporting. A block is mutual in effect: neither person sees the
@@ -16,12 +18,36 @@ import { PG_POOL } from '../infra/tokens';
 export class SafetyService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
+    @Inject(REDIS) private readonly redis: Redis,
     private readonly risk: RiskService,
   ) {}
 
   async block(userId: string, targetId: string): Promise<void> {
     if (userId === targetId) throw Errors.validation({ userId: 'You cannot block yourself' });
     await withTransaction(this.pool, (tx) => this.blockIn(tx, userId, targetId));
+    await this.endConversation(userId, targetId);
+  }
+
+  /**
+   * Messaging re-checks blocks on every request; this also stops typing
+   * signals at the realtime gateway and tells both devices to refresh.
+   */
+  private async endConversation(userId: string, targetId: string): Promise<void> {
+    const [a, b] = [userId, targetId].sort();
+    const { rows } = await this.pool.query<{ id: string }>(
+      'SELECT id FROM conversations WHERE user_a = $1 AND user_b = $2',
+      [a, b],
+    );
+    const id = rows[0]?.id;
+    if (!id) return;
+    try {
+      await this.redis.del(conversationMembersKey(id));
+      const frame = JSON.stringify({ type: 'conversation.updated', data: { conversationId: id } });
+      await this.redis.publish(userChannel(userId), frame);
+      await this.redis.publish(userChannel(targetId), frame);
+    } catch {
+      // Best effort: the database check already refuses further messages.
+    }
   }
 
   async unblock(userId: string, targetId: string): Promise<void> {
@@ -52,7 +78,7 @@ export class SafetyService {
   async report(userId: string, input: ReportUserInput): Promise<{ reportId: string }> {
     if (userId === input.userId) throw Errors.validation({ userId: 'You cannot report yourself' });
     await this.risk.enforce(`report:${userId}`, 20, 86_400, 'REPORT_RATE_LIMITED');
-    return withTransaction(this.pool, async (tx) => {
+    const result = await withTransaction(this.pool, async (tx) => {
       const exists = await tx.query('SELECT 1 FROM users WHERE id = $1', [input.userId]);
       if (exists.rowCount === 0) throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
       const { rows } = await tx.query<{ id: string }>(
@@ -70,6 +96,8 @@ export class SafetyService {
       if (input.alsoBlock) await this.blockIn(tx, userId, input.userId);
       return { reportId };
     });
+    if (input.alsoBlock) await this.endConversation(userId, input.userId);
+    return result;
   }
 
   private async blockIn(tx: Queryable, userId: string, targetId: string): Promise<void> {

@@ -79,6 +79,7 @@ function AppStack() {
         <Stack.Screen name="community/[slug]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="saved-posts" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="rewards" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <OfflineBanner />
     </>

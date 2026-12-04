@@ -43,6 +43,10 @@ import type {
   RankingEntry,
   ReactionKind,
   RewardsSummary,
+  ChatMessage,
+  Conversation,
+  ConversationPage,
+  MessagePage,
 } from '@minglo/types';
 import type {
   MatchFiltersInput,
@@ -70,6 +74,12 @@ import type {
   CreatePostRequest,
   ReportPostInput,
   UpdatePostInput,
+  ConversationSettingsInput,
+  MessageReactionEmoji,
+  PushTokenInput,
+  ReceiptsInput,
+  ReportMessageRequest,
+  SendMessageInput,
 } from '@minglo/validation';
 
 export interface ApiClientOptions {
@@ -462,6 +472,71 @@ export function createApiClient(options: ApiClientOptions) {
           body: { showInRankings },
         }),
       rankings: () => request<RankingEntry[]>('/v1/rankings'),
+    },
+    messaging: {
+      conversations: (
+        params: { cursor?: string; limit?: number; archived?: boolean; q?: string } = {},
+      ) =>
+        request<ConversationPage>('/v1/conversations', {
+          query: {
+            cursor: params.cursor,
+            limit: params.limit,
+            archived: params.archived ? 'true' : undefined,
+            q: params.q || undefined,
+          },
+        }),
+      open: (userId: string) =>
+        request<Conversation>('/v1/conversations', { method: 'POST', body: { userId } }),
+      unread: () =>
+        request<{ conversations: number; messages: number }>('/v1/conversations/unread'),
+      get: (id: string) => request<Conversation>(`/v1/conversations/${encodeURIComponent(id)}`),
+      update: (id: string, body: ConversationSettingsInput) =>
+        request<Conversation>(`/v1/conversations/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body,
+        }),
+      clear: (id: string) =>
+        request<void>(`/v1/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      messages: (id: string, params: { before?: number; after?: number; limit?: number } = {}) =>
+        request<MessagePage>(`/v1/conversations/${encodeURIComponent(id)}/messages`, {
+          query: params,
+        }),
+      send: (id: string, body: SendMessageInput) =>
+        request<ChatMessage>(`/v1/conversations/${encodeURIComponent(id)}/messages`, {
+          method: 'POST',
+          body,
+        }),
+      receipts: (id: string, body: ReceiptsInput) =>
+        request<{ deliveredSeq: number; readSeq: number }>(
+          `/v1/conversations/${encodeURIComponent(id)}/receipts`,
+          { method: 'PUT', body },
+        ),
+      unsend: (messageId: string) =>
+        request<void>(`/v1/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' }),
+      react: (messageId: string, emoji: MessageReactionEmoji) =>
+        request<ChatMessage>(`/v1/messages/${encodeURIComponent(messageId)}/reaction`, {
+          method: 'PUT',
+          body: { emoji },
+        }),
+      unreact: (messageId: string) =>
+        request<ChatMessage>(`/v1/messages/${encodeURIComponent(messageId)}/reaction`, {
+          method: 'DELETE',
+        }),
+      report: (messageId: string, body: ReportMessageRequest) =>
+        request<{ reportId: string }>(`/v1/messages/${encodeURIComponent(messageId)}/report`, {
+          method: 'POST',
+          body,
+        }),
+      settings: () => request<{ readReceipts: boolean }>('/v1/messaging/settings'),
+      updateSettings: (readReceipts: boolean) =>
+        request<{ readReceipts: boolean }>('/v1/messaging/settings', {
+          method: 'PUT',
+          body: { readReceipts },
+        }),
+      registerPushToken: (body: PushTokenInput) =>
+        request<void>('/v1/push-tokens', { method: 'PUT', body }),
+      removePushToken: (token: string) =>
+        request<void>('/v1/push-tokens', { method: 'DELETE', body: { token } }),
     },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),

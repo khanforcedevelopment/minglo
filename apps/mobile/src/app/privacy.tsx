@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { ListGroup, ListItem, Screen, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
+import { MESSAGING_KEY, useMessagingEnabled } from '@/lib/messaging';
 import { MY_PROFILE_KEY, useMyProfile } from '@/lib/profile';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -39,6 +40,17 @@ export default function Privacy() {
   const [message, setMessage] = useState<string | null>(null);
   const switchColors = { true: colors.primary, false: colors.border };
   const privacy = profile.data?.privacy;
+  const messagingOn = useMessagingEnabled();
+  const msgSettings = useQuery({
+    queryKey: [...MESSAGING_KEY, 'settings'],
+    queryFn: api.messaging.settings,
+    enabled: messagingOn,
+  });
+  const updateReceipts = useMutation({
+    mutationFn: (value: boolean) => api.messaging.updateSettings(value),
+    onSuccess: (next) => qc.setQueryData([...MESSAGING_KEY, 'settings'], next),
+    onError: (err) => setMessage(describeError(err, t).message),
+  });
 
   const update = useMutation({
     mutationFn: (patch: Partial<PrivacySettings>) => api.profiles.updatePrivacy(patch),
@@ -98,6 +110,25 @@ export default function Privacy() {
           />
         ))}
       </ListGroup>
+
+      {messagingOn ? (
+        <ListGroup title={t('privacy.messaging')}>
+          <ListItem
+            icon="checkmark-done-outline"
+            title={t('privacy.readReceipts')}
+            subtitle={t('privacy.readReceiptsHint')}
+            right={
+              <Switch
+                value={msgSettings.data?.readReceipts ?? true}
+                disabled={!msgSettings.data || updateReceipts.isPending}
+                onValueChange={(value) => updateReceipts.mutate(value)}
+                trackColor={switchColors}
+                accessibilityLabel={t('privacy.readReceipts')}
+              />
+            }
+          />
+        </ListGroup>
+      ) : null}
 
       <ListGroup title={t('privacy.sharing')}>
         <ListItem

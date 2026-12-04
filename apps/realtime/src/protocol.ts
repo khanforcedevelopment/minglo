@@ -3,8 +3,12 @@
  * Authentication: the first frame must be `auth` with an API access token
  * (tokens are never put in the URL, which ends up in proxy logs). Sending
  * `auth` again with a fresh token extends the connection past expiry.
- * Messaging events arrive in Phase 7; unknown types get an explicit error,
- * never a silent success.
+ *
+ * Client events: `ping`, `typing` { conversationId, typing }.
+ * Server events: `message.new`, `message.updated`, `receipt`, `typing`,
+ * `conversation.updated` (see RealtimeEvent in @minglo/types). Messages are
+ * sent over HTTP (durable, idempotent); this socket only notifies. Unknown
+ * types get an explicit error, never a silent success.
  */
 export type ClientFrame =
   { type: 'ping'; id?: string } | { type: string; id?: string; data?: unknown };

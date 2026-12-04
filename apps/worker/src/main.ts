@@ -14,6 +14,12 @@ import {
   drainStorageDeletions,
   processDueDeletions,
 } from './maintenance';
+import {
+  cleanupMessaging,
+  createExpoPushProvider,
+  createLogPushProvider,
+  ensurePartitions,
+} from './messaging';
 import { trimFeeds } from './social';
 import { createStorageDeleter } from './storage';
 import { relayOutboxBatch } from './outbox';
@@ -39,6 +45,18 @@ async function main(): Promise<void> {
   });
 
   const providers = createProviders(env, logger);
+  if (env.PUSH_PROVIDER === 'log' && env.APP_ENV !== 'development' && env.APP_ENV !== 'test') {
+    logger.warn('PUSH_PROVIDER=log outside development: push notifications are not sent');
+  }
+  const push =
+    env.PUSH_PROVIDER === 'expo'
+      ? createExpoPushProvider(env.EXPO_ACCESS_TOKEN)
+      : createLogPushProvider(logger);
+  // Publishing works on the shared connection; it never enters subscriber mode.
+  const realtime = {
+    exists: (key: string) => connection.exists(key),
+    publish: (channel: string, message: string) => connection.publish(channel, message),
+  };
   const storage = createStorageDeleter(env);
 
   const systemQueue = new Queue(QUEUES.system, { connection, defaultJobOptions });
@@ -71,6 +89,11 @@ async function main(): Promise<void> {
     'storage-deletions',
     { every: 60_000 },
     { name: 'storage.drain-deletions' },
+  );
+  await systemQueue.upsertJobScheduler(
+    'messaging-maintenance',
+    { every: 12 * 60 * 60_000 },
+    { name: 'messaging.maintenance' },
   );
   await systemQueue.upsertJobScheduler(
     'heartbeat',
@@ -106,6 +129,11 @@ async function main(): Promise<void> {
           };
         case 'media.cleanup':
           return cleanupMedia(pool);
+        case 'messaging.maintenance':
+          return {
+            partitionsCreated: await ensurePartitions(pool),
+            ...(await cleanupMessaging(pool)),
+          };
         case 'storage.drain-deletions': {
           let removed = 0;
           for (let i = 0; i < 10; i++) {
@@ -138,6 +166,8 @@ async function main(): Promise<void> {
           sms: providers.sms,
           logger,
           moderation: { db: pool, provider: env.MODERATION_PROVIDER, appEnv: env.APP_ENV },
+          push,
+          realtime,
         });
         return { handled };
       } catch (err) {

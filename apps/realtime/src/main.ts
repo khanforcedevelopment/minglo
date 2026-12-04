@@ -17,11 +17,23 @@ async function main(): Promise<void> {
     connectionName: 'minglo-realtime',
   });
 
+  // Subscribing puts a Redis connection into subscriber mode, so it gets its own.
+  const subscriber = new Redis(env.REDIS_URL, {
+    maxRetriesPerRequest: 2,
+    connectionName: 'minglo-realtime-sub',
+  });
   const gateway = await createGateway({
     env,
     logger,
     presence: redis,
     auth: createAuthenticator(env, redis),
+    bus: {
+      subscribe: (channel) => subscriber.subscribe(channel),
+      unsubscribe: (channel) => subscriber.unsubscribe(channel),
+      onMessage: (handler) => subscriber.on('message', handler),
+      publish: (channel, message) => redis.publish(channel, message),
+      members: (key) => redis.smembers(key),
+    },
   });
   await gateway.app.listen({ port: env.REALTIME_PORT, host: env.REALTIME_HOST });
   logger.info({ port: env.REALTIME_PORT }, 'Minglo realtime gateway listening');
@@ -33,6 +45,7 @@ async function main(): Promise<void> {
     logger.info({ signal, connections: gateway.connectionCount() }, 'draining realtime gateway');
     await gateway.drain();
     await gateway.app.close();
+    await subscriber.quit();
     await redis.quit();
     process.exit(0);
   };

@@ -4,7 +4,7 @@ import { SignJWT, importPKCS8 } from 'jose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { createAuthenticator } from '../src/auth';
-import { type Gateway, createGateway } from '../src/server';
+import { type EventBus, type Gateway, createGateway } from '../src/server';
 
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const presence = {
@@ -47,8 +47,31 @@ async function token(
 
 let gateway: Gateway | undefined;
 
+/** In-memory Redis pub/sub + sets, shared by every gateway in a test (like one Redis). */
+function memoryBus() {
+  const handlers: Array<(channel: string, message: string) => void> = [];
+  const sets = new Map<string, string[]>();
+  const subscribed = new Set<string>();
+  const bus: EventBus = {
+    subscribe: async (ch) => subscribed.add(ch),
+    unsubscribe: async (ch) => subscribed.delete(ch),
+    onMessage: (h) => handlers.push(h),
+    publish: async (ch, msg) => {
+      for (const h of handlers) h(ch, msg);
+      return handlers.length;
+    },
+    members: async (key) => sets.get(key) ?? [],
+  };
+  return { bus, sets, subscribed };
+}
+
 async function start(
-  overrides: { maxConnections?: number; heartbeatMs?: number; authTimeoutMs?: number } = {},
+  overrides: {
+    maxConnections?: number;
+    heartbeatMs?: number;
+    authTimeoutMs?: number;
+    bus?: EventBus;
+  } = {},
 ) {
   gateway = await createGateway({
     env: {
@@ -62,6 +85,7 @@ async function start(
     auth: createAuthenticator(AUTH_ENV, store),
     instanceId: 'test-instance',
     authTimeoutMs: overrides.authTimeoutMs ?? 2_000,
+    bus: overrides.bus,
   });
   await gateway.app.listen({ port: 0, host: '127.0.0.1' });
   const { port } = gateway.app.server.address() as AddressInfo;
@@ -194,5 +218,61 @@ describe('realtime gateway', () => {
     expect((await c.closed).code).toBe(1012);
     const ready = await gateway!.app.inject({ method: 'GET', url: '/ready' });
     expect(ready.statusCode).toBe(503);
+  });
+
+  it('delivers published events to every device of that member only', async () => {
+    const { bus, subscribed } = memoryBus();
+    const url = await start({ bus });
+    const phone = connect(url);
+    const tablet = connect(url);
+    const other = connect(url);
+    await Promise.all([phone.next(), tablet.next(), other.next()]);
+    phone.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-1' }) } });
+    tablet.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-1', sid: 's2' }) } });
+    other.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-2', sid: 's3' }) } });
+    await Promise.all([phone.next(), tablet.next(), other.next()]);
+    expect(subscribed).toEqual(new Set(['rt:u:user-1', 'rt:u:user-2']));
+    const frame = { type: 'message.new', data: { id: 'm1', seq: 1 } };
+    await bus.publish('rt:u:user-1', JSON.stringify(frame));
+    expect(await phone.next()).toEqual(frame);
+    expect(await tablet.next()).toEqual(frame);
+    other.send({ type: 'ping', id: 'p' });
+    expect(await other.next()).toMatchObject({ type: 'pong' }); // nothing else was queued
+    phone.ws.close();
+    tablet.ws.close();
+    await vi.waitFor(() => expect(subscribed.has('rt:u:user-1')).toBe(false));
+    other.ws.close();
+  });
+
+  it('relays typing only between members of the conversation', async () => {
+    const { bus, sets } = memoryBus();
+    const conv = '0190a1b2-0000-7000-8000-000000000001';
+    sets.set(`rt:conv:${conv}`, ['user-1', 'user-2']);
+    const url = await start({ bus });
+    const a = connect(url);
+    const b = connect(url);
+    const outsider = connect(url);
+    await Promise.all([a.next(), b.next(), outsider.next()]);
+    a.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-1' }) } });
+    b.send({ type: 'auth', data: { accessToken: await token({ sub: 'user-2', sid: 's2' }) } });
+    outsider.send({
+      type: 'auth',
+      data: { accessToken: await token({ sub: 'user-3', sid: 's3' }) },
+    });
+    await Promise.all([a.next(), b.next(), outsider.next()]);
+    a.send({ type: 'typing', data: { conversationId: conv, typing: true } });
+    expect(await b.next()).toEqual({
+      type: 'typing',
+      data: { conversationId: conv, userId: 'user-1', typing: true },
+    });
+    outsider.send({ type: 'typing', id: 't', data: { conversationId: conv, typing: true } });
+    expect(await outsider.next()).toMatchObject({ type: 'error', data: { code: 'FORBIDDEN' } });
+    outsider.send({ type: 'typing', id: 'bad', data: { conversationId: 'x', typing: true } });
+    expect(await outsider.next()).toMatchObject({ type: 'error', data: { code: 'INVALID_FRAME' } });
+    // After a block the API removes the member set: typing stops immediately.
+    sets.delete(`rt:conv:${conv}`);
+    a.send({ type: 'typing', id: 't2', data: { conversationId: conv, typing: false } });
+    expect(await a.next()).toMatchObject({ type: 'error', data: { code: 'FORBIDDEN' } });
+    for (const c of [a, b, outsider]) c.ws.close();
   });
 });

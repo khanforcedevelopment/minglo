@@ -15,6 +15,14 @@ import {
   drainStorageDeletions,
   processDueDeletions,
 } from '../src/maintenance';
+import {
+  type PushMessage,
+  approveMessageMedia,
+  cleanupMessaging,
+  ensurePartitions,
+  pushNewMessage,
+  pushSocialEvent,
+} from '../src/messaging';
 import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
 
 const adminUrl = process.env.DATABASE_URL;
@@ -253,5 +261,94 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
     expect((await status()).rows[0]!.s).toBe('pending');
     await approvePostMedia(pool, media.rows[1]!.id);
     expect((await status()).rows[0]!.s).toBe('approved');
+  });
+
+  it('approves message media, pushes without content, and keeps partitions ahead', async () => {
+    const a = await createUser('msg-a@minglo.invalid');
+    const b = await createUser('msg-b@minglo.invalid');
+    await pool.query(
+      `INSERT INTO profiles (user_id, display_name, gender, country_code) VALUES ($1, 'Sana', 'woman', 'PK')`,
+      [a],
+    );
+    const [x, y] = [a, b].sort();
+    const conv = await pool.query<{ id: string }>(
+      `INSERT INTO conversations (user_a, user_b, origin, last_seq) VALUES ($1, $2, 'match', 1) RETURNING id`,
+      [x, y],
+    );
+    const convId = conv.rows[0]!.id;
+    await pool.query(
+      `INSERT INTO conversation_members (conversation_id, user_id, peer_id) VALUES ($1, $2, $3), ($1, $3, $2)`,
+      [convId, a, b],
+    );
+    const msg = await pool.query<{ id: string }>(
+      `INSERT INTO messages (conversation_id, seq, sender_id, kind, media_key, moderation_status)
+       VALUES ($1, 1, $2, 'photo', 'chat/x/y.jpg', 'pending') RETURNING id`,
+      [convId, a],
+    );
+    const messageId = msg.rows[0]!.id;
+
+    const published: string[] = [];
+    let online = 0;
+    const realtime = {
+      exists: async () => online,
+      publish: async (channel: string) => {
+        published.push(channel);
+        return 1;
+      },
+    };
+    expect(await approveMessageMedia(pool, messageId, realtime)).toBe(true);
+    expect(await approveMessageMedia(pool, messageId, realtime)).toBe(false);
+    expect(published.sort()).toEqual([`rt:u:${a}`, `rt:u:${b}`].sort());
+
+    const sent: PushMessage[] = [];
+    const push = {
+      name: 'test',
+      send: async (messages: PushMessage[]) => {
+        sent.push(...messages);
+        return { invalidTokens: ['ExponentPushToken[dead-device-0000]'] };
+      },
+    };
+    await pool.query(
+      `INSERT INTO push_tokens (token, user_id, platform) VALUES
+         ('ExponentPushToken[live-device-0000]', $1, 'android'),
+         ('ExponentPushToken[dead-device-0000]', $1, 'ios')`,
+      [b],
+    );
+    const event = { messageId, conversationId: convId, senderId: a, recipientId: b, kind: 'photo' };
+    online = 1;
+    expect(await pushNewMessage(pool, push, realtime, event)).toEqual({
+      sent: 0,
+      skipped: 'online',
+    });
+    online = 0;
+    expect(await pushNewMessage(pool, push, realtime, event)).toEqual({ sent: 1 });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatchObject({ title: 'Sana', body: 'sent you a photo' });
+    expect(JSON.stringify(sent)).not.toContain('chat/x/y.jpg');
+    const left = await pool.query('SELECT token FROM push_tokens WHERE user_id = $1', [b]);
+    expect(left.rows).toEqual([{ token: 'ExponentPushToken[live-device-0000]' }]);
+    await pool.query(
+      `UPDATE conversation_members SET muted_until = now() + interval '1 hour' WHERE user_id = $1`,
+      [b],
+    );
+    expect((await pushNewMessage(pool, push, realtime, event)).skipped).toBe(
+      'muted_or_unavailable',
+    );
+    expect(
+      await pushSocialEvent(pool, push, 'match.created', { matchId: 'm', userIds: [a, b] }),
+    ).toBe(1);
+
+    expect(await ensurePartitions(pool)).toBeGreaterThanOrEqual(0);
+    const parts = await pool.query<{ n: string }>(
+      `SELECT count(*) AS n FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhparent
+        WHERE c.relname = 'messages'`,
+    );
+    expect(Number(parts.rows[0]!.n)).toBeGreaterThanOrEqual(5); // default + 4 months
+    await pool.query(
+      `INSERT INTO message_send_keys (sender_id, client_id, message_id, conversation_id, created_at)
+       VALUES ($1, gen_random_uuid(), gen_random_uuid(), $2, now() - interval '8 days')`,
+      [a, convId],
+    );
+    expect(await cleanupMessaging(pool)).toEqual({ sendKeys: 1 });
   });
 });
