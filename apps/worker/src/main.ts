@@ -42,6 +42,7 @@ async function main(): Promise<void> {
     connectionString: env.DATABASE_URL,
     max: 5,
     applicationName: 'minglo-worker',
+    onIdleError: (err) => logger.warn({ err: err.message }, 'idle database connection lost'),
   });
 
   const providers = createProviders(env, logger);

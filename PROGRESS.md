@@ -1,6 +1,25 @@
 # Progress
 
-## Phase 6 — Social networking and community · status: complete (2026-12-04, standing owner approval)
+## Phase 7 — Real-time private messaging · status: complete (2026-12-04, standing owner approval)
+
+### Done
+
+- Migration 10: conversations, members, monthly-partitioned messages, idempotency keys, reactions, messaging settings, push tokens, message reports, partition maintenance function.
+- API: inbox with search and archive, open conversation, send (text, sticker, photo, video, voice; replies) with idempotency keys and gap-free sequence numbers, offline sync with `after`, receipts, reactions, unsend, mute, delete for me, report with evidence and block, read receipts setting, push tokens; permission and block checks on every operation; rate limits and duplicate-text spam check.
+- Realtime gateway: Redis pub/sub per user across instances, typing relay between members only.
+- Worker: Expo push (log provider by default), chat media approval, partition maintenance (also fixes the audit-log partition gap), idempotency key cleanup.
+- Mobile: live Messages tab with unread badge, chat screen (stickers, emoji, photo, video, voice notes, reactions, replies, unsend, report, ticks, typing, mute, archive, delete, block), Message button on profiles, chat opens after accepting a request, read receipts setting, push registration; 6 locales.
+- Tests: 10 messaging integration tests, worker push/partition test, realtime fan-out and typing tests, 9 mobile messaging tests.
+
+### Session log
+
+- 2026-12-04: Phase 7 implemented. Fixed during the session: a stale settings cache in a test, an unsend query that compared a rounded timestamp, push counting tokens outside the batch, and an unhandled error when Postgres closed an idle pool connection (would also have crashed the API on a database restart).
+
+### Next
+
+Phase 8 (voice and video calls).
+
+## Phase 6 — Social networking and community · status: merged (PR #8, 2026-12-04)
 
 ### Done
 

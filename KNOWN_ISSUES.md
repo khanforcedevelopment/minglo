@@ -1,10 +1,10 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 6)._
+_Last updated: 2026-12-04 (end of Phase 7)._
 
 ## Not implemented (by design, later phases)
 
-- Messages and Live show synthetic labelled data in dev preview only; no backend endpoints exist for them yet. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
+- Live shows synthetic labelled data in dev preview only; no backend exists for it yet. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
 - Subscription and wallet screens are previews; purchase buttons are disabled. No billing integration.
 - Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
@@ -64,13 +64,24 @@ _Last updated: 2026-12-04 (end of Phase 6)._
 
 - **`social.feed` is off** by default; the optional `rewards.dailyCheckIn`, `social.achievements` and `social.rankings` flags are off too.
 - **Mini-games are not built**; the `social.miniGames` flag exists and the app shows them as not available.
-- **Video posts cannot be played in the app yet** (no player library added; the card shows length and a note). No transcoding or thumbnails; videos are the uploaded MP4 with metadata stripped.
+- **Video posts cannot be played in the feed yet** (the chat now has a player via `expo-video`; the feed card still shows length and a note). No transcoding or thumbnails; videos are the uploaded MP4 with metadata stripped.
 - **Media moderation uses the dev provider** (auto-approve in development); a real provider is still needed (owner to-do).
 - **Hashtags are ASCII only** (`a–z`, `0–9`, `_`); tags in Arabic or Urdu script are not indexed yet.
 - **Mentions** are by user id from the client; the app has no mention picker yet, so mentions are only shown as highlighted text.
 - **No notifications** for reactions, comments, mentions or shares yet (outbox events are written).
 - **Member profiles do not list posts in the app yet**; the API route `GET /v1/users/:userId/posts` exists.
 - Social screens were checked by type-checking, lint and component tests only; no screenshots or device run this phase.
+
+## Phase 7 (messaging) gaps
+
+- **`messaging.enabled` is off** by default.
+- **Push notifications are not delivered yet**: the worker uses the `log` provider until the owner creates an EAS project and FCM/APNs credentials and sets `PUSH_PROVIDER=expo` (owner to-do). The app only registers for push when an EAS project id is configured.
+- **Push is skipped while the recipient has any live socket** (presence key), even if the app is in the background on another device for up to the presence TTL.
+- **Media moderation uses the dev provider**; recipients see "being checked" until approval. No video transcoding or thumbnails; voice notes are stored as uploaded M4A with metadata stripped.
+- **Message search** uses `ILIKE` with a trigram index; it is not language-aware and does not rank results.
+- **Delete for me** hides history up to that point; there is no "delete for everyone" on whole chats (unsend works per message).
+- **No end-to-end encryption**: messages travel over TLS in production but are stored readable by the service (needed to review reports). Encryption at rest depends on the database host chosen later.
+- Voice recording, video playback and push were checked by type-checking and unit tests only; not run on a device.
 
 ## Verification gaps
 
@@ -85,4 +96,3 @@ _Last updated: 2026-12-04 (end of Phase 6)._
 - Legal pages (privacy, terms, community guidelines, child safety) are **drafts** and need legal review before any release.
 - Landing download buttons show "Coming soon" until `NEXT_PUBLIC_*` download URLs are set; QR code appears only when an APK URL exists.
 - Translations for ar/ur/es/fr/pt were written without professional review.
-- `admin_audit_logs` partitions exist only up to 2027-01; a partition-maintenance job is needed (planned with the worker scheduler).

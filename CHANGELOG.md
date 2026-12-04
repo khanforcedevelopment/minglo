@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.0] — 2026-12-04 — Phase 7: Real-time private messaging
+
+### Added
+
+- Messaging tables (migration 10) with monthly message partitions and a partition maintenance function.
+- Messaging API: conversations from matches, accepted requests and friendships; text, emoji, stickers, photos, short videos and voice notes; replies, reactions, unsend; delivery and read receipts; unread counts; search, archive, mute, delete for me; report with evidence and block; push token registration; idempotent sends and sequence-based sync.
+- Realtime gateway: Redis-backed per-user event delivery across instances and typing indicators.
+- Worker: push notifications via Expo (log provider by default), chat media approval, partition maintenance, idempotency key cleanup.
+- Mobile: live inbox with search and archive, chat screen with stickers, emoji, photo, video and voice notes, long-press actions, ticks and typing, "Message" on member profiles, read receipts setting, push registration when an EAS project is configured; 6 locales.
+
+### Changed
+
+- Accepting a message request opens a conversation with the request text as the first message.
+- Blocking now ends live typing and refreshes both inboxes.
+- Database pools no longer crash the process when Postgres closes an idle connection.
+
 ## [0.6.0] — 2026-12-04 — Phase 6: Social networking and communities
 
 ### Added

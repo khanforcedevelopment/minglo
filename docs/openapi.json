@@ -2652,6 +2652,422 @@
           "social"
         ]
       }
+    },
+    "/v1/conversations": {
+      "get": {
+        "operationId": "MessagingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inbox, newest activity first; `archived`, `q` search",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "operationId": "MessagingController_open",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open (or get) the conversation with a match, friend or accepted request",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/conversations/unread": {
+      "get": {
+        "operationId": "MessagingController_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unread totals for the badge",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/conversations/{id}": {
+      "get": {
+        "operationId": "MessagingController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One conversation",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "patch": {
+        "operationId": "MessagingController_settings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive or mute",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "delete": {
+        "operationId": "MessagingController_clear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete the conversation for yourself",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/conversations/{id}/messages": {
+      "get": {
+        "operationId": "MessagingController_messages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "History (`before`) or sync after reconnecting (`after`), by sequence",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "operationId": "MessagingController_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send; `clientId` makes retries safe",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/conversations/{id}/receipts": {
+      "put": {
+        "operationId": "MessagingController_receipts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark delivered / read up to a sequence number",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/messages/{id}": {
+      "delete": {
+        "operationId": "MessagingController_unsend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unsend your message for everyone",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/messages/{id}/reaction": {
+      "put": {
+        "operationId": "MessagingController_react",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "React to a message",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "delete": {
+        "operationId": "MessagingController_unreact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove your reaction",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/messages/{id}/report": {
+      "post": {
+        "operationId": "MessagingController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a message (optionally block the sender)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/messaging/settings": {
+      "get": {
+        "operationId": "MessagingController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read receipts setting",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "put": {
+        "operationId": "MessagingController_putSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn read receipts on or off (reciprocal)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/v1/push-tokens": {
+      "put": {
+        "operationId": "MessagingController_addToken",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register this device for push notifications",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "delete": {
+        "operationId": "MessagingController_removeToken",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop push notifications on this device",
+        "tags": [
+          "messaging"
+        ]
+      }
     }
   },
   "info": {

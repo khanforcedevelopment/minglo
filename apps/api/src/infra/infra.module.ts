@@ -22,12 +22,13 @@ import { API_ENV, LOGGER, PG_POOL, REDIS } from './tokens';
     },
     {
       provide: PG_POOL,
-      inject: [API_ENV],
-      useFactory: (env: ApiEnv): Pool =>
+      inject: [API_ENV, LOGGER],
+      useFactory: (env: ApiEnv, logger: Logger): Pool =>
         createPool({
           connectionString: env.DATABASE_URL,
           max: env.DATABASE_POOL_MAX,
           applicationName: 'minglo-api',
+          onIdleError: (err) => logger.warn({ err: err.message }, 'idle database connection lost'),
         }),
     },
     {

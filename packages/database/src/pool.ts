@@ -8,6 +8,8 @@ export interface PoolOptions {
   statementTimeoutMs?: number;
   idleTimeoutMs?: number;
   connectionTimeoutMs?: number;
+  /** Called when an idle connection is dropped by the server (never fatal). */
+  onIdleError?: (err: Error) => void;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface PoolOptions {
  * per instance: total connections = instances × max.
  */
 export function createPool(opts: PoolOptions): pg.Pool {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString: opts.connectionString,
     max: opts.max ?? 10,
     application_name: opts.applicationName ?? 'minglo',
@@ -24,6 +26,11 @@ export function createPool(opts: PoolOptions): pg.Pool {
     idleTimeoutMillis: opts.idleTimeoutMs ?? 30_000,
     connectionTimeoutMillis: opts.connectionTimeoutMs ?? 5_000,
   });
+  // An idle connection closed by the server (restart, failover, admin kill)
+  // emits 'error' on the pool. Without a listener that crashes the process;
+  // the pool already discards the client and opens a new one on demand.
+  pool.on('error', (err) => opts.onIdleError?.(err));
+  return pool;
 }
 
 /** Runs `fn` inside a transaction, rolling back on error. */
