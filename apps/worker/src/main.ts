@@ -8,6 +8,7 @@ import { type OutboxEnvelope, handleDomainEvent } from './delivery/handlers';
 import { PermanentDeliveryError, createProviders } from './delivery/providers';
 import {
   cleanupAuthArtifacts,
+  cleanupDiscoverArtifacts,
   cleanupMatchArtifacts,
   cleanupMedia,
   drainStorageDeletions,
@@ -97,7 +98,10 @@ async function main(): Promise<void> {
         case 'auth.cleanup':
           return cleanupAuthArtifacts(pool);
         case 'match.cleanup':
-          return cleanupMatchArtifacts(pool);
+          return {
+            match: await cleanupMatchArtifacts(pool),
+            discover: await cleanupDiscoverArtifacts(pool),
+          };
         case 'media.cleanup':
           return cleanupMedia(pool);
         case 'storage.drain-deletions': {

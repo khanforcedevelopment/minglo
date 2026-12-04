@@ -1,5 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { DiscoverCard, DiscoverSection } from '@minglo/types';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,9 +15,12 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { TopBar } from '@/components/TopBar';
+import { PersonTile } from '@/components/discover/PersonTile';
 import {
   Chip,
   EmptyState,
+  ErrorState,
+  IconButton,
   PreviewBanner,
   PressableScale,
   Screen,
@@ -24,7 +30,11 @@ import {
   VerifiedBadge,
 } from '@/components/ui';
 import { type SyntheticProfile, syntheticProfiles } from '@/dev/synthetic';
+import { api } from '@/lib/api';
+import { describeError } from '@/lib/auth';
+import { DISCOVER_KEY, useDiscoverEnabled } from '@/lib/discover';
 import { env } from '@/lib/env';
+import { activeFilterCount, useDiscoverStore } from '@/stores/discover';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const FILTERS = ['nearby', 'online', 'new', 'worldwide', 'verified'] as const;
@@ -70,7 +80,7 @@ function Tile({ profile, width }: { profile: SyntheticProfile; width: number }) 
   );
 }
 
-export default function DiscoverScreen() {
+function PreviewDiscover() {
   const { t } = useTranslation();
   const { colors, spacing, radii, typography } = useTheme();
   const { width } = useWindowDimensions();
@@ -183,6 +193,227 @@ export default function DiscoverScreen() {
           />
         </Animated.View>
       )}
+    </Screen>
+  );
+}
+
+const SECTIONS: DiscoverSection[] = ['for_you', 'nearby', 'online', 'new', 'worldwide', 'verified'];
+
+/** Minglo Discover backed by the API: sections, modes, filters, search, pagination. */
+function LiveDiscover() {
+  const { t } = useTranslation();
+  const { colors, spacing, radii, typography } = useTheme();
+  const { width } = useWindowDimensions();
+  const mode = useDiscoverStore((s) => s.mode);
+  const setMode = useDiscoverStore((s) => s.setMode);
+  const filters = useDiscoverStore((s) => s.filters);
+  const [section, setSection] = useState<DiscoverSection>('for_you');
+  const [draft, setDraft] = useState('');
+  const [search, setSearch] = useState('');
+  const tileWidth = (width - spacing.xl * 2 - spacing.md) / 2;
+  const searching = search.length >= 2;
+
+  const pages = useInfiniteQuery({
+    queryKey: [...DISCOVER_KEY, 'feed', searching ? { search } : { section, mode, filters }],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      searching
+        ? api.discover.search(search, pageParam)
+        : api.discover.feed({
+            section,
+            mode,
+            cursor: pageParam,
+            limit: 20,
+            ...filters,
+            city: filters.city.trim() || undefined,
+          }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    staleTime: 30_000,
+  });
+
+  const items: DiscoverCard[] = useMemo(() => {
+    const seen = new Set<string>();
+    return (pages.data?.pages ?? [])
+      .flatMap((p) => p.items)
+      .filter((c) => (seen.has(c.userId) ? false : (seen.add(c.userId), true)));
+  }, [pages.data]);
+  const needsLocation = pages.data?.pages[0]?.needsLocation === true;
+  const filterCount = activeFilterCount(filters);
+
+  const subtitle = (c: DiscoverCard) =>
+    [c.city ?? c.countryCode, c.distance?.label].filter(Boolean).join(' · ');
+
+  return (
+    <Screen>
+      <TopBar
+        title={t('discover.title')}
+        right={
+          <>
+            <IconButton
+              icon="people-circle-outline"
+              accessibilityLabel={t('connections.title')}
+              onPress={() => router.push('/connections')}
+              variant="glass"
+            />
+            <IconButton
+              icon={filterCount > 0 ? 'options' : 'options-outline'}
+              accessibilityLabel={t('discoverFilters.title')}
+              onPress={() => router.push('/discover-filters')}
+              variant="glass"
+            />
+          </>
+        }
+      />
+      <View
+        style={[
+          styles.search,
+          {
+            backgroundColor: colors.inputBackground,
+            borderRadius: radii.pill,
+            borderColor: colors.border,
+            paddingHorizontal: spacing.lg,
+            marginBottom: spacing.md,
+          },
+        ]}
+      >
+        <Ionicons name="search" size={18} color={colors.textMuted} />
+        <TextInput
+          value={draft}
+          onChangeText={(v) => {
+            setDraft(v);
+            if (v.trim().length === 0) setSearch('');
+          }}
+          onSubmitEditing={() => setSearch(draft.trim())}
+          placeholder={t('discover.searchPlaceholder')}
+          placeholderTextColor={colors.textMuted}
+          style={[
+            styles.input,
+            { color: colors.textPrimary, fontFamily: typography.fontFamily.body },
+          ]}
+          accessibilityLabel={t('discover.searchPlaceholder')}
+          returnKeyType="search"
+        />
+        {draft ? (
+          <IconButton
+            icon="close-circle"
+            size={18}
+            accessibilityLabel={t('discover.clearSearch')}
+            onPress={() => {
+              setDraft('');
+              setSearch('');
+            }}
+          />
+        ) : null}
+      </View>
+      {searching ? null : (
+        <>
+          <View style={[styles.row, { gap: spacing.sm, marginBottom: spacing.sm }]}>
+            <Chip
+              label={t('discover.modeDating')}
+              icon="heart-outline"
+              selected={mode === 'dating'}
+              onPress={() => setMode('dating')}
+            />
+            <Chip
+              label={t('discover.modeFriends')}
+              icon="people-outline"
+              selected={mode === 'friendship'}
+              onPress={() => setMode('friendship')}
+            />
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm }}
+            style={{ flexGrow: 0, marginBottom: spacing.md }}
+          >
+            {SECTIONS.map((s) => (
+              <Chip
+                key={s}
+                label={t(`discover.${s === 'for_you' ? 'forYou' : s}`)}
+                selected={section === s}
+                onPress={() => setSection(s)}
+              />
+            ))}
+          </ScrollView>
+        </>
+      )}
+      {pages.isLoading ? (
+        <View style={styles.grid}>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton
+              key={i}
+              width={tileWidth}
+              height={tileWidth * 1.32}
+              radius={radii.lg}
+              style={{ marginBottom: spacing.md }}
+            />
+          ))}
+        </View>
+      ) : pages.isError && items.length === 0 ? (
+        <ErrorState
+          title={describeError(pages.error, t).message}
+          actionLabel={t('common.retry')}
+          onAction={() => void pages.refetch()}
+        />
+      ) : needsLocation ? (
+        <EmptyState
+          icon="location-outline"
+          title={t('discover.needsLocationTitle')}
+          body={t('discover.needsLocationBody')}
+          actionLabel={t('discover.setLocation')}
+          onAction={() => router.push('/edit-profile')}
+        />
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(c) => c.userId}
+          numColumns={2}
+          columnWrapperStyle={{ justifyContent: 'space-between', marginBottom: spacing.md }}
+          renderItem={({ item }) => (
+            <PersonTile
+              width={tileWidth}
+              person={{ ...item, online: item.activity === 'online', subtitle: subtitle(item) }}
+              onPress={() =>
+                router.push({ pathname: '/member/[userId]', params: { userId: item.userId } })
+              }
+            />
+          )}
+          contentContainerStyle={{ paddingBottom: 120, flexGrow: 1 }}
+          showsVerticalScrollIndicator={false}
+          onEndReachedThreshold={0.6}
+          onEndReached={() => {
+            if (pages.hasNextPage && !pages.isFetchingNextPage) void pages.fetchNextPage();
+          }}
+          refreshing={pages.isRefetching && !pages.isFetchingNextPage}
+          onRefresh={() => void pages.refetch()}
+          ListEmptyComponent={
+            <EmptyState
+              icon="people-outline"
+              title={t(searching ? 'discover.noResultsTitle' : 'discover.emptyTitle')}
+              body={t(searching ? 'discover.noResultsBody' : 'discover.emptyBody')}
+            />
+          }
+        />
+      )}
+    </Screen>
+  );
+}
+
+/** Real Discover when enabled; otherwise the dev preview or a "coming soon" note. */
+export default function DiscoverScreen() {
+  const { t } = useTranslation();
+  const enabled = useDiscoverEnabled();
+  if (enabled) return <LiveDiscover />;
+  if (env.devPreview) return <PreviewDiscover />;
+  return (
+    <Screen>
+      <TopBar title={t('discover.title')} />
+      <EmptyState
+        icon="compass-outline"
+        title={t('discover.comingSoonTitle')}
+        body={t('discover.comingSoonBody')}
+      />
     </Screen>
   );
 }

@@ -55,6 +55,13 @@
 - **Quotas and entitlements** are enforced server-side in the swipe transaction; the app only displays them.
 - **Location** stays bucketed; candidate ranking uses exact distance only inside the database.
 
+## Discover (Phase 5)
+
+- **Consent before contact**: someone you have not matched with can send one short message request (no contact details); nothing else reaches you unless you accept. You choose who may send requests (everyone, verified members, no one). Declined requests cannot be repeated for 30 days. Daily limits per plan.
+- **Privacy**: Discover lists apply the same rules as Match (active, not paused, shown in discovery, approved photo, no blocks, not scheduled for deletion). Incognito members are visible only to people they reached out to. Favourites are private. Visits are recorded only for members who share visits; hiding your visits also hides your visitors. Distance sorting uses whole-kilometre buckets so the order reveals no more than the profile does.
+- **Blocks** remove follows, favourites, friendships, visits and pending requests between the two people.
+- **Caching** stores only id lists for 60 seconds; profiles are re-checked on every request, so a new block or privacy change applies immediately.
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

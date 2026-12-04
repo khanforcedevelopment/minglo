@@ -64,6 +64,31 @@ export async function cleanupMatchArtifacts(
   return { quotas: quotas.rowCount ?? 0, boosts: boosts.rowCount ?? 0 };
 }
 
+/**
+ * Minglo Discover retention: daily counters after 7 days, profile visits after
+ * 180 days, and answered or cancelled requests after 90 days (declines are kept
+ * that long so the re-request cool-down still works).
+ */
+export async function cleanupDiscoverArtifacts(
+  pool: Pool,
+): Promise<{ quotas: number; visits: number; requests: number }> {
+  const quotas = await pool.query(
+    `DELETE FROM discover_quotas WHERE day < (now() AT TIME ZONE 'UTC')::date - 7`,
+  );
+  const visits = await pool.query(
+    `DELETE FROM profile_visits WHERE last_visited_at < now() - interval '180 days'`,
+  );
+  let requests = 0;
+  for (const table of ['friend_requests', 'message_requests']) {
+    const r = await pool.query(
+      `DELETE FROM ${table}
+        WHERE status IN ('declined', 'cancelled') AND responded_at < now() - interval '90 days'`,
+    );
+    requests += r.rowCount ?? 0;
+  }
+  return { quotas: quotas.rowCount ?? 0, visits: visits.rowCount ?? 0, requests };
+}
+
 /** Days after a verification decision that the selfie evidence is kept. */
 export const VERIFICATION_EVIDENCE_RETENTION_DAYS = 30;
 

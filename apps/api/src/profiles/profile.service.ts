@@ -128,13 +128,32 @@ export class ProfileService {
   /**
    * Another member's profile. Hidden when the account is not active, paused,
    * deleted or scheduled for deletion, when either person blocked the other,
-   * and in incognito mode unless the owner liked the viewer.
+   * and in incognito mode unless the owner reached out to the viewer first.
    */
   async getPublic(viewerId: string, targetId: string): Promise<PublicProfile> {
     if (viewerId === targetId) return this.preview(viewerId);
     const [profile] = await this.getManyPublic(viewerId, [targetId]);
     if (!profile) throw new AppError(404, 'PROFILE_UNAVAILABLE', 'This profile is not available.');
     return profile;
+  }
+
+  /**
+   * Adds the viewer to the owner's visitor list (Discover). Skipped while
+   * Discover is off, when the viewer is incognito or does not share visits.
+   * Repeat visits within 30 minutes count once.
+   */
+  async recordVisit(viewerId: string, targetId: string): Promise<void> {
+    if (viewerId === targetId || !(await this.features.enabled('discover.enabled'))) return;
+    await this.pool.query(
+      `INSERT INTO profile_visits (visitor_id, visited_id)
+       SELECT $1, $2
+        WHERE NOT EXISTS (SELECT 1 FROM user_preferences pr WHERE pr.user_id = $1 AND pr.incognito)
+          AND NOT EXISTS (SELECT 1 FROM discover_settings ds WHERE ds.user_id = $1 AND NOT ds.share_visits)
+       ON CONFLICT (visitor_id, visited_id) DO UPDATE
+         SET last_visited_at = now(), visit_count = profile_visits.visit_count + 1
+         WHERE profile_visits.last_visited_at < now() - interval '30 minutes'`,
+      [viewerId, targetId],
+    );
   }
 
   /**
@@ -152,8 +171,7 @@ export class ProfileService {
           AND NOT EXISTS (SELECT 1 FROM user_blocks b
                            WHERE (b.blocker_id = $2 AND b.blocked_id = u.id)
                               OR (b.blocker_id = u.id AND b.blocked_id = $2))
-          AND (NOT pr.incognito OR EXISTS (SELECT 1 FROM swipes s
-                WHERE s.swiper_id = u.id AND s.target_id = $2 AND s.action <> 'pass'))`,
+          AND (NOT pr.incognito OR incognito_allows(u.id, $2))`,
       [targetIds, viewerId],
     );
     const byId = new Map(rows.map((r) => [r.user_id, r]));

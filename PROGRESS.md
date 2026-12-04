@@ -1,6 +1,24 @@
 # Progress
 
-## Phase 4 — Minglo Match · status: complete (2026-12-04, standing owner approval for all phases)
+## Phase 5 — Minglo Discover · status: complete (2026-12-04, standing owner approval)
+
+### Done
+
+- Migration 8: discover settings, follows, private favourites, friend requests and friendships, profile visits, message requests, daily counters, `incognito_allows()`.
+- API: Discover grid with six sections, dating/friendship modes, filters (country, city, distance, online, verified, age, languages, interests, goals), four sorts with keyset pagination, Redis-cached id pages; search; visitors; follow/favourite/friend/message-request actions; relationship state; Discover settings. Visits recorded on profile views. Blocks now clear every Discover connection.
+- Worker: Discover retention (counters, old visits, answered requests) in the match cleanup job.
+- Mobile: live Discover tab (search, modes, sections, infinite grid, pull to refresh, location prompt), filter sheet, Connections screen (visitors, requests, friends, following, followers, favourites), Discover settings, follow/favourite/friend/message-request actions on member profiles; 6 locales.
+- Tests: 7 discover integration tests, worker retention test, validation, api-client and mobile tests.
+
+### Session log
+
+- 2026-12-04: Phase 5 implemented. One test failure was my own test setup (profile country not set by the location call); fixed in the test.
+
+### Next
+
+Phase 6 (social networking).
+
+## Phase 4 — Minglo Match · status: merged (PR #6, 2026-12-04)
 
 ### Done
 
@@ -17,7 +35,7 @@
 
 ### Next
 
-Phase 5 (Minglo Discover).
+Phase 5.
 
 ## Phase 3 — Complete user profile system · status: approved and merged (2026-12-04)
 

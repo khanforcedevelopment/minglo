@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.0] — 2026-12-04 — Phase 5: Minglo Discover
+
+### Added
+
+- Discover tables (migration 8), API for sections, modes, filters, sorting, search, visitors, follows, favourites, friend requests, message requests and settings.
+- Mobile Discover grid, filters, Connections and Discover settings screens; connect actions on member profiles.
+- Discover retention in the worker cleanup job.
+
+### Changed
+
+- Incognito members are visible to people they liked, followed, befriended or sent a request to.
+- Blocking also removes follows, favourites, friendships, visits and pending requests.
+- Tier limits gain `dailyMessageRequests` and `canSeeAllVisitors`.
+
 ## [0.4.0] — 2026-12-04 — Phase 4: Minglo Match
 
 ### Added

@@ -64,6 +64,12 @@ function AppStack() {
         />
         <Stack.Screen name="member/[userId]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="blocked" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="connections" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="discover-settings" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen
+          name="discover-filters"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
       </Stack>
       <OfflineBanner />
     </>

@@ -344,3 +344,94 @@ export interface BlockedUser {
   displayName: string;
   blockedAt: string;
 }
+
+/* ------------------------------- Discover (Phase 5) ------------------------------- */
+
+export type DiscoverSection = 'for_you' | 'nearby' | 'online' | 'new' | 'worldwide' | 'verified';
+export type DiscoverMode = 'dating' | 'friendship';
+export type DiscoverSort = 'recommended' | 'distance' | 'active' | 'newest';
+
+export interface DiscoverCard {
+  userId: string;
+  displayName: string;
+  age: number;
+  city: string | null;
+  countryCode: string;
+  verified: boolean;
+  activity: ActivityStatus;
+  distance: PublicProfile['distance'];
+  photoUrl: string | null;
+  sharedInterests: string[];
+}
+
+export interface DiscoverPage {
+  items: DiscoverCard[];
+  nextCursor: string | null;
+  /** Nearby needs a saved location; the app asks for one when true. */
+  needsLocation: boolean;
+}
+
+export interface DiscoverSettings {
+  mode: 'dating' | 'friendship' | 'both';
+  shareVisits: boolean;
+  messageRequests: 'everyone' | 'verified' | 'nobody';
+  friendRequests: 'everyone' | 'nobody';
+}
+
+export interface PersonSummary {
+  userId: string;
+  displayName: string;
+  age: number;
+  verified: boolean;
+  photoUrl: string | null;
+  /** When the relationship started (follow, favourite, visit, friendship). */
+  at: string;
+}
+
+export interface PeoplePage {
+  items: PersonSummary[];
+  nextCursor: string | null;
+}
+
+export interface VisitorsPage {
+  /** Visitors in the last 30 days. */
+  total: number;
+  items: PersonSummary[];
+  /** Visitors hidden because the plan shows only the latest few. */
+  locked: number;
+  /** False when the member turned off sharing their own visits. */
+  sharing: boolean;
+}
+
+export type RequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
+
+export interface FriendRequestItem {
+  id: string;
+  direction: 'incoming' | 'outgoing';
+  status: RequestStatus;
+  person: PersonSummary;
+  createdAt: string;
+}
+
+export interface MessageRequestItem {
+  id: string;
+  direction: 'incoming' | 'outgoing';
+  status: RequestStatus;
+  body: string;
+  person: PersonSummary;
+  createdAt: string;
+}
+
+export interface Relationship {
+  following: boolean;
+  followsYou: boolean;
+  favourite: boolean;
+  friendship: 'none' | 'outgoing' | 'incoming' | 'friends';
+  friendRequestId: string | null;
+  messageRequest: { id: string; direction: 'incoming' | 'outgoing'; status: RequestStatus } | null;
+  matched: boolean;
+  canSendFriendRequest: boolean;
+  canSendMessageRequest: boolean;
+  followers: number;
+  followingCount: number;
+}

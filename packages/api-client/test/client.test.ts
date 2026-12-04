@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiClientError, compareVersions, createApiClient } from '../src/index';
+import { ApiClientError, compareVersions, createApiClient, discoverQuery } from '../src/index';
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
@@ -111,5 +111,27 @@ describe('token refresh', () => {
     await expect(client.request('/v1/me')).rejects.toBeInstanceOf(ApiClientError);
     expect(refreshAccessToken).toHaveBeenCalledOnce();
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('discoverQuery', () => {
+  it('joins lists and drops empty or false values', () => {
+    expect(
+      discoverQuery({
+        section: 'nearby',
+        countryCodes: ['PK', 'AE'],
+        interests: [],
+        onlineOnly: false,
+        verifiedOnly: true,
+        city: '',
+      }),
+    ).toMatchObject({
+      section: 'nearby',
+      countryCodes: 'PK,AE',
+      interests: undefined,
+      onlineOnly: undefined,
+      verifiedOnly: true,
+      city: undefined,
+    });
   });
 });

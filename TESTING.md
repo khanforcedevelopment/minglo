@@ -23,16 +23,18 @@
 
 - **API match integration** (`apps/api/test/match.integration.test.ts`): flag gating, eligibility and two-way preference filtering, one match from two likes including a concurrent race, outbox event, unmatch, configurable daily limits, super-like card and who-liked-you by tier, cursor pagination without duplicates, advanced filters, rewind, boost, blocks and reports.
 
-## Latest results (2026-12-04, Phase 4, sandbox container, real runs)
+- **API discover integration** (`apps/api/test/discover.integration.test.ts`): flag gating, nearby distance order and privacy rules (hidden, blocked, incognito, no photo, friends-only mode), cache with fresh block checks, needs-location, pagination without duplicates, country/age/online/new filters, cursor tampering, shared-interest ranking, search, visitors (privacy, free vs paid), follows, favourites, friend requests (auto-accept, cool-down, policy), block cleanup, message requests (consent, contact-info filter, settings, configurable daily limit).
+
+## Latest results (2026-12-04, Phase 5, sandbox container, real runs)
 
 | Suite                                                                       | Result                                                           |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 6 / 2 / 6 / 14 passed                               |
+| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 16 passed                               |
 | api / realtime / worker (unit)                                              | 7 / 8 / 12 passed (worker integration tests skipped in unit run) |
-| mobile (Jest)                                                               | 19 passed (incl. match deck card and profile card)               |
+| mobile (Jest)                                                               | 21 passed (incl. match deck and discover tile)                   |
 | integration: database + Redis                                               | 10 passed                                                        |
-| integration: API (real Postgres + Redis)                                    | 30 passed (13 auth, 7 profiles, 10 match)                        |
-| integration: worker                                                         | 4 passed (incl. match cleanup)                                   |
+| integration: API (real Postgres + Redis)                                    | 37 passed (13 auth, 7 profiles, 10 match, 7 discover)            |
+| integration: worker                                                         | 5 passed (incl. match and discover cleanup)                      |
 | lint + typecheck + test                                                     | 53/53 Turbo tasks green; Prettier clean                          |
 | builds                                                                      | 13/13; Android Hermes bundle export OK                           |
 | `pnpm audit --prod --audit-level high`                                      | no high/critical (7 moderate, transitive)                        |

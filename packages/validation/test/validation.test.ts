@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  discoverQuerySchema,
   matchFiltersSchema,
   reportUserSchema,
   swipeSchema,
@@ -171,5 +172,30 @@ describe('match schemas', () => {
   it('limits filter goals', () => {
     expect(matchFiltersSchema.safeParse({ relationshipGoals: ['long_term'] }).success).toBe(true);
     expect(matchFiltersSchema.safeParse({ relationshipGoals: ['forever'] }).success).toBe(false);
+  });
+});
+
+describe('discover query', () => {
+  it('parses comma lists and booleans from the query string', () => {
+    const q = discoverQuerySchema.parse({
+      section: 'nearby',
+      countryCodes: 'PK,AE',
+      onlineOnly: 'true',
+      ageMin: '25',
+    });
+    expect(q).toMatchObject({
+      section: 'nearby',
+      mode: 'dating',
+      limit: 20,
+      countryCodes: ['PK', 'AE'],
+      onlineOnly: true,
+      ageMin: 25,
+    });
+  });
+
+  it('rejects unknown sections, inverted ages and extra keys', () => {
+    expect(discoverQuerySchema.safeParse({ section: 'everyone' }).success).toBe(false);
+    expect(discoverQuerySchema.safeParse({ ageMin: '40', ageMax: '30' }).success).toBe(false);
+    expect(discoverQuerySchema.safeParse({ admin: 'true' }).success).toBe(false);
   });
 });
