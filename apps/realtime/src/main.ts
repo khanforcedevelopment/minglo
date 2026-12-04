@@ -33,6 +33,7 @@ async function main(): Promise<void> {
       onMessage: (handler) => subscriber.on('message', handler),
       publish: (channel, message) => redis.publish(channel, message),
       members: (key) => redis.smembers(key),
+      isMember: async (key, member) => (await redis.sismember(key, member)) === 1,
     },
   });
   await gateway.app.listen({ port: env.REALTIME_PORT, host: env.REALTIME_HOST });

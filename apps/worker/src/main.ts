@@ -1,4 +1,5 @@
 import { sweepCalls } from './calls';
+import { sweepLive } from './live';
 import { createServer } from 'node:http';
 import { parseEnv, workerEnvSchema } from '@minglo/config';
 import { createPool, pingDatabase } from '@minglo/database';
@@ -98,6 +99,7 @@ async function main(): Promise<void> {
     { name: 'messaging.maintenance' },
   );
   await systemQueue.upsertJobScheduler('calls-sweep', { every: 60_000 }, { name: 'calls.sweep' });
+  await systemQueue.upsertJobScheduler('live-sweep', { every: 60_000 }, { name: 'live.sweep' });
   await systemQueue.upsertJobScheduler(
     'heartbeat',
     { every: 30_000 },
@@ -140,6 +142,11 @@ async function main(): Promise<void> {
         case 'calls.sweep': {
           const result = await sweepCalls(pool, { push, realtime, logger });
           if (result.missed + result.ended + result.alerts > 0) logger.info(result, 'calls swept');
+          return result;
+        }
+        case 'live.sweep': {
+          const result = await sweepLive(pool, { link: connection, logger });
+          if (result.ended + result.alerts > 0) logger.info(result, 'live swept');
           return result;
         }
         case 'storage.drain-deletions': {

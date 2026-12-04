@@ -3298,6 +3298,691 @@
           "calls"
         ]
       }
+    },
+    "/v1/live/availability": {
+      "get": {
+        "operationId": "LiveController_availability",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether you can watch or host, and why not",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live": {
+      "get": {
+        "operationId": "LiveController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Live now: `tab` popular (trending), new, nearby or following; `country`",
+        "tags": [
+          "live"
+        ]
+      },
+      "post": {
+        "operationId": "LiveController_start",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Go live; returns your publisher token",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}": {
+      "get": {
+        "operationId": "LiveController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One stream",
+        "tags": [
+          "live"
+        ]
+      },
+      "patch": {
+        "operationId": "LiveController_settings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: turn comments on or off",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/join": {
+      "post": {
+        "operationId": "LiveController_join",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Watch a stream; returns a viewer (or guest/host) token",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/leave": {
+      "post": {
+        "operationId": "LiveController_leave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop watching",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/heartbeat": {
+      "post": {
+        "operationId": "LiveController_heartbeat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Every 30 s while watching or hosting; returns counts and status",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/token": {
+      "post": {
+        "operationId": "LiveController_token",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fresh RTC token (refused after removal)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/end": {
+      "post": {
+        "operationId": "LiveController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: end the stream",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/comments": {
+      "get": {
+        "operationId": "LiveController_comments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Recent comments, newest first",
+        "tags": [
+          "live"
+        ]
+      },
+      "post": {
+        "operationId": "LiveController_comment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comment (limited per minute; contact details are refused)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/comments/{commentId}": {
+      "delete": {
+        "operationId": "LiveController_hideComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host hides a comment, or you delete your own",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/likes": {
+      "post": {
+        "operationId": "LiveController_like",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send hearts (batched, up to 50 per call)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/follow": {
+      "put": {
+        "operationId": "LiveController_follow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow the host",
+        "tags": [
+          "live"
+        ]
+      },
+      "delete": {
+        "operationId": "LiveController_unfollow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unfollow the host",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/guests": {
+      "post": {
+        "operationId": "LiveController_requestGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the host to join on screen",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/guests/me": {
+      "delete": {
+        "operationId": "LiveController_leaveGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel your request or leave your guest seat",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/guests/requests": {
+      "get": {
+        "operationId": "LiveController_guestRequests",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: pending guest requests",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/guests/requests/{requestId}": {
+      "post": {
+        "operationId": "LiveController_decideGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: accept or decline a guest request",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/guests/{userId}": {
+      "delete": {
+        "operationId": "LiveController_removeGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: take a guest off screen",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/viewers": {
+      "get": {
+        "operationId": "LiveController_viewers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: who is watching (up to 200)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/moderate": {
+      "post": {
+        "operationId": "LiveController_moderate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Host: mute, unmute or remove a viewer",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/v1/live/{id}/report": {
+      "post": {
+        "operationId": "LiveController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report the stream; enough reports flag it for moderators",
+        "tags": [
+          "live"
+        ]
+      }
     }
   },
   "info": {

@@ -8,6 +8,7 @@ import { RiskService } from '../auth/risk.service';
 import { AppError, Errors } from '../common/app-error';
 import { PG_POOL, REDIS } from '../infra/tokens';
 import { callFrames, endCallsBetweenIn } from '../calls/sql';
+import { dropFromLiveBetween } from '../live/sql';
 import { conversationMembersKey, userChannel } from '../messaging/sql';
 
 /**
@@ -32,6 +33,16 @@ export class SafetyService {
     });
     await this.endConversation(userId, targetId);
     await this.publishCalls(calls);
+    await this.leaveLive(userId, targetId);
+  }
+
+  /** Whoever is watching or on screen in the other's live stream is taken out. */
+  private async leaveLive(a: string, b: string) {
+    try {
+      await dropFromLiveBetween(this.pool, this.redis, a, b);
+    } catch {
+      // Best effort: joining, commenting and token renewal re-check the block anyway.
+    }
   }
 
   private async publishCalls(calls: Awaited<ReturnType<typeof endCallsBetweenIn>>) {
@@ -119,6 +130,7 @@ export class SafetyService {
     if (input.alsoBlock) {
       await this.endConversation(userId, input.userId);
       await this.publishCalls(result.calls);
+      await this.leaveLive(userId, input.userId);
     }
     return { reportId: result.reportId };
   }

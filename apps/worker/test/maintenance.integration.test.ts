@@ -25,6 +25,7 @@ import {
 } from '../src/messaging';
 import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
 import { pushIncomingCall, sweepCalls } from '../src/calls';
+import { sweepLive, terminateLiveStream } from '../src/live';
 
 const adminUrl = process.env.DATABASE_URL;
 const migrationsDir = path.resolve(
@@ -457,5 +458,119 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
     expect((await sweepCalls(pool, { push, realtime, logger })).alerts).toBe(0);
     const alerts = await pool.query('SELECT threshold_pct FROM call_spending_alerts ORDER BY 1');
     expect(alerts.rows.map((r) => r.threshold_pct)).toEqual([50, 80, 100]);
+  });
+
+  it('ends silent or overlong streams, meters usage, alerts on spend and lets moderators terminate', async () => {
+    const host = await createUser('live-host@minglo.invalid');
+    const host2 = await createUser('live-host2@minglo.invalid');
+    const host3 = await createUser('live-host3@minglo.invalid');
+    const guest = await createUser('live-guest@minglo.invalid');
+    const stream = async (hostId: string, started: string, seen: string) => {
+      const { rows } = await pool.query<{ id: string }>(
+        `INSERT INTO live_streams (host_id, title, provider, channel, host_uid, started_at, host_seen_at)
+         VALUES ($1, 'Test', 'agora', encode(gen_random_bytes(18), 'hex'), 7,
+                 now() - $2::interval, now() - $3::interval) RETURNING id`,
+        [hostId, started, seen],
+      );
+      return rows[0]!.id;
+    };
+    const healthy = await stream(host, '10 minutes', '10 seconds');
+    const silent = await stream(host2, '10 minutes', '5 minutes');
+    const overlong = await stream(host3, '5 hours', '5 seconds');
+    await pool.query(
+      `INSERT INTO live_participants (stream_id, user_id, role, uid) VALUES ($1, $2, 'guest', 99)`,
+      [healthy, guest],
+    );
+    await pool.query(
+      `INSERT INTO live_guest_requests (stream_id, user_id, status) VALUES ($1, $2, 'pending')`,
+      [silent, guest],
+    );
+    await pool.query(`UPDATE app_settings SET value = '4' WHERE key = 'live.monthlyBudgetMinutes'`);
+
+    const published: { channel: string; frame: string }[] = [];
+    const deleted: string[] = [];
+    const link = {
+      publish: async (channel: string, frame: string) => {
+        published.push({ channel, frame });
+        return 1;
+      },
+      del: async (...keys: string[]) => {
+        deleted.push(...keys);
+        return keys.length;
+      },
+      // Two viewers are watching the healthy stream.
+      zcount: async (key: string) => (key === `live:viewers:${healthy}` ? 2 : 0),
+    };
+    const warnings: unknown[] = [];
+    const logger = { warn: (o: unknown) => warnings.push(o), info: () => undefined };
+
+    const result = await sweepLive(pool, { link, logger });
+    expect(result).toEqual({ ended: 2, broadcasterMinutes: 2, viewerMinutes: 2, alerts: 3 });
+    const ended = await pool.query<{ id: string; end_reason: string; status: string }>(
+      `SELECT id, end_reason, status FROM live_streams WHERE id = ANY($1::uuid[]) ORDER BY end_reason`,
+      [[silent, overlong]],
+    );
+    expect(ended.rows.map((r) => [r.id, r.end_reason, r.status])).toEqual([
+      [silent, 'host_lost', 'ended'],
+      [overlong, 'max_duration', 'ended'],
+    ]);
+    expect(published.map((p) => p.channel).sort()).toEqual(
+      [`rt:live:${silent}`, `rt:live:${overlong}`].sort(),
+    );
+    expect(deleted).toContain(`rt:live:members:${silent}`);
+    const req = await pool.query<{ status: string }>(
+      'SELECT status FROM live_guest_requests WHERE stream_id = $1',
+      [silent],
+    );
+    expect(req.rows[0]?.status).toBe('cancelled');
+    const usage = await pool.query<{
+      broadcaster_minutes: number;
+      viewer_minutes: number;
+      streams: number;
+    }>(
+      `SELECT broadcaster_minutes, viewer_minutes, streams FROM live_usage_daily WHERE provider = 'agora'`,
+    );
+    // Host + one guest publishing, two viewers, for one minute; streams started today.
+    expect(usage.rows[0]).toMatchObject({ broadcaster_minutes: 2, viewer_minutes: 2 });
+    const alerts = await pool.query<{ threshold_pct: number }>(
+      'SELECT threshold_pct FROM live_spending_alerts ORDER BY threshold_pct',
+    );
+    expect(alerts.rows.map((r) => r.threshold_pct)).toEqual([50, 80, 100]);
+    expect(warnings).toHaveLength(3);
+    expect((await sweepLive(pool, { link, logger })).alerts).toBe(0);
+
+    // Emergency termination by a moderator.
+    published.length = 0;
+    expect(
+      await terminateLiveStream(pool, link, {
+        streamId: healthy,
+        adminId: null,
+        reason: 'Nudity reported by several viewers',
+      }),
+    ).toBe(true);
+    expect(
+      await terminateLiveStream(pool, link, { streamId: healthy, adminId: null, reason: 'again' }),
+    ).toBe(false);
+    const t = await pool.query<{ status: string; end_reason: string }>(
+      'SELECT status, end_reason FROM live_streams WHERE id = $1',
+      [healthy],
+    );
+    expect(t.rows[0]).toEqual({ status: 'terminated', end_reason: 'moderator' });
+    const action = await pool.query<{ action: string; actor_role: string; target_user_id: string }>(
+      'SELECT action, actor_role, target_user_id FROM live_moderation_actions WHERE stream_id = $1',
+      [healthy],
+    );
+    expect(action.rows).toEqual([
+      { action: 'terminate', actor_role: 'moderator', target_user_id: host },
+    ]);
+    const event = await pool.query(
+      `SELECT 1 FROM outbox_events WHERE event_type = 'live.terminated' AND aggregate_id = $1`,
+      [healthy],
+    );
+    expect(event.rowCount).toBe(1);
+    expect(JSON.parse(published[0]!.frame)).toMatchObject({
+      type: 'live.ended',
+      data: { streamId: healthy, status: 'terminated' },
+    });
   });
 });

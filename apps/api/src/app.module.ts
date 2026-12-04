@@ -6,6 +6,7 @@ import { InfraModule } from './infra/infra.module';
 import { DiscoverModule } from './discover/discover.module';
 import { MatchModule } from './match/match.module';
 import { CallsModule } from './calls/calls.module';
+import { LiveModule } from './live/live.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { SocialModule } from './social/social.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -27,6 +28,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     SocialModule,
     MessagingModule,
     CallsModule,
+    LiveModule,
   ],
 })
 export class AppModule {}

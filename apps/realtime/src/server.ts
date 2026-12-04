@@ -32,6 +32,12 @@ export const INSTANCES_KEY = 'realtime:instances';
 export const userChannel = (userId: string) => `rt:u:${userId}`;
 /** Set of members allowed to exchange typing signals in a conversation. */
 export const conversationMembersKey = (conversationId: string) => `rt:conv:${conversationId}`;
+/** Room channel of a live stream (comments, hearts, guests, stats). */
+export const liveRoomChannel = (streamId: string) => `rt:live:${streamId}`;
+/** Members the API let into a live stream (see apps/api/src/live/sql.ts). */
+export const liveMembersKey = (streamId: string) => `rt:live:members:${streamId}`;
+/** A socket can follow a few rooms at once (e.g. switching streams quickly). */
+const MAX_ROOMS_PER_SOCKET = 3;
 
 /**
  * Cross-instance delivery. Each gateway subscribes only to the channels of
@@ -45,6 +51,7 @@ export interface EventBus {
   onMessage(handler: (channel: string, message: string) => void): void;
   publish(channel: string, message: string): Promise<unknown>;
   members(key: string): Promise<string[]>;
+  isMember(key: string, member: string): Promise<boolean>;
 }
 
 const TYPING_MIN_INTERVAL_MS = 1500;
@@ -58,6 +65,8 @@ interface Client {
   authTimer?: NodeJS.Timeout;
   /** Last typing signal per conversation (simple per-socket throttle). */
   typingAt: Map<string, number>;
+  /** Live rooms this socket is in. */
+  rooms: Set<string>;
 }
 
 export interface GatewayDeps {
@@ -103,7 +112,43 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     socket.send(JSON.stringify(frame));
   };
 
+  /** streamId -> local sockets in that live room. */
+  const rooms = new Map<string, Set<Client>>();
+
+  const deliver = (c: Client, message: string) => {
+    if (c.socket.readyState !== c.socket.OPEN) return;
+    if (c.socket.bufferedAmount > 1_000_000)
+      c.socket.close(CLOSE_CODES.tryAgainLater, 'backpressure');
+    else c.socket.send(message);
+  };
+
+  const leaveRoom = (client: Client, streamId: string) => {
+    client.rooms.delete(streamId);
+    const set = rooms.get(streamId);
+    if (!set) return;
+    set.delete(client);
+    if (set.size === 0) {
+      rooms.delete(streamId);
+      void bus?.unsubscribe(liveRoomChannel(streamId)).catch(() => undefined);
+    }
+  };
+
   bus?.onMessage((channel, message) => {
+    if (channel.startsWith('rt:live:')) {
+      const streamId = channel.slice(8);
+      const local = rooms.get(streamId);
+      if (!local) return;
+      // The API removed someone: drop their sockets from the room here too.
+      if (message.startsWith('{"type":"live.kick"')) {
+        const userId = (JSON.parse(message) as { data?: { userId?: string } }).data?.userId;
+        for (const c of [...local]) if (c.principal?.userId === userId) leaveRoom(c, streamId);
+      }
+      for (const c of local) deliver(c, message);
+      if (message.startsWith('{"type":"live.ended"')) {
+        for (const c of [...local]) leaveRoom(c, streamId);
+      }
+      return;
+    }
     if (!channel.startsWith('rt:u:')) return;
     const local = byUser.get(channel.slice(5));
     if (!local) return;
@@ -128,6 +173,7 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
   };
 
   const detach = (client: Client) => {
+    for (const streamId of [...client.rooms]) leaveRoom(client, streamId);
     const userId = client.principal?.userId;
     if (!userId) return;
     const set = byUser.get(userId);
@@ -175,6 +221,44 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
     for (const other of members) {
       if (other !== userId) await bus.publish(userChannel(other), frame).catch(() => undefined);
     }
+  };
+
+  /** Joins a live room's event stream, only if the API let this member in. */
+  const joinRoom = async (client: Client, data: unknown, frameId?: string) => {
+    const streamId = (data as { streamId?: unknown } | undefined)?.streamId;
+    if (!bus || typeof streamId !== 'string' || !UUID_RE.test(streamId)) {
+      send(client.socket, {
+        type: 'error',
+        id: frameId,
+        data: { code: 'INVALID_FRAME', message: 'live.join needs streamId' },
+      });
+      return;
+    }
+    const userId = client.principal!.userId;
+    const allowed = await bus.isMember(liveMembersKey(streamId), userId).catch(() => false);
+    if (!allowed) {
+      send(client.socket, {
+        type: 'error',
+        id: frameId,
+        data: { code: 'FORBIDDEN', message: 'Join the stream through the API first' },
+      });
+      return;
+    }
+    if (!client.rooms.has(streamId)) {
+      if (client.rooms.size >= MAX_ROOMS_PER_SOCKET) {
+        const oldest = client.rooms.values().next().value;
+        if (oldest) leaveRoom(client, oldest);
+      }
+      let set = rooms.get(streamId);
+      if (!set) {
+        set = new Set();
+        rooms.set(streamId, set);
+        await bus.subscribe(liveRoomChannel(streamId));
+      }
+      set.add(client);
+      client.rooms.add(streamId);
+    }
+    send(client.socket, { type: 'live.joined', id: frameId, data: { streamId } });
   };
 
   const presenceTtl = Math.ceil((env.REALTIME_HEARTBEAT_MS * 2.5) / 1000);
@@ -281,6 +365,7 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       isAlive: true,
       principal: null,
       typingAt: new Map(),
+      rooms: new Set(),
     };
     clients.set(client.id, client);
     client.authTimer = setTimeout(() => {
@@ -333,6 +418,15 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
       }
       if (frame.type === 'typing') {
         void typing(client, (frame as { data?: unknown }).data, frame.id);
+        return;
+      }
+      if (frame.type === 'live.join') {
+        void joinRoom(client, (frame as { data?: unknown }).data, frame.id);
+        return;
+      }
+      if (frame.type === 'live.leave') {
+        const streamId = (frame as { data?: { streamId?: unknown } }).data?.streamId;
+        if (typeof streamId === 'string') leaveRoom(client, streamId);
         return;
       }
       // Never log frame contents — they may contain private messages.
@@ -413,6 +507,10 @@ export async function createGateway(deps: GatewayDeps): Promise<Gateway> {
         await bus?.unsubscribe(userChannel(userId)).catch(() => undefined);
       }
       byUser.clear();
+      for (const streamId of rooms.keys()) {
+        await bus?.unsubscribe(liveRoomChannel(streamId)).catch(() => undefined);
+      }
+      rooms.clear();
     },
   };
 }

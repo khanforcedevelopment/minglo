@@ -1,10 +1,10 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 8)._
+_Last updated: 2026-12-04 (end of Phase 9)._
 
 ## Not implemented (by design, later phases)
 
-- Live shows synthetic labelled data in dev preview only; no backend exists for it yet. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
+- Live (Phase 9) is real but behind `live.enabled` and an empty country allow-list. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
 - Subscription and wallet screens are previews; purchase buttons are disabled. No billing integration.
 - Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
@@ -91,6 +91,18 @@ _Last updated: 2026-12-04 (end of Phase 8)._
 - **Never run with a real Agora project or on phones**: tokens are verified by decoding them in tests, but no real two-device call, network switch, Bluetooth headset or reconnect was tried.
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
+
+## Phase 9 (live) gaps
+
+- **Live is off**: `live.enabled` is off, `RTC_PROVIDER=none` until Agora keys are set, and `live.allowedCountries` is empty until the owner completes the safety, moderation and regional compliance review.
+- **No automated video moderation**: only reports, escalation, host tools and moderator termination. An image-snapshot moderation provider (e.g. Agora's extension or Hive) is not integrated.
+- **Moderator alerts go to logs only**: `live.escalated` is logged as a warning; there is no admin queue or paging until the admin dashboard (Phase 13). Termination is a command-line tool for now.
+- **Removal is not provider-enforced**: a removed viewer leaves the room and their token is not renewed (at most 10 minutes), but the Agora "kicking rule" REST API is not called.
+- **Gifts are not available**: the gift button explains that gifts arrive with Minglo Coins (Phase 11). Optional features (battles, challenges, top supporters, rankings, achievements, multi-host rooms) have flags that stay off and are not built.
+- **No CDN/HLS output**: viewers watch through Agora's live channel; RTMP push to a CDN for very large audiences is not set up.
+- **Viewer counts are approximate**: counted from heartbeats every 30 s; trending order uses that count.
+- **Calls and Live share one RTC engine**: being in a call and a live stream at the same time is not supported and not blocked server-side.
+- Never run with a real Agora project or on phones; the live room UI was checked by type-checking and unit tests only.
 
 ## Verification gaps
 

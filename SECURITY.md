@@ -86,6 +86,16 @@
 - **Abuse limits**: calls per day and per hour to the same person (`app_settings`), one call at a time per person, report a call with optional block.
 - **No call content stored**: only metadata (times, duration, end reason, worst network quality).
 
+## Live streaming (Phase 9)
+
+- **Off until reviewed**: `live.enabled` is off and `live.allowedCountries` is empty; watching and hosting both need an allowed profile and device country.
+- **Who can host**: verified members only by default, with a minimum account age; the host accepts the live safety rules before each stream; titles and comments refuse contact details.
+- **Host moderation**: hide comments, turn comments off, mute or remove viewers (removed viewers cannot rejoin and their short viewer token is not renewed), take guests off screen. Guests come on screen only when the host accepts.
+- **Blocks**: blocked people never see each other's streams; a block takes the other person out of the room at once.
+- **Reports and escalation**: one report per person per stream; enough distinct reports flag the stream and queue a `live.escalated` event; moderators can terminate any stream at once (`live:terminate`), which is logged in `live_moderation_actions`.
+- **No recording**: streams are not recorded and no cloud recording is configured. Comments are kept 30 days for safety review.
+- **Not yet**: automated video moderation (provider snapshots), moderator alerts outside the logs, and provider-side kicking (removal relies on refusing token renewal within 10 minutes plus the app leaving the channel).
+
 ## Not yet implemented (tracked)
 
 Admin authentication + MFA (Phase 13), admin UI for suspensions and media/verification review, automated image/video moderation provider, video transcoding, CSRF for admin mutations, media scanning, abuse detection, device attestation (Play Integrity / App Attest), certificate pinning decision, Sentry/OTel with PII scrubbing, penetration testing. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
