@@ -11,6 +11,7 @@ import { BillingModule } from './billing/billing.module';
 import { CoinsModule } from './coins/coins.module';
 import { GrowthModule } from './growth/growth.module';
 import { AdminModule } from './admin/admin.module';
+import { ExperimentsModule } from './experiments/experiments';
 import { MessagingModule } from './messaging/messaging.module';
 import { SocialModule } from './social/social.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -37,6 +38,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     CoinsModule,
     GrowthModule,
     AdminModule,
+    ExperimentsModule,
   ],
 })
 export class AppModule {}
