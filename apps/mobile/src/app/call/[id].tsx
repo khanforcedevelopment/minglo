@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   overlayName: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
   preview: {
     position: 'absolute',
-    right: 16,
+    end: 16,
     top: 72,
     width: 110,
     height: 160,

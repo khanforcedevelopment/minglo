@@ -1,5 +1,20 @@
 # Progress
 
+## Phase 15 — Internationalisation polish · status: in progress (paused 2026-12-05 at 9:50 PM Dubai, owner's stop time)
+
+Branch `phase-15-i18n` (pushed, no PR yet).
+
+### Done so far
+
+- Translation audit: all 6 locales have the same 987 keys and matching placeholders (existing test). Strings identical to English are brand names or common loan words (Minglo Match, Live, Chat, Emoji, Online); nothing obviously untranslated.
+- RTL audit: physical right offsets on the tab badge, call self-view, live guest column and badge, and the compose remove button changed to `end` / `paddingEnd`; new test `__tests__/rtl.test.ts` refuses left/right margins and padding. Back arrows and chevrons already flip with `I18nManager.isRTL`.
+
+### Next (resume here)
+
+1. Locale-specific formatting: check every date, time, number and currency display uses the app language (`Intl` with the i18n locale), including Arabic-Indic digits choice for `ar` and `ur`.
+2. RTL review of gesture-driven screens (swipe deck stamps, live hearts, audio progress bar) and a native-speaker review list for `ar`, `ur`, `es`, `fr`, `pt` in OWNER_TODO.
+3. Locale content: store listing text per language, legal pages note, docs, full checks, PR, merge. Then Phase 16.
+
 ## Phase 14 — Analytics and experimentation · status: complete (2026-12-05, standing owner approval)
 
 ### Done
@@ -11,7 +26,7 @@
 
 ### Next (resume here)
 
-Phase 15 (internationalisation polish: translation QA, RTL audit, locale content). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; continue from here when they say so.
+Phase 15 (internationalisation polish), in progress.
 
 ## Phase 13 — Admin dashboard · status: complete (2026-12-05, standing owner approval)
 

@@ -574,7 +574,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
     borderRadius: 24,
     padding: 4,
-    paddingRight: 8,
+    paddingEnd: 8,
     flexShrink: 1,
   },
   hostText: { flexShrink: 1, maxWidth: 140 },
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   title: { paddingHorizontal: 16, marginTop: 6, opacity: 0.85 },
-  guests: { position: 'absolute', right: 12, top: 110, gap: 8 },
+  guests: { position: 'absolute', end: 12, top: 110, gap: 8 },
   guestTile: {
     width: 100,
     height: 140,
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: -4,
-    right: -4,
+    end: -4,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
