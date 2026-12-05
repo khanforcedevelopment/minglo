@@ -1,5 +1,6 @@
 import type { Logger } from '@minglo/observability';
 import { pushIncomingCall } from '../calls';
+import { pushGift } from '../coins';
 import { open } from '@minglo/security/node';
 import {
   type PushProvider,
@@ -190,6 +191,19 @@ export async function handleDomainEvent(
     case 'live.spending_alert':
     case 'calls.spending_alert':
       deps.logger.info({ event: name }, 'live event recorded');
+      return true;
+    case 'gift.sent': {
+      const event = envelope.payload as Parameters<typeof pushGift>[2];
+      const m = deps.moderation;
+      if (!m || !event?.giftTransactionId || !event.recipientId)
+        throw new PermanentDeliveryError('malformed gift event');
+      if (!deps.push) return false;
+      const sent = await pushGift(m.db, deps.push, event);
+      deps.logger.info({ giftTransactionId: event.giftTransactionId, sent }, 'gift push processed');
+      return true;
+    }
+    case 'coins.purchased':
+      deps.logger.info({ event: name }, 'coins purchased');
       return true;
     case 'billing.membership_changed':
       // Apps refresh their membership on open and after a purchase; nothing to push yet.

@@ -1,5 +1,23 @@
 # Progress
 
+## Phase 11 — Minglo Coins and virtual gifts · status: complete (2026-12-05, standing owner approval)
+
+### Done
+
+- Migration 14: wallets, append-only ledger (`apply_coin_delta`), packages, purchases, gift catalog and transactions, Super Like credits, admin adjustments, fraud flags; settings for prices and limits; `coins.gifts`, `coins.customization`, `creator.earnings` flags (off).
+- API: wallet, packages, history, RevenueCat sync, coin purchases and refunds from the webhook, boosts and Super Likes for coins, gifts in chat, live and profiles with realtime events.
+- Worker: hourly reconciliation and gift-farming flags, `coins:adjust` for finance staff with audit log, gift pushes.
+- Mobile: wallet, gift sheet in chat and live, live gift animations, received-gift notice, 6 locales.
+- Tests: 10 API coins integration tests, 1 worker test, 4 mobile tests; billing test updated.
+
+### Session log
+
+- 2026-12-05: Phase 11 implemented. Fixed during the session: balance checked before the daily limit, append-only triggers made to allow cascading account deletes, a test product id that became a coin product, a broken French string left by the locale script.
+
+### Next
+
+Phase 12 (ads and growth).
+
 ## Phase 10 — Premium memberships · status: complete (2026-12-04, standing owner approval)
 
 ### Done
@@ -17,7 +35,7 @@
 
 ### Next
 
-Phase 11 (Minglo Coins and virtual gifts).
+Phase 11 (Minglo Coins and virtual gifts), done.
 
 ## Phase 9 — Minglo Live · status: complete (2026-12-04, standing owner approval)
 

@@ -14,6 +14,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { api } from './api';
 import { handleCallEvent } from './calls';
+import { useGiftFeed } from './coins';
 import { handleLiveEvent } from './live';
 import { env } from './env';
 import { useFlag } from './social';
@@ -261,6 +262,7 @@ export class RealtimeConnection {
         frame.type === 'conversation.updated' ||
         frame.type === 'call.incoming' ||
         frame.type === 'call.updated' ||
+        frame.type === 'gift.received' ||
         (frame.type.startsWith('live.') && frame.type !== 'live.joined')
       ) {
         this.onEvent(frame as RealtimeEvent);
@@ -377,7 +379,13 @@ export function handleRealtimeEvent(qc: QueryClient, event: RealtimeEvent, myId:
     case 'live.guestRequest':
     case 'live.guestDecision':
     case 'live.moderated':
+    case 'live.gift':
       handleLiveEvent(event);
+      break;
+    case 'gift.received':
+      // Live gifts already animate in the room; the toast is for chat and profile gifts.
+      if (event.data.context !== 'live') useGiftFeed.getState().showReceived(event.data);
+      void qc.invalidateQueries({ queryKey: ['gifts', 'history'] });
       break;
     case 'conversation.updated': {
       const id = event.data.conversationId;

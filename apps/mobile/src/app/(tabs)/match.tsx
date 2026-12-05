@@ -333,8 +333,8 @@ function LiveMatch() {
           color={colors.superLike}
           size={46}
           label={t('match.superLikeAction')}
-          badge={q ? String(q.superLikesLeft) : undefined}
-          disabled={!top || q?.superLikesLeft === 0}
+          badge={q ? String(q.superLikesLeft + (q.superLikeCredits ?? 0)) : undefined}
+          disabled={!top || (q?.superLikesLeft === 0 && !q?.superLikeCredits)}
           onPress={() => deck.current?.swipe('up')}
         />
         <ActionButton

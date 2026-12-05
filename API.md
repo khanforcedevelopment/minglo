@@ -225,6 +225,26 @@ Emergency termination (moderators): `pnpm --filter @minglo/worker live:terminate
 
 Socket: send `live.join` / `live.leave` `{ streamId }` after joining through the API (the gateway checks the member set). Room events: `live.comment`, `live.comment.hidden`, `live.stats`, `live.likes`, `live.guests`, `live.settings`, `live.ended`, `live.kick`. Personal events: `live.guestRequest` (host), `live.guestDecision`, `live.moderated`.
 
+## Minglo Coins and gifts (Phase 11)
+
+Coins live only on the server. The app never sends a balance or an amount to add: purchases are credited after RevenueCat confirms them, and every change is one row in an append-only ledger written by `apply_coin_delta` in the same database transaction as the action it pays for. Coins cannot be transferred between members, withdrawn or exchanged for money. Buying and spending need `payments.coins` (off); gifts also need `coins.gifts` (off).
+
+| Method | Path                          | Purpose                                                                                                                                                                             |
+| ------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/coins/wallet`            | `{ balance, frozen, superLikeCredits, prices: { boost, superLike }, purchases: { available }, gifts: { available } }`.                                                              |
+| GET    | `/v1/coins/packages`          | Active coin packages: `{ id, productId, coins, bonusCoins }` (defaults 100, 500, 1000, 5000, 10000; product ids `minglo_coins_<n>`). Prices come from the store SDK.                |
+| GET    | `/v1/coins/history`           | Ledger page, newest first: `?kind=all,purchases,spending&cursor=`.                                                                                                                  |
+| POST   | `/v1/coins/sync`              | After buying or restoring, the server reads the person's one-time purchases from RevenueCat's REST API and credits any it has not seen. The request body is ignored.                |
+| POST   | `/v1/coins/spend/boost`       | `{ idempotencyKey }` buys a 30-minute boost for `coins.prices.boost`. `BOOST_ACTIVE` (409) while one runs.                                                                          |
+| POST   | `/v1/coins/spend/super-likes` | `{ idempotencyKey, quantity 1–10 }` buys Super Like credits, used in Match after the daily allowance.                                                                               |
+| GET    | `/v1/gifts/catalog`           | Active gifts `{ id, name, coins, animation, tier }` (Rose 10 to Galaxy 10000, plus custom admin gifts).                                                                             |
+| POST   | `/v1/gifts`                   | `{ recipientId, giftId, context: chat, live or profile, contextId, idempotencyKey }` returns `{ gift, balance }`. The recipient gets `gift.received`; a live room gets `live.gift`. |
+| GET    | `/v1/gifts/history`           | `?direction=received,sent&cursor=`.                                                                                                                                                 |
+
+Errors: `INSUFFICIENT_COINS` (409), `WALLET_FROZEN` (403), `COIN_SPEND_LIMIT` (429, daily limit, lower for accounts under 7 days), `GIFT_RATE_LIMITED` (429), `IDEMPOTENCY_KEY_REUSED` (409, same key with a different request), `GIFT_NOT_FOUND` (404), `RECIPIENT_UNAVAILABLE` (404: inactive, blocked, yourself, not in that chat or not hosting or guesting that live stream). A repeated request with the same idempotency key returns the first result without charging again.
+
+Webhook: RevenueCat `NON_RENEWING_PURCHASE` or `INITIAL_PURCHASE` events for a coin product credit the package once per store transaction; a `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` (refund) takes the coins back, up to the current balance. Any shortfall is recorded on the purchase, the wallet is flagged and, after `coins.refundsToFreeze` refunds, frozen.
+
 ## Memberships (Phase 10)
 
 The tier always comes from the server: RevenueCat validates App Store and Google Play receipts, and Minglo only trusts RevenueCat's signed webhooks and its REST API (called with the secret key). Nothing the app sends about its own purchases is used. Buying needs the `payments.subscriptions` flag (off) and `REVENUECAT_SECRET_API_KEY`; promo codes need `payments.promoCodes` (off).

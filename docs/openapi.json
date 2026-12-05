@@ -4078,6 +4078,186 @@
           "billing"
         ]
       }
+    },
+    "/v1/coins/wallet": {
+      "get": {
+        "operationId": "CoinsController_wallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your coin balance, extra Super Likes and coin prices",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/coins/packages": {
+      "get": {
+        "operationId": "CoinsController_packages",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Coin packages (store product ids; prices come from the store)",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/coins/history": {
+      "get": {
+        "operationId": "CoinsController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your coin ledger, newest first (all, purchases or spending)",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/coins/sync": {
+      "post": {
+        "operationId": "CoinsController_sync",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Credit store coin purchases the server has not seen yet",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/coins/spend/boost": {
+      "post": {
+        "operationId": "CoinsController_boost",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Spend coins on a profile boost",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/coins/spend/super-likes": {
+      "post": {
+        "operationId": "CoinsController_superLikes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Spend coins on extra Super Likes (used after the daily allowance)",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/gifts/catalog": {
+      "get": {
+        "operationId": "CoinsController_catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gift catalog",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/gifts": {
+      "post": {
+        "operationId": "CoinsController_send",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a gift in a chat, a live stream or on a profile",
+        "tags": [
+          "coins"
+        ]
+      }
+    },
+    "/v1/gifts/history": {
+      "get": {
+        "operationId": "CoinsController_giftHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gifts you received or sent",
+        "tags": [
+          "coins"
+        ]
+      }
     }
   },
   "info": {

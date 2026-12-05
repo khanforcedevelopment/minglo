@@ -1,5 +1,11 @@
 import type {
   Call,
+  CoinLedgerPage,
+  CoinPackage,
+  CoinWallet,
+  Gift,
+  GiftPage,
+  SendGiftResult,
   Membership,
   MembershipProduct,
   CallAvailability,
@@ -671,6 +677,33 @@ export function createApiClient(options: ApiClientOptions) {
       redeem: (code: string) =>
         request<Membership>('/v1/billing/promo', { method: 'POST', body: { code } }),
     },
+    coins: {
+      wallet: () => request<CoinWallet>('/v1/coins/wallet'),
+      packages: () => request<CoinPackage[]>('/v1/coins/packages'),
+      history: (params: { kind?: 'all' | 'purchases' | 'spending'; cursor?: string } = {}) =>
+        request<CoinLedgerPage>(`/v1/coins/history${qs(params)}`),
+      /** Ask the server to credit store purchases it has not seen yet (after buying or restoring). */
+      sync: () => request<CoinWallet>('/v1/coins/sync', { method: 'POST' }),
+      boost: (idempotencyKey: string) =>
+        request<CoinWallet>('/v1/coins/spend/boost', { method: 'POST', body: { idempotencyKey } }),
+      superLikes: (idempotencyKey: string, quantity = 1) =>
+        request<CoinWallet>('/v1/coins/spend/super-likes', {
+          method: 'POST',
+          body: { idempotencyKey, quantity },
+        }),
+    },
+    gifts: {
+      catalog: () => request<Gift[]>('/v1/gifts/catalog'),
+      send: (body: {
+        recipientId: string;
+        giftId: string;
+        context: 'chat' | 'live' | 'profile';
+        contextId?: string;
+        idempotencyKey: string;
+      }) => request<SendGiftResult>('/v1/gifts', { method: 'POST', body }),
+      history: (params: { direction?: 'sent' | 'received'; cursor?: string } = {}) =>
+        request<GiftPage>(`/v1/gifts/history${qs(params)}`),
+    },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),
       block: (userId: string) => request<void>('/v1/blocks', { method: 'POST', body: { userId } }),
@@ -687,6 +720,12 @@ export function createApiClient(options: ApiClientOptions) {
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+/** `?a=1&b=2` from defined values, or an empty string. */
+function qs(params: Record<string, string | undefined>): string {
+  const entries = Object.entries(params).filter((e): e is [string, string] => e[1] !== undefined);
+  return entries.length ? `?${new URLSearchParams(entries).toString()}` : '';
+}
 
 /** Discover feed parameters; lists are sent comma separated. */
 export interface DiscoverParams {

@@ -1,5 +1,6 @@
 import { sweepCalls } from './calls';
 import { sweepBilling } from './billing';
+import { reconcileCoins } from './coins';
 import { sweepLive } from './live';
 import { createServer } from 'node:http';
 import { parseEnv, workerEnvSchema } from '@minglo/config';
@@ -102,6 +103,11 @@ async function main(): Promise<void> {
   await systemQueue.upsertJobScheduler('calls-sweep', { every: 60_000 }, { name: 'calls.sweep' });
   await systemQueue.upsertJobScheduler('live-sweep', { every: 60_000 }, { name: 'live.sweep' });
   await systemQueue.upsertJobScheduler(
+    'coins-reconcile',
+    { every: 60 * 60_000 },
+    { name: 'coins.reconcile' },
+  );
+  await systemQueue.upsertJobScheduler(
     'billing-sweep',
     { every: 15 * 60_000 },
     { name: 'billing.sweep' },
@@ -153,6 +159,12 @@ async function main(): Promise<void> {
         case 'live.sweep': {
           const result = await sweepLive(pool, { link: connection, logger });
           if (result.ended + result.alerts > 0) logger.info(result, 'live swept');
+          return result;
+        }
+        case 'coins.reconcile': {
+          const result = await reconcileCoins(pool);
+          if (result.mismatches > 0) logger.error(result, 'coin ledger mismatch: needs review');
+          else if (result.farming > 0) logger.warn(result, 'possible gift farming flagged');
           return result;
         }
         case 'billing.sweep': {

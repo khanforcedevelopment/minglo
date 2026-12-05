@@ -10,6 +10,7 @@ import type {
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { api } from './api';
+import { useGiftFeed } from './coins';
 import { useFlag } from './social';
 
 export const LIVE_KEY = ['live'] as const;
@@ -87,7 +88,10 @@ export const useLiveRoom = create<LiveRoomState>()((set) => ({
           ? null
           : { status: join.stream.status, endReason: join.stream.endReason },
     }),
-  reset: () => set(empty),
+  reset: () => {
+    useGiftFeed.getState().clearBursts();
+    set(empty);
+  },
   setComments: (comments) => set({ comments: comments.slice(-MAX_COMMENTS) }),
   setJoin: (join) => set({ join }),
 }));
@@ -152,6 +156,10 @@ export function handleLiveEvent(event: LiveEvent): void {
     case 'live.moderated':
       if (event.data.streamId !== id) return;
       useLiveRoom.setState({ moderation: event.data.action });
+      return;
+    case 'live.gift':
+      if (event.data.streamId !== id) return;
+      useGiftFeed.getState().pushBurst(event.data);
       return;
   }
 }
