@@ -1,5 +1,23 @@
 # Progress
 
+## Phase 12 — Advertising and user growth · status: in progress (paused 2026-12-05 at the owner's request)
+
+Branch `phase-12-growth` (pushed, no PR yet).
+
+### Done so far
+
+- Migration 15 (`20261205000015_growth.sql`, applied locally): referral codes and referrals (pending, rewarded or rejected with a reason), welcome rewards, announcements and campaigns with dismissals, notification preferences (marketing off by default), onboarding analytics events, AdMob rewarded-ad log; flags `growth.referrals`, `growth.welcomeReward`, `growth.announcements`, `analytics.onboarding`, `ads.rewarded`, `ads.interstitial` (all off); settings `growth.referral`, `growth.welcomePoints`, `growth.inviteBaseUrl`, `ads.config`, `analytics.retentionDays`.
+- Packages: growth and ads types, validation (claim, preferences, analytics whitelist, ads consent), `api.growth`, `api.notificationPreferences`, `api.analytics`, `api.ads`; env `ADMOB_SSV_KEYS_URL`; `.env.example` AdMob unit ids.
+- API (`apps/api/src/growth/`): invite code and link, claim (new accounts only, once, no self or mutual invites, shared-device claims recorded as rejected), welcome reward, announcements by audience, language, country and window, push preferences, onboarding analytics (token optional, whitelisted names only), ads config (ad-free plans get no ads), personalised-ads consent, AdMob SSV callback (ECDSA signature check, once per transaction, daily cap, pays a Super Like credit).
+- Tests: `apps/api/test/growth.integration.test.ts`, 9 passing.
+- Mobile: `react-native-google-mobile-ads` 17.4.0, `react-native-svg`, `react-native-qrcode-svg` 6.3.54 installed; AdMob config plugin added to `app.json` with Google's public test app ids.
+
+### Next (resume here)
+
+1. Worker: referral qualification sweep (account age, verified contact, profile completion, referrer daily and monthly caps, expiry, then pay points to both), analytics retention cleanup, and respect `notification_preferences` in `sendToUser` (category per push).
+2. Mobile: ads consent (UMP) and ad manager (native every N cards, interstitials only at natural breaks with caps, never on calls, reports, safety or verification screens), rewarded ad with SSV user id, invite screen with QR and share link, `minglo://invite/<code>` and `/i/<code>` deep links that claim after sign-up, welcome reward, announcements banner, push preferences screen, onboarding analytics client; i18n for 6 locales; tests.
+3. Docs (CHANGELOG 0.12.0, KNOWN_ISSUES, API, DATABASE, SECURITY, ARCHITECTURE, TESTING, phase report, OWNER_TODO: AdMob account and unit ids, app-ads.txt, UMP messages, invite domain and app links), full checks, PR, merge.
+
 ## Phase 11 — Minglo Coins and virtual gifts · status: complete (2026-12-05, standing owner approval)
 
 ### Done
