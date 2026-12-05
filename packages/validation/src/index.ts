@@ -1204,3 +1204,8 @@ export const adminCoinAdjustSchema = z
   })
   .strict();
 export type AdminCoinAdjustInput = z.infer<typeof adminCoinAdjustSchema>;
+
+export const adminContentDecisionSchema = z
+  .object({ approved: z.boolean(), reason: z.string().trim().max(200).optional() })
+  .strict();
+export type AdminContentDecisionInput = z.infer<typeof adminContentDecisionSchema>;

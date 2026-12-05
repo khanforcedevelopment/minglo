@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { Card, EmptyPanel, PageHeader, PhaseNotice } from '@/components/ui';
-import { adminFetch } from '@/lib/session';
+import { Card, EmptyPanel, PageHeader } from '@/components/ui';
+import { adminFetch, currentAdmin } from '@/lib/session';
+import { ContentQueue } from './ContentQueue';
 import { decideReport } from './actions';
 
 interface Report {
@@ -20,6 +21,7 @@ export default async function ModerationPage({
   searchParams: Promise<{ cursor?: string }>;
 }) {
   const { cursor } = await searchParams;
+  const me = await currentAdmin();
   const res = await adminFetch<{ items: Report[]; nextCursor: string | null }>(
     `/v1/admin/reports${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
   );
@@ -27,14 +29,10 @@ export default async function ModerationPage({
     <>
       <PageHeader
         title="Moderation"
-        description="Member reports, oldest first. Every decision is logged."
+        description="Photos, verification selfies, held-back posts and member reports. Every decision is logged."
       />
-      <div className="mb-6">
-        <PhaseNotice phase={13}>
-          Photo, post, video and live-stream review queues are not wired into this console yet;
-          reports are.
-        </PhaseNotice>
-      </div>
+      <ContentQueue me={me} />
+      <h2 className="mb-3 text-lg font-semibold">Member reports</h2>
       {!res.ok ? (
         <p className="text-sm text-red-400">{res.message}</p>
       ) : res.data.items.length === 0 ? (

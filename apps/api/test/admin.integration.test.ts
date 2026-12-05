@@ -344,4 +344,48 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
     const desk = (await signIn('desk@minglo.invalid')).token;
     expect((await call('GET', '/v1/admin/finance', { token: desk })).status).toBe(403);
   });
+  it('reviews pending photos, verification selfies and held-back posts', async () => {
+    await createAdmin('moderator', 'queue@minglo.invalid');
+    const mod = (await signIn('queue@minglo.invalid')).token;
+    const member = await h.register();
+    const photo = await h.pool.query<{ id: string }>(
+      `INSERT INTO profile_photos (user_id, position, object_key, thumb_key, width, height, content_hash)
+       VALUES ($1, 5, 'photos/x.jpg', 'photos/x_t.jpg', 100, 100, 'hash-admin-test') RETURNING id`,
+      [member.userId],
+    );
+    const ver = await h.pool.query<{ id: string }>(
+      `INSERT INTO verification_requests (user_id, kind, pose_challenge, evidence_key)
+       VALUES ($1, 'selfie', 'thumbs_up', 'verification/x.jpg') RETURNING id`,
+      [member.userId],
+    );
+    const post = await h.pool.query<{ id: string }>(
+      `INSERT INTO posts (author_id, kind, body, moderation_status) VALUES ($1, 'text', 'held', 'pending') RETURNING id`,
+      [member.userId],
+    );
+    const q = await call('GET', '/v1/admin/content/queue', { token: mod });
+    expect(q.status).toBe(200);
+    const p = q.body.photos.find((x: Json) => x.id === photo.rows[0]!.id);
+    expect(p.url).toBeTruthy();
+    expect(q.body.verifications.find((x: Json) => x.id === ver.rows[0]!.id).selfieUrl).toBeTruthy();
+    expect(q.body.posts.find((x: Json) => x.id === post.rows[0]!.id)).toBeTruthy();
+
+    const dec = (kind: string, id: string, approved: boolean) =>
+      call('POST', `/v1/admin/content/${kind}/${id}`, { token: mod, body: { approved } });
+    expect((await dec('photos', photo.rows[0]!.id, false)).status).toBe(204);
+    expect((await dec('photos', photo.rows[0]!.id, true)).status).toBe(404);
+    expect((await dec('verifications', ver.rows[0]!.id, true)).status).toBe(204);
+    expect((await dec('posts', post.rows[0]!.id, true)).status).toBe(204);
+    const { rows } = await h.pool.query(
+      `SELECT (SELECT moderation_status FROM profile_photos WHERE id = $1) AS photo,
+              (SELECT is_verified FROM profiles WHERE user_id = $2) AS verified,
+              (SELECT moderation_status FROM posts WHERE id = $3) AS post`,
+      [photo.rows[0]!.id, member.userId, post.rows[0]!.id],
+    );
+    expect(rows[0]).toEqual({ photo: 'rejected', verified: true, post: 'approved' });
+
+    // Support staff cannot moderate content.
+    await createAdmin('support', 'help2@minglo.invalid');
+    const desk = (await signIn('help2@minglo.invalid')).token;
+    expect((await call('GET', '/v1/admin/content/queue', { token: desk })).status).toBe(403);
+  });
 });

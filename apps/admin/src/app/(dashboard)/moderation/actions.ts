@@ -10,3 +10,13 @@ export async function decideReport(form: FormData) {
   });
   revalidatePath('/moderation');
 }
+
+export async function decideContent(form: FormData) {
+  const kind = String(form.get('kind') ?? '');
+  if (!['photos', 'verifications', 'posts'].includes(kind)) return;
+  await adminFetch(`/v1/admin/content/${kind}/${String(form.get('id') ?? '')}`, {
+    method: 'POST',
+    body: { approved: form.get('approved') === 'true' },
+  });
+  revalidatePath('/moderation');
+}
