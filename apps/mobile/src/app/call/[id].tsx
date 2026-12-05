@@ -11,6 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { RtcSurfaceView } from 'react-native-agora';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, PressableScale, Text } from '@/components/ui';
+import { useNoAds } from '@/lib/ads';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { CALLS_KEY, OPEN, formatCallDuration, qualityBars, useCallStore } from '@/lib/calls';
@@ -94,6 +95,7 @@ async function permissionsFor(video: boolean): Promise<boolean> {
 
 /** Ringing, incoming and in-call screen. Calls are never recorded. */
 export default function CallScreen() {
+  useNoAds();
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { gradients } = useTheme();

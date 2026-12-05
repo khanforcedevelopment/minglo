@@ -4,6 +4,9 @@ import { type ReactElement, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
+import { NativeAdCard } from '@/components/ads/NativeAdCard';
+import { useAdsConfig } from '@/lib/ads';
+import { isAdSlot, withAdSlots } from '@/lib/adsCore';
 import { describeError } from '@/lib/auth';
 import { SOCIAL_KEY } from '@/lib/social';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -42,6 +45,14 @@ export function PostList({
       .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
   }, [pages.data]);
 
+  // Native ads between posts, only for plans that show ads and while nobody is reporting.
+  const ads = useAdsConfig().data;
+  const showAds = Boolean(ads?.enabled) && !reporting;
+  const rows = useMemo(
+    () => withAdSlots(items, ads?.nativeEvery ?? 8, showAds),
+    [items, ads?.nativeEvery, showAds],
+  );
+
   const top = (
     <>
       {header}
@@ -73,9 +84,11 @@ export function PostList({
   }
   return (
     <FlatList
-      data={items}
-      keyExtractor={(p) => p.id}
-      renderItem={({ item }) => <PostCard post={item} onReport={setReporting} />}
+      data={rows}
+      keyExtractor={(p) => (isAdSlot(p) ? `ad-${p.ad}` : p.id)}
+      renderItem={({ item }) =>
+        isAdSlot(item) ? <NativeAdCard /> : <PostCard post={item} onReport={setReporting} />
+      }
       ListHeaderComponent={top}
       contentContainerStyle={{ paddingBottom: 120, flexGrow: 1 }}
       showsVerticalScrollIndicator={false}

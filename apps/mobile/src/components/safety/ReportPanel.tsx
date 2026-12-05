@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Switch, View } from 'react-native';
 import { FormMessage } from '@/components/FormMessage';
 import { Button, Chip, GlassCard, Text, TextField } from '@/components/ui';
+import { useNoAds } from '@/lib/ads';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -31,6 +32,7 @@ export function ReportPanel({
 }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
+  useNoAds();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const [alsoBlock, setAlsoBlock] = useState(true);

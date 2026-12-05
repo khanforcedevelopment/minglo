@@ -16,6 +16,7 @@ import { I18nextProvider } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { GiftToast } from '@/components/gifts/GiftToast';
+import { useTrackRoute } from '@/lib/ads';
 import { ErrorState, OfflineBanner } from '@/components/ui';
 import i18n, { initI18n } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -28,6 +29,7 @@ const queryClient = new QueryClient({
 });
 
 function AppStack() {
+  useTrackRoute();
   const { colors, scheme } = useTheme();
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
@@ -80,6 +82,10 @@ function AppStack() {
         <Stack.Screen name="community/[slug]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="saved-posts" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="rewards" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="invite/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="invite/[code]" options={{ animation: 'none' }} />
+        <Stack.Screen name="i/[code]" options={{ animation: 'none' }} />
+        <Stack.Screen name="notification-settings" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen
           name="call/[id]"

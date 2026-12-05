@@ -83,6 +83,10 @@ const CODE_TO_KEY: Record<string, string> = {
   BOOST_ACTIVE: 'coins.errors.BOOST_ACTIVE',
   GIFT_NOT_FOUND: 'coins.errors.GIFT_NOT_FOUND',
   RECIPIENT_UNAVAILABLE: 'coins.errors.RECIPIENT_UNAVAILABLE',
+  REFERRAL_INVALID: 'invite.errors.REFERRAL_INVALID',
+  REFERRAL_SELF: 'invite.errors.REFERRAL_SELF',
+  REFERRAL_ALREADY_CLAIMED: 'invite.errors.REFERRAL_ALREADY_CLAIMED',
+  REFERRAL_TOO_LATE: 'invite.errors.REFERRAL_TOO_LATE',
 };
 
 /** Translates API errors into user-facing text; field errors are returned separately. */

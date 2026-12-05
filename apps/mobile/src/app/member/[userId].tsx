@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 import { FormMessage } from '@/components/FormMessage';
@@ -9,6 +9,7 @@ import { ConnectActions } from '@/components/discover/ConnectActions';
 import { ProfileView } from '@/components/profile/ProfileView';
 import { ReportPanel } from '@/components/safety/ReportPanel';
 import { ErrorState, ListGroup, ListItem, Screen, Skeleton } from '@/components/ui';
+import { noteBreak, useAdsConfig } from '@/lib/ads';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { useDiscoverEnabled } from '@/lib/discover';
@@ -21,6 +22,14 @@ export default function MemberProfile() {
   const discover = useDiscoverEnabled();
   const [reporting, setReporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Closing a profile is a natural break; an interstitial may follow on the next
+  // screen if every frequency rule allows it (never on call, safety or report screens).
+  const ads = useAdsConfig().data;
+  const adsRef = useRef(ads);
+  useEffect(() => {
+    adsRef.current = ads;
+  }, [ads]);
+  useEffect(() => () => void setTimeout(() => noteBreak(adsRef.current), 600), []);
   const profile = useQuery({
     queryKey: ['profile', 'member', userId],
     queryFn: () => api.profiles.get(String(userId)),
