@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:integration": "vitest run test/maintenance.integration.test.ts",
     "live:terminate": "node dist/terminate-live.js",
-    "coins:adjust": "node dist/adjust-coins.js"
+    "coins:adjust": "node dist/adjust-coins.js",
+    "admin:create": "node dist/create-admin.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
@@ -22,6 +23,7 @@
     "@minglo/observability": "workspace:*",
     "@minglo/security": "workspace:*",
     "@minglo/types": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
     "bullmq": "^5.61.0",
     "ioredis": "^5.8.0"
   },

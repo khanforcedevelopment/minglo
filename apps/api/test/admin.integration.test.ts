@@ -1,0 +1,158 @@
+import { hash } from '@node-rs/argon2';
+import { totpCode, totpStep } from '@minglo/security/node';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type Harness, type Json, createHarness } from './harness';
+
+describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockout', () => {
+  let h: Harness;
+  let n = 0;
+
+  beforeAll(async () => {
+    h = await createHarness('admin');
+  });
+  afterAll(async () => {
+    await h?.close();
+  });
+
+  const call = async (
+    method: 'GET' | 'POST',
+    url: string,
+    opts: { token?: string; body?: unknown } = {},
+  ) => {
+    const res = await h.app.inject({
+      method,
+      url,
+      remoteAddress: `10.9.${Math.floor(++n / 200)}.${n % 200}`,
+      headers: {
+        ...(opts.token ? { authorization: `Admin ${opts.token}` } : {}),
+        ...(opts.body ? { 'content-type': 'application/json' } : {}),
+      },
+      payload: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    return { status: res.statusCode, body: (res.body ? res.json() : {}) as Json };
+  };
+
+  const createAdmin = async (role: string, email: string, password = 'Admin-pass-1234') => {
+    const { rows } = await h.pool.query<{ id: string }>(
+      `INSERT INTO admin_users (email, display_name, role_id, password_hash)
+       SELECT $1, 'Test admin (Dev)', id, $3 FROM admin_roles WHERE key = $2 RETURNING id`,
+      [email, role, await hash(password)],
+    );
+    return rows[0]!.id;
+  };
+
+  /** Signs in, enrolling TOTP on first use. Returns the active token and the secret. */
+  const signIn = async (email: string, secret?: string) => {
+    const login = await call('POST', '/v1/admin/auth/login', {
+      body: { email, password: 'Admin-pass-1234' },
+    });
+    expect(login.status).toBe(200);
+    let s = secret;
+    if (!s) {
+      expect(login.body.stage).toBe('enroll_mfa');
+      const setup = await call('POST', '/v1/admin/auth/mfa/setup', { token: login.body.token });
+      expect(setup.status).toBe(200);
+      expect(setup.body.otpauthUrl).toContain('otpauth://totp/');
+      s = setup.body.secret as string;
+    } else {
+      expect(login.body.stage).toBe('pending_mfa');
+    }
+    // Use the next step for later sign-ins so a code is never reused.
+    const step = totpStep() + (secret ? 1 : 0);
+    const verify = await call('POST', '/v1/admin/auth/mfa/verify', {
+      token: login.body.token,
+      body: { code: totpCode(s, step) },
+    });
+    expect(verify.status).toBe(200);
+    expect(verify.body.stage).toBe('active');
+    return { token: verify.body.token as string, secret: s };
+  };
+
+  it('needs both password and TOTP; MFA-only sessions cannot use admin routes', async () => {
+    await createAdmin('super_admin', 'root@minglo.invalid');
+    const login = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'root@minglo.invalid', password: 'Admin-pass-1234' },
+    });
+    const early = await call('GET', '/v1/admin/auth/me', { token: login.body.token });
+    expect(early.status).toBe(403);
+    expect(early.body.error.code).toBe('MFA_SETUP_REQUIRED');
+
+    const { token, secret } = await signIn('root@minglo.invalid');
+    const me = await call('GET', '/v1/admin/auth/me', { token });
+    expect(me.status).toBe(200);
+    expect(me.body.role).toBe('super_admin');
+    expect(me.body.permissions).toContain('admins:manage');
+
+    // Second sign-in asks for the code, never re-enrolment; the secret is sealed at rest.
+    const again = await signIn('root@minglo.invalid', secret);
+    expect(again.token).not.toBe(token);
+    const { rows } = await h.pool.query(
+      `SELECT totp_secret_sealed FROM admin_users WHERE email = 'root@minglo.invalid'`,
+    );
+    expect(rows[0].totp_secret_sealed).not.toContain(secret);
+  });
+
+  it('rejects member tokens, wrong passwords and unknown emails the same way', async () => {
+    const member = await h.register();
+    const res = await h.call('GET', '/v1/admin/auth/me', { token: member.token });
+    expect(res.status).toBe(401);
+    const unknown = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'nobody@minglo.invalid', password: 'x' },
+    });
+    const wrong = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'root@minglo.invalid', password: 'wrong-password' },
+    });
+    expect(unknown.status).toBe(401);
+    expect(wrong.body.error.code).toBe(unknown.body.error.code);
+  });
+
+  it('enforces role permissions', async () => {
+    await createAdmin('finance', 'money@minglo.invalid');
+    const { token } = await signIn('money@minglo.invalid');
+    const me = await call('GET', '/v1/admin/auth/me', { token });
+    expect(me.status).toBe(200);
+    expect(me.body.permissions).toContain('finance:adjust');
+    expect(me.body.permissions).not.toContain('users:ban');
+  });
+
+  it('locks the account after repeated failures and logs out', async () => {
+    await createAdmin('support', 'help@minglo.invalid');
+    for (let i = 0; i < 5; i++) {
+      await call('POST', '/v1/admin/auth/login', {
+        body: { email: 'help@minglo.invalid', password: 'wrong-password' },
+      });
+    }
+    const locked = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'help@minglo.invalid', password: 'Admin-pass-1234' },
+    });
+    expect(locked.status).toBe(429);
+    expect(locked.body.error.code).toBe('ADMIN_LOCKED');
+
+    await h.pool.query(
+      `UPDATE admin_users SET locked_until = NULL, failed_logins = 0 WHERE email = 'help@minglo.invalid'`,
+    );
+    const { token } = await signIn('help@minglo.invalid');
+    expect((await call('POST', '/v1/admin/auth/logout', { token })).status).toBe(204);
+    expect((await call('GET', '/v1/admin/auth/me', { token })).status).toBe(401);
+  });
+
+  it('rejects a reused TOTP code and writes the audit log', async () => {
+    await createAdmin('analyst', 'stats@minglo.invalid');
+    const { secret } = await signIn('stats@minglo.invalid');
+    const login = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'stats@minglo.invalid', password: 'Admin-pass-1234' },
+    });
+    const reused = await call('POST', '/v1/admin/auth/mfa/verify', {
+      token: login.body.token,
+      body: { code: totpCode(secret, totpStep()) },
+    });
+    expect(reused.status).toBe(400);
+    const { rows } = await h.pool.query(
+      `SELECT action FROM admin_audit_logs l JOIN admin_users a ON a.id = l.admin_user_id
+        WHERE a.email = 'stats@minglo.invalid' ORDER BY l.id`,
+    );
+    expect(rows.map((r) => r.action)).toEqual(
+      expect.arrayContaining(['admin.login.password', 'admin.mfa.enrolled']),
+    );
+  });
+});

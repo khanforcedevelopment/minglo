@@ -1119,3 +1119,13 @@ export type ClaimReferralInput = z.infer<typeof claimReferralSchema>;
 export type NotificationPreferencesInput = z.infer<typeof notificationPreferencesSchema>;
 export type AnalyticsBatchInput = z.infer<typeof analyticsBatchSchema>;
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
+
+/* ------------------------------ admin (Phase 13) ----------------------------- */
+
+export const adminLoginSchema = z
+  .object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(200) })
+  .strict();
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+
+export const adminMfaSchema = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
+export type AdminMfaInput = z.infer<typeof adminMfaSchema>;
