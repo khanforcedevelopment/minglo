@@ -93,6 +93,13 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
 
+## Phase 13 (admin dashboard) gaps
+
+- **Never run on a real server**: tested with integration tests and one local browser run (Playwright, local API and `next start`). Host it on a private network or behind an IP allow-list; it should never be on the public internet.
+- **Not in the console yet**: message reports with message context, appeals, intro video and post media review (photos, selfies and post text are), editing app settings (flags work; settings are read-only), refunds (the stores handle them), membership grants, and charts over time. Analyst and infrastructure views are the Phase 1 health page.
+- **Admin sessions** are not cleaned up by a job yet (expired rows stay until a later cleanup task).
+- **No second-admin approval** for bans or large coin adjustments, and no WebAuthn keys.
+
 ## Phase 12 (ads and growth) gaps
 
 - **All off**: `ads.enabled`, `ads.rewarded`, `ads.interstitial`, `growth.referrals`, `growth.welcomeReward`, `growth.announcements` and `analytics.onboarding` are off. Dev builds use Google's public test ad units only; there is no AdMob account or real unit id yet.

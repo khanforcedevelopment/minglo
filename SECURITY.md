@@ -86,6 +86,15 @@
 - **Abuse limits**: calls per day and per hour to the same person (`app_settings`), one call at a time per person, report a call with optional block.
 - **No call content stored**: only metadata (times, duration, end reason, worst network quality).
 
+## Admin dashboard (Phase 13)
+
+- **Sign-in**: argon2id password plus mandatory TOTP (secret sealed with AES-GCM, codes single-use by step). Unknown emails and wrong passwords look the same. 5 failures lock the account for 15 minutes; 10 attempts per 15 minutes per IP on the auth routes.
+- **Sessions**: random 256-bit tokens, only their SHA-256 stored; a new token after the second factor; 30-minute idle and 12-hour hard limit; httpOnly, SameSite=strict, Secure in production; disabling an admin, resetting their authenticator or changing a password ends sessions.
+- **RBAC**: every admin route names one permission; routes without one are refused. The console hides what a role cannot do, the API enforces it.
+- **Audit**: every action and every view of a member's details is logged with the admin, target and a keyed IP hash. Viewers of the log need `audit:read`.
+- **Least data**: member search is by exact id or email or a name prefix; lists show no phone numbers, locations or messages. Review media uses 5-minute signed links.
+- **Not yet**: IP allow-listing or a private network for the console (deployment), WebAuthn keys, approval for dangerous actions by a second admin.
+
 ## Ads and growth (Phase 12)
 
 - **Ads never cover safety**: calls, reports, block and safety screens, verification and payments never show ads (route rules plus a guard). Consent comes first through Google UMP; non-personalised ads when declined.

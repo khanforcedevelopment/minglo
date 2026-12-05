@@ -225,6 +225,30 @@ Emergency termination (moderators): `pnpm --filter @minglo/worker live:terminate
 
 Socket: send `live.join` / `live.leave` `{ streamId }` after joining through the API (the gateway checks the member set). Room events: `live.comment`, `live.comment.hidden`, `live.stats`, `live.likes`, `live.guests`, `live.settings`, `live.ended`, `live.kick`. Personal events: `live.guestRequest` (host), `live.guestDecision`, `live.moderated`.
 
+## Admin (Phase 13)
+
+Separate from member auth. Sign in with `POST /v1/admin/auth/login {email, password}` (returns a short session at stage `enroll_mfa` or `pending_mfa`), then `POST /v1/admin/auth/mfa/setup` (first time only, returns the TOTP secret) and `POST /v1/admin/auth/mfa/verify {code}` (returns the active session). Send it as `Authorization: Admin <token>`. Member tokens never work here. Errors: `INVALID_CREDENTIALS` (401, same for unknown emails), `ADMIN_LOCKED` (429), `MFA_SETUP_REQUIRED` / `MFA_REQUIRED` (403), `ADMIN_FORBIDDEN` (403, with the missing permission).
+
+| Method      | Path                                                                                         | Permission                               |
+| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| GET         | `/v1/admin/auth/me`                                                                          | dashboard:read                           |
+| POST        | `/v1/admin/auth/password`, `/v1/admin/auth/logout`                                           | dashboard:read / any session             |
+| GET         | `/v1/admin/dashboard`                                                                        | dashboard:read                           |
+| GET         | `/v1/admin/users?q=&status=&cursor=`, `/v1/admin/users/:id` (audited view)                   | users:read                               |
+| POST        | `/v1/admin/users/:id/suspend {kind, reasonCode, days?, note?}`, `/restore`                   | users:suspend (ban also needs users:ban) |
+| GET / POST  | `/v1/admin/reports`, `/v1/admin/reports/:id {status}`                                        | reports:review                           |
+| GET         | `/v1/admin/content/queue`, `/v1/admin/content/live`                                          | content:moderate                         |
+| POST        | `/v1/admin/content/photos/:id`, `/posts/:id {approved, reason?}`                             | content:moderate                         |
+| POST        | `/v1/admin/content/verifications/:id {approved, reason?}`                                    | verification:review                      |
+| POST        | `/v1/admin/content/live/:id/terminate {reason}`                                              | live:terminate                           |
+| GET / PATCH | `/v1/admin/config`, `/v1/admin/config/flags/:key {enabled?, allowedCountries?}`              | config:read / config:write               |
+| GET / POST  | `/v1/admin/finance`, `/finance/adjust {userId, delta, reason}`, `/finance/flags/:id/resolve` | finance:read / finance:adjust            |
+| GET / POST  | `/v1/admin/marketing`, `/marketing/announcements`, `/marketing/announcements/:id/stop`       | marketing:manage                         |
+| GET / POST  | `/v1/admin/admins`, `/admins/:id/disable`, `/enable`, `/reset-mfa`                           | admins:manage                            |
+| GET         | `/v1/admin/audit?cursor=`                                                                    | audit:read                               |
+
+Every change and every member-detail view is written to `admin_audit_logs`.
+
 ## Growth and ads (Phase 12)
 
 Rewards are non-cash points (`reward_ledger`) or Super Like credits; they never become coins or money. Each feature is behind its own flag (all off).
