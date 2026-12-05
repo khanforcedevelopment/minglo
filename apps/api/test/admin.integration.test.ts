@@ -155,4 +155,77 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
       expect.arrayContaining(['admin.login.password', 'admin.mfa.enrolled']),
     );
   });
+  it('runs the dashboard: counts, user search and details, suspend and restore, reports, audit', async () => {
+    await createAdmin('moderator', 'mod@minglo.invalid');
+    const mod = (await signIn('mod@minglo.invalid')).token;
+
+    const member = await h.register();
+    const other = await h.register();
+    const dash = await call('GET', '/v1/admin/dashboard', { token: mod });
+    expect(dash.status).toBe(200);
+    expect(dash.body.totalUsers).toBeGreaterThanOrEqual(2);
+
+    const found = await call('GET', `/v1/admin/users?q=${encodeURIComponent(member.email)}`, {
+      token: mod,
+    });
+    expect(found.body.items).toHaveLength(1);
+    expect(found.body.items[0].id).toBe(member.userId);
+    expect((await call('GET', `/v1/admin/users/${member.userId}`, { token: mod })).status).toBe(
+      200,
+    );
+
+    // Moderators can suspend but not ban.
+    const ban = await call('POST', `/v1/admin/users/${member.userId}/suspend`, {
+      token: mod,
+      body: { kind: 'ban', reasonCode: 'spam' },
+    });
+    expect(ban.status).toBe(403);
+    const sus = await call('POST', `/v1/admin/users/${member.userId}/suspend`, {
+      token: mod,
+      body: { kind: 'suspension', reasonCode: 'harassment', days: 3 },
+    });
+    expect(sus.status).toBe(204);
+    expect((await h.call('GET', '/v1/me', { token: member.token })).status).toBe(401);
+    expect(
+      (await call('POST', `/v1/admin/users/${member.userId}/restore`, { token: mod })).status,
+    ).toBe(204);
+    const { rows } = await h.pool.query(`SELECT status FROM users WHERE id = $1`, [member.userId]);
+    expect(rows[0].status).toBe('active');
+
+    await h.pool.query(
+      `INSERT INTO user_reports (reporter_id, reported_id, reason) VALUES ($1, $2, 'spam_scam')`,
+      [other.userId, member.userId],
+    );
+    const queue = await call('GET', '/v1/admin/reports', { token: mod });
+    expect(queue.body.items.length).toBeGreaterThanOrEqual(1);
+    const reportId = queue.body.items[0].id as string;
+    expect(
+      (
+        await call('POST', `/v1/admin/reports/${reportId}`, {
+          token: mod,
+          body: { status: 'dismissed' },
+        })
+      ).status,
+    ).toBe(204);
+
+    // Moderators cannot read the audit log; the actions above are in it.
+    expect((await call('GET', '/v1/admin/audit', { token: mod })).status).toBe(403);
+    await createAdmin('administrator', 'ops@minglo.invalid');
+    const ops = (await signIn('ops@minglo.invalid')).token;
+    const audit = await call('GET', '/v1/admin/audit', { token: ops });
+    expect(audit.status).toBe(200);
+    expect(audit.body.items[0].adminEmail).toBe('ops@minglo.invalid');
+    const log = await h.pool.query(
+      `SELECT action FROM admin_audit_logs l JOIN admin_users a ON a.id = l.admin_user_id
+        WHERE a.email = 'mod@minglo.invalid'`,
+    );
+    expect(log.rows.map((r) => r.action)).toEqual(
+      expect.arrayContaining([
+        'user.viewed',
+        'user.suspended',
+        'user.restored',
+        'report.dismissed',
+      ]),
+    );
+  });
 });

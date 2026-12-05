@@ -1129,3 +1129,28 @@ export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
 
 export const adminMfaSchema = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
 export type AdminMfaInput = z.infer<typeof adminMfaSchema>;
+
+export const adminUserSearchSchema = z
+  .object({
+    q: z.string().trim().max(120).optional(),
+    status: z.enum(['active', 'pending_verification', 'suspended', 'banned', 'deleted']).optional(),
+    cursor: z.string().max(100).optional(),
+  })
+  .strict();
+export type AdminUserSearchInput = z.infer<typeof adminUserSearchSchema>;
+
+export const adminSuspendSchema = z
+  .object({
+    kind: z.enum(['suspension', 'ban']),
+    reasonCode: z.string().regex(/^[a-z_]{2,60}$/),
+    days: z.number().int().min(1).max(365).optional(),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .strict()
+  .refine((v) => v.kind === 'ban' || v.days !== undefined, { message: 'days', path: ['days'] });
+export type AdminSuspendInput = z.infer<typeof adminSuspendSchema>;
+
+export const adminReportDecisionSchema = z
+  .object({ status: z.enum(['reviewing', 'actioned', 'dismissed']) })
+  .strict();
+export type AdminReportDecisionInput = z.infer<typeof adminReportDecisionSchema>;
