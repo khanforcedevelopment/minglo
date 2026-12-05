@@ -388,4 +388,38 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
     const desk = (await signIn('help2@minglo.invalid')).token;
     expect((await call('GET', '/v1/admin/content/queue', { token: desk })).status).toBe(403);
   });
+  it('lists live streams and terminates one at once, with a log', async () => {
+    await createAdmin('moderator', 'live-mod@minglo.invalid');
+    const mod = (await signIn('live-mod@minglo.invalid')).token;
+    const host = await h.register();
+    const { rows } = await h.pool.query<{ id: string }>(
+      `INSERT INTO live_streams (host_id, title, provider, channel, host_uid)
+       VALUES ($1, 'Test (Dev)', 'agora', encode(gen_random_bytes(18), 'hex'), 7) RETURNING id`,
+      [host.userId],
+    );
+    const id = rows[0]!.id;
+    const list = await call('GET', '/v1/admin/content/live', { token: mod });
+    expect(list.body.items.find((x: Json) => x.id === id)).toBeTruthy();
+    const bad = await call('POST', `/v1/admin/content/live/${id}/terminate`, {
+      token: mod,
+      body: { reason: 'x' },
+    });
+    expect(bad.status).toBe(400);
+    const stop = await call('POST', `/v1/admin/content/live/${id}/terminate`, {
+      token: mod,
+      body: { reason: 'Nudity in a public stream' },
+    });
+    expect(stop.status).toBe(204);
+    const again = await call('POST', `/v1/admin/content/live/${id}/terminate`, {
+      token: mod,
+      body: { reason: 'Nudity in a public stream' },
+    });
+    expect(again.status).toBe(404);
+    const st = await h.pool.query(
+      `SELECT s.status, (SELECT count(*)::int FROM live_moderation_actions a WHERE a.stream_id = s.id AND a.action = 'terminate') AS n
+         FROM live_streams s WHERE s.id = $1`,
+      [id],
+    );
+    expect(st.rows[0]).toEqual({ status: 'terminated', n: 1 });
+  });
 });

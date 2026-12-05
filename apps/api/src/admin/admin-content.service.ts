@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type Pool, withTransaction } from '@minglo/database';
 import { AppError } from '../common/app-error';
-import { PG_POOL } from '../infra/tokens';
+import type { Redis } from 'ioredis';
+import { PG_POOL, REDIS } from '../infra/tokens';
+import { announceClosed, closeStreamIn } from '../live/sql';
 import { refreshCompletion } from '../profiles/completion';
 import { StorageService } from '../profiles/storage.service';
 import { VerificationService } from '../profiles/verification.service';
@@ -14,6 +16,7 @@ const notFound = () => new AppError(404, 'NOT_FOUND', 'Not found or already deci
 export class AdminContentService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
+    @Inject(REDIS) private readonly redis: Redis,
     private readonly storage: StorageService,
     private readonly verification: VerificationService,
     private readonly auth: AdminAuthService,
@@ -141,6 +144,46 @@ export class AdminContentService {
       ip,
       { type: 'post', id },
       { reason: reason ?? null },
+    );
+  }
+
+  /** Live streams right now, flagged ones first. */
+  async live() {
+    const { rows } = await this.pool.query(
+      `SELECT s.id, s.host_id AS "hostId", s.title, s.viewer_count AS "viewers", s.started_at AS "startedAt",
+              s.flagged_at AS "flaggedAt",
+              (SELECT count(*)::int FROM user_reports r WHERE r.live_stream_id = s.id) AS reports
+         FROM live_streams s WHERE s.status = 'live'
+        ORDER BY s.flagged_at DESC NULLS LAST, s.started_at LIMIT 50`,
+    );
+    return { items: rows };
+  }
+
+  /** Emergency stop: ends the stream for everyone at once and logs who did it and why. */
+  async terminate(adminId: string, streamId: string, reason: string, ip: string) {
+    const row = await withTransaction(this.pool, async (tx) => {
+      const closed = await closeStreamIn(tx, streamId, 'terminated', 'moderator', adminId);
+      if (!closed) return null;
+      await tx.query(
+        `INSERT INTO live_moderation_actions (stream_id, admin_id, actor_role, action, target_user_id, reason)
+         VALUES ($1, $2, 'moderator', 'terminate', $3, $4)`,
+        [streamId, adminId, closed.host_id, reason],
+      );
+      await tx.query(
+        `INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, payload)
+         VALUES ('live', $1, 'live.terminated', jsonb_build_object('streamId', $1::text, 'hostId', $2::text, 'reason', $3::text))`,
+        [streamId, closed.host_id, reason],
+      );
+      return closed;
+    });
+    if (!row) throw notFound();
+    await announceClosed(this.redis, row);
+    await this.auth.audit(
+      adminId,
+      'live.terminated',
+      ip,
+      { type: 'live_stream', id: streamId },
+      { reason },
     );
   }
 }

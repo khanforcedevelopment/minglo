@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Card, EmptyPanel, PageHeader } from '@/components/ui';
 import { adminFetch, currentAdmin } from '@/lib/session';
 import { ContentQueue } from './ContentQueue';
+import { LiveNow } from './LiveNow';
 import { decideReport } from './actions';
 
 interface Report {
@@ -31,6 +32,7 @@ export default async function ModerationPage({
         title="Moderation"
         description="Photos, verification selfies, held-back posts and member reports. Every decision is logged."
       />
+      <LiveNow me={me} />
       <ContentQueue me={me} />
       <h2 className="mb-3 text-lg font-semibold">Member reports</h2>
       {!res.ok ? (

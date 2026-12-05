@@ -1209,3 +1209,8 @@ export const adminContentDecisionSchema = z
   .object({ approved: z.boolean(), reason: z.string().trim().max(200).optional() })
   .strict();
 export type AdminContentDecisionInput = z.infer<typeof adminContentDecisionSchema>;
+
+export const adminLiveTerminateSchema = z
+  .object({ reason: z.string().trim().min(3).max(500) })
+  .strict();
+export type AdminLiveTerminateInput = z.infer<typeof adminLiveTerminateSchema>;

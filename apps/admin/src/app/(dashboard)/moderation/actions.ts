@@ -20,3 +20,11 @@ export async function decideContent(form: FormData) {
   });
   revalidatePath('/moderation');
 }
+
+export async function terminateLive(form: FormData) {
+  await adminFetch(`/v1/admin/content/live/${String(form.get('id') ?? '')}/terminate`, {
+    method: 'POST',
+    body: { reason: String(form.get('reason') ?? '') },
+  });
+  revalidatePath('/moderation');
+}
