@@ -1,6 +1,7 @@
 import { sweepCalls } from './calls';
 import { sweepBilling } from './billing';
 import { reconcileCoins } from './coins';
+import { cleanupAnalytics, qualifyReferrals } from './growth';
 import { sweepLive } from './live';
 import { createServer } from 'node:http';
 import { parseEnv, workerEnvSchema } from '@minglo/config';
@@ -108,6 +109,11 @@ async function main(): Promise<void> {
     { name: 'coins.reconcile' },
   );
   await systemQueue.upsertJobScheduler(
+    'growth-referrals',
+    { every: 60 * 60_000 },
+    { name: 'growth.referrals' },
+  );
+  await systemQueue.upsertJobScheduler(
     'billing-sweep',
     { every: 15 * 60_000 },
     { name: 'billing.sweep' },
@@ -166,6 +172,14 @@ async function main(): Promise<void> {
           if (result.mismatches > 0) logger.error(result, 'coin ledger mismatch: needs review');
           else if (result.farming > 0) logger.warn(result, 'possible gift farming flagged');
           return result;
+        }
+        case 'growth.referrals': {
+          const result = await qualifyReferrals(pool);
+          const removed = await cleanupAnalytics(pool);
+          if (result.rewarded + result.rejected + removed > 0) {
+            logger.info({ ...result, analyticsRemoved: removed }, 'referrals checked');
+          }
+          return { ...result, analyticsRemoved: removed };
         }
         case 'billing.sweep': {
           const result = await sweepBilling(pool);

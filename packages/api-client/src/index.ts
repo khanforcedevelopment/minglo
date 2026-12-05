@@ -1,4 +1,9 @@
 import type {
+  AdsConfig,
+  Announcement,
+  NotificationPreferences,
+  ReferralSummary,
+  WelcomeRewardResult,
   Call,
   CoinLedgerPage,
   CoinPackage,
@@ -703,6 +708,46 @@ export function createApiClient(options: ApiClientOptions) {
       }) => request<SendGiftResult>('/v1/gifts', { method: 'POST', body }),
       history: (params: { direction?: 'sent' | 'received'; cursor?: string } = {}) =>
         request<GiftPage>(`/v1/gifts/history${qs(params)}`),
+    },
+    growth: {
+      referral: () => request<ReferralSummary>('/v1/growth/referral'),
+      claimReferral: (code: string, source: 'link' | 'qr' | 'code' = 'code') =>
+        request<ReferralSummary>('/v1/growth/referral/claim', {
+          method: 'POST',
+          body: { code, source },
+        }),
+      welcome: () => request<WelcomeRewardResult>('/v1/growth/welcome', { method: 'POST' }),
+      announcements: () => request<Announcement[]>('/v1/growth/announcements'),
+      dismissAnnouncement: (id: string) =>
+        request<void>(`/v1/growth/announcements/${encodeURIComponent(id)}/dismiss`, {
+          method: 'POST',
+        }),
+    },
+    notificationPreferences: {
+      get: () => request<NotificationPreferences>('/v1/notification-preferences'),
+      update: (body: Partial<NotificationPreferences>) =>
+        request<NotificationPreferences>('/v1/notification-preferences', {
+          method: 'PATCH',
+          body,
+        }),
+    },
+    analytics: {
+      /** Onboarding funnel events (whitelisted names, no personal data). */
+      track: (body: {
+        anonymousId: string;
+        platform?: 'android' | 'ios' | 'web';
+        appVersion?: string;
+        events: {
+          name: string;
+          occurredAt: string;
+          properties?: Record<string, string | number | boolean>;
+        }[];
+      }) => request<{ accepted: number }>('/v1/analytics/events', { method: 'POST', body }),
+    },
+    ads: {
+      config: () => request<AdsConfig>('/v1/ads/config'),
+      consent: (personalized: boolean) =>
+        request<void>('/v1/ads/consent', { method: 'POST', body: { personalized } }),
     },
     safety: {
       blocked: () => request<BlockedUser[]>('/v1/blocks'),

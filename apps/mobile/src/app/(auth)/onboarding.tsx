@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { Button, Screen, Text } from '@/components/ui';
+import { analytics } from '@/lib/growth';
 import { usePreferences } from '@/stores/preferences';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -53,7 +54,16 @@ export default function Onboarding() {
   const list = useRef<FlatList<(typeof SLIDES)[number]>>(null);
   const complete = usePreferences((s) => s.completeOnboarding);
 
+  useEffect(() => {
+    analytics.track('onboarding.started');
+  }, []);
+  useEffect(() => {
+    analytics.track('onboarding.step_viewed', { step: index });
+  }, [index]);
+
   const finish = () => {
+    analytics.track('onboarding.completed', { lastStep: index });
+    void analytics.flush();
     complete();
     router.replace('/(auth)/welcome');
   };

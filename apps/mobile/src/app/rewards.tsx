@@ -6,9 +6,12 @@ import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { FormMessage } from '@/components/FormMessage';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Avatar, Button, GlassCard, Screen, Skeleton, Text } from '@/components/ui';
+import { ADS_KEY, playRewarded, startAds, useAdsConfig } from '@/lib/ads';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { SOCIAL_KEY, useFlag } from '@/lib/social';
+import { QUOTA_KEY } from '@/lib/match';
+import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /**
@@ -23,6 +26,51 @@ export default function Rewards() {
   const achievementsOn = useFlag('social.achievements');
   const rankingsOn = useFlag('social.rankings');
   const [busy, setBusy] = useState(false);
+  const [watching, setWatching] = useState(false);
+  const welcomeOn = useFlag('growth.welcomeReward');
+  const userId = useSession((st) => st.user?.id ?? null);
+  const rewarded = useAdsConfig().data?.rewarded;
+
+  const claimWelcome = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await api.growth.welcome();
+      setMessage({
+        text: res.alreadyClaimed
+          ? t('growth.welcomeAlready')
+          : t('growth.welcomeClaimed', { count: res.points }),
+        tone: 'success',
+      });
+      void qc.invalidateQueries({ queryKey: [...SOCIAL_KEY, 'rewards'] });
+    } catch (err) {
+      setMessage({ text: describeError(err, t).message, tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // The reward is paid by the server after AdMob's signed callback, not by the app.
+  const watch = async () => {
+    if (!userId) return;
+    setWatching(true);
+    setMessage(null);
+    try {
+      await startAds();
+      const watched = await playRewarded(userId);
+      setMessage(
+        watched
+          ? { text: t('ads.rewardPending'), tone: 'success' }
+          : { text: t('ads.notAvailable'), tone: 'danger' },
+      );
+      setTimeout(() => {
+        void qc.invalidateQueries({ queryKey: ADS_KEY });
+        void qc.invalidateQueries({ queryKey: QUOTA_KEY });
+      }, 4000);
+    } finally {
+      setWatching(false);
+    }
+  };
   const [message, setMessage] = useState<{ text: string; tone: 'danger' | 'success' } | null>(null);
   const summary = useQuery({ queryKey: [...SOCIAL_KEY, 'rewards'], queryFn: api.social.rewards });
   const rankings = useQuery({
@@ -82,6 +130,25 @@ export default function Rewards() {
                   onPress={() => void checkIn()}
                 />
               </>
+            ) : null}
+            {welcomeOn ? (
+              <Button
+                label={t('growth.welcomeClaim')}
+                icon="gift-outline"
+                variant="outline"
+                loading={busy}
+                onPress={() => void claimWelcome()}
+              />
+            ) : null}
+            {rewarded?.available ? (
+              <Button
+                label={t('ads.watchForSuperLike', { count: rewarded.remainingToday })}
+                icon="play-circle-outline"
+                variant="outline"
+                disabled={rewarded.remainingToday <= 0 || watching}
+                loading={watching}
+                onPress={() => void watch()}
+              />
             ) : null}
             <FormMessage text={message?.text ?? null} tone={message?.tone} />
           </GlassCard>

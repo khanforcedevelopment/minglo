@@ -27,6 +27,8 @@ import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
 import { pushIncomingCall, sweepCalls } from '../src/calls';
 import { sweepBilling } from '../src/billing';
 import { adjustCoins, reconcileCoins } from '../src/coins';
+import { cleanupAnalytics, qualifyReferrals } from '../src/growth';
+import { sendToUser } from '../src/messaging';
 import { sweepLive, terminateLiveStream } from '../src/live';
 
 const adminUrl = process.env.DATABASE_URL;
@@ -716,5 +718,105 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
     ]);
     expect(adj.rows).toEqual([{ reason: 'goodwill credit' }]);
     expect((await reconcileCoins(pool)).mismatches).toBe(0);
+  });
+
+  it('pays referrals only when the new account qualifies, within caps, and skips muted push categories', async () => {
+    const inviter = await createUser('ref-inviter@example.com');
+    const profile = async (id: string, completion: number) =>
+      pool.query(
+        `INSERT INTO profiles (user_id, display_name, gender, country_code, completion_percent)
+         VALUES ($1, 'Ref', 'woman', 'PK', $2)`,
+        [id, completion],
+      );
+    const joined = async (
+      email: string,
+      opts: { verified?: boolean; completion?: number; ageHours?: number } = {},
+    ) => {
+      const id = await createUser(email);
+      if (opts.verified !== false) {
+        await pool.query('UPDATE users SET email_verified_at = now() WHERE id = $1', [id]);
+      }
+      await profile(id, opts.completion ?? 80);
+      await pool.query(
+        `INSERT INTO referrals (referrer_id, referred_id, code, created_at)
+         VALUES ($1, $2, 'ABCDEFGH', now() - make_interval(hours => $3))`,
+        [inviter, id, opts.ageHours ?? 30],
+      );
+      return id;
+    };
+    const ok = await joined('ref-ok@example.com');
+    const tooSoon = await joined('ref-soon@example.com', { ageHours: 2 });
+    const unverified = await joined('ref-unverified@example.com', { verified: false });
+    const stale = await joined('ref-stale@example.com', { completion: 10, ageHours: 15 * 24 });
+    const twin = await joined('ref-twin@example.com');
+    await pool.query(
+      `INSERT INTO user_devices (user_id, installation_hash, platform) VALUES ($1, 'same-phone', 'android'), ($2, 'same-phone', 'android')`,
+      [inviter, twin],
+    );
+    expect(await qualifyReferrals(pool)).toEqual({ rewarded: 1, rejected: 2, waiting: 1 });
+    const status = async (id: string) =>
+      (
+        await pool.query<{ status: string; reject_reason: string | null }>(
+          'SELECT status, reject_reason FROM referrals WHERE referred_id = $1',
+          [id],
+        )
+      ).rows[0];
+    expect(await status(ok)).toEqual({ status: 'rewarded', reject_reason: null });
+    expect(await status(tooSoon)).toEqual({ status: 'pending', reject_reason: null });
+    expect(await status(unverified)).toEqual({ status: 'pending', reject_reason: null });
+    expect(await status(stale)).toEqual({
+      status: 'rejected',
+      reject_reason: 'not_qualified_in_time',
+    });
+    expect(await status(twin)).toEqual({ status: 'rejected', reject_reason: 'same_device' });
+    const points = await pool.query<{ user_id: string; points: number; reason: string }>(
+      `SELECT user_id, points, reason FROM reward_ledger WHERE reason LIKE 'referral.%' ORDER BY reason`,
+    );
+    expect(points.rows).toEqual([
+      { user_id: inviter, points: 50, reason: 'referral.inviter' },
+      { user_id: ok, points: 20, reason: 'referral.joined' },
+    ]);
+    // Running again pays nothing twice.
+    expect((await qualifyReferrals(pool)).rewarded).toBe(0);
+
+    // Daily cap: with the cap at 1, the next qualified referral is refused.
+    await pool.query(
+      `UPDATE app_settings SET value = jsonb_set(value, '{maxPerDay}', '1') WHERE key = 'growth.referral'`,
+    );
+    const capped = await joined('ref-capped@example.com');
+    await qualifyReferrals(pool);
+    expect(await status(capped)).toEqual({ status: 'rejected', reject_reason: 'referrer_cap' });
+
+    // Analytics older than the retention window are removed.
+    await pool.query(
+      `INSERT INTO analytics_events (anonymous_id, name, occurred_at, received_at)
+       VALUES (gen_random_uuid(), 'app.opened', now() - interval '200 days', now() - interval '200 days'),
+              (gen_random_uuid(), 'app.opened', now(), now())`,
+    );
+    expect(await cleanupAnalytics(pool)).toBe(1);
+
+    // Push categories a member turned off are skipped; marketing is off unless chosen.
+    const sent: PushMessage[] = [];
+    const push = {
+      name: 'test',
+      send: async (m: PushMessage[]) => {
+        sent.push(...m);
+        return { invalidTokens: [] };
+      },
+    };
+    await pool.query(
+      `INSERT INTO push_tokens (token, user_id, platform) VALUES ('ExponentPushToken[ref-device-0001]', $1, 'android')`,
+      [ok],
+    );
+    const msg = { title: 'Minglo', body: 'hi', data: { type: 'test' } };
+    expect(await sendToUser(pool, push, ok, msg, 'gifts')).toBe(1);
+    expect(await sendToUser(pool, push, ok, msg, 'marketing')).toBe(0);
+    await pool.query(
+      `INSERT INTO notification_preferences (user_id, gifts, marketing) VALUES ($1, false, true)`,
+      [ok],
+    );
+    expect(await sendToUser(pool, push, ok, msg, 'gifts')).toBe(0);
+    expect(await sendToUser(pool, push, ok, msg, 'marketing')).toBe(1);
+    expect(sent).toHaveLength(2);
   });
 });

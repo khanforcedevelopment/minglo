@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.12.0] — 2026-12-05 — Phase 12: Advertising and user growth
+
+### Added
+
+- Growth tables (migration 15): referral codes and referrals with reject reasons, welcome rewards, announcements and campaigns with dismissals, notification preferences, onboarding analytics events, AdMob rewarded-ad log; flags `growth.referrals`, `growth.welcomeReward`, `growth.announcements`, `analytics.onboarding`, `ads.rewarded`, `ads.interstitial` (off).
+- Growth API: invite code and link, referral claim with fraud checks, welcome reward, announcements, push preferences, onboarding analytics (whitelisted events), ads config, personalised-ads consent, AdMob server-side verification callback.
+- Worker: hourly referral qualification (account age, verified contact, profile completion, shared device, inviter caps, expiry), analytics retention, pushes that respect notification preferences.
+- Mobile: invite screen with QR code, share link and code entry; `minglo://invite/<code>` and `/i/<code>` links that claim after sign-up; push settings screen; Google UMP consent and ad privacy choices; native ads in the feed, interstitials only at natural breaks with caps, rewarded video for a Super Like; welcome reward; announcement banner; onboarding analytics; 6 locales.
+
+### Changed
+
+- `sendToUser` in the worker takes a push category so members can turn categories off.
+- Calls, report panels and safety screens hold an ad guard so no ad can show over them.
+
 ## [0.11.0] — 2026-12-05 — Phase 11: Minglo Coins and virtual gifts
 
 ### Added

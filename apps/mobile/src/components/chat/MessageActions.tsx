@@ -18,6 +18,7 @@ import {
   Text,
   TextField,
 } from '@/components/ui';
+import { useNoAds } from '@/lib/ads';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -146,6 +147,7 @@ export function MessageReportPanel({
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const [reason, setReason] = useState<ReportReason | null>(null);
+  useNoAds();
   const [details, setDetails] = useState('');
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [busy, setBusy] = useState(false);

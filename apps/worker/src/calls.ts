@@ -91,11 +91,17 @@ export async function pushIncomingCall(
     event.callId,
   ]);
   if (rows[0]?.status !== 'ringing') return { sent: 0, skipped: 'not_ringing' };
-  const sent = await sendToUser(db, push, event.calleeId, {
-    title: await callerName(db, event.callerId),
-    body: event.kind === 'video' ? 'Incoming video call' : 'Incoming voice call',
-    data: { type: 'call', callId: event.callId },
-  });
+  const sent = await sendToUser(
+    db,
+    push,
+    event.calleeId,
+    {
+      title: await callerName(db, event.callerId),
+      body: event.kind === 'video' ? 'Incoming video call' : 'Incoming voice call',
+      data: { type: 'call', callId: event.callId },
+    },
+    'calls',
+  );
   return { sent };
 }
 
@@ -130,11 +136,17 @@ export async function sweepCalls(
   for (const row of missed.rows) {
     await publish(deps.realtime, row, config.ringSeconds);
     if (deps.push) {
-      await sendToUser(db, deps.push, row.callee_id, {
-        title: await callerName(db, row.caller_id),
-        body: row.kind === 'video' ? 'Missed video call' : 'Missed voice call',
-        data: { type: 'missed_call', callId: row.id },
-      }).catch(() => 0);
+      await sendToUser(
+        db,
+        deps.push,
+        row.callee_id,
+        {
+          title: await callerName(db, row.caller_id),
+          body: row.kind === 'video' ? 'Missed video call' : 'Missed voice call',
+          data: { type: 'missed_call', callId: row.id },
+        },
+        'calls',
+      ).catch(() => 0);
     }
   }
   // A call nobody hung up (app killed, network gone) is closed at the limit and

@@ -16,6 +16,7 @@ import {
   Skeleton,
   Text,
 } from '@/components/ui';
+import { AnnouncementBanner } from '@/components/growth/AnnouncementBanner';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { SOCIAL_KEY, useFlag, useSocialEnabled } from '@/lib/social';
@@ -167,6 +168,7 @@ function LiveFeed() {
         <PostList
           listKey={['home']}
           fetchPage={(cursor) => api.social.feed(cursor, 20)}
+          header={<AnnouncementBanner />}
           emptyTitle={t('social.emptyHomeTitle')}
           emptyBody={t('social.emptyHomeBody')}
         />

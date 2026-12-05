@@ -86,6 +86,14 @@
 - **Abuse limits**: calls per day and per hour to the same person (`app_settings`), one call at a time per person, report a call with optional block.
 - **No call content stored**: only metadata (times, duration, end reason, worst network quality).
 
+## Ads and growth (Phase 12)
+
+- **Ads never cover safety**: calls, reports, block and safety screens, verification and payments never show ads (route rules plus a guard). Consent comes first through Google UMP; non-personalised ads when declined.
+- **Rewarded ads**: the app is never trusted. Rewards are paid only from AdMob's ECDSA-signed callback, verified against Google's published keys (cached 24 h, refetched for unknown key ids), once per transaction and capped per day.
+- **Referral fraud**: one claim per account, only for new accounts, no self or mutual invites, shared-device claims rejected, inviter daily and monthly caps, rewards only after the new account is old enough, verified and has a real profile.
+- **Analytics privacy**: whitelisted event names, tiny properties limited to short codes and numbers, no raw IPs, device ids or free text, synthetic accounts skipped, 180-day retention.
+- **No deceptive engagement**: announcements are real staff-written messages, only link to in-app screens and can be dismissed; marketing pushes are opt-in.
+
 ## Live streaming (Phase 9)
 
 - **Off until reviewed**: `live.enabled` is off and `live.allowedCountries` is empty; watching and hosting both need an allowed profile and device country.

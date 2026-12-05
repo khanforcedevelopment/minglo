@@ -98,6 +98,15 @@
         {
           "color": "#FF4D6D"
         }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "Minglo uses this to show ads that are more relevant to you. You can say no and still use Minglo."
+        }
       ]
     ],
     "extra": {

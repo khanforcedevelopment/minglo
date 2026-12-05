@@ -2,6 +2,8 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
 import { TabBar } from '@/components/TabBar';
+import { useAdsBootstrap } from '@/lib/ads';
+import { usePendingInviteClaim } from '@/lib/growth';
 import { useRealtimeMessaging } from '@/lib/messaging';
 import { usePushRegistration } from '@/lib/push';
 import { useSession } from '@/stores/session';
@@ -13,6 +15,8 @@ export default function TabsLayout() {
   const status = useSession((s) => s.status);
   useRealtimeMessaging();
   usePushRegistration();
+  usePendingInviteClaim();
+  useAdsBootstrap();
   // The main app requires a signed-in account.
   if (status !== 'signedIn') return <Redirect href="/(auth)/welcome" />;
   return (

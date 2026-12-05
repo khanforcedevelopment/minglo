@@ -1,5 +1,23 @@
 # Progress
 
+## Phase 12 — Advertising and user growth · status: complete (2026-12-05, standing owner approval)
+
+### Done
+
+- Migration 15: referral codes and referrals, welcome rewards, announcements and dismissals, notification preferences, onboarding analytics, AdMob rewarded-ad log; growth and ads flags (all off) and settings.
+- API: invite code and link, referral claim with fraud checks, welcome reward, announcements, push preferences, onboarding analytics, ads config (ad-free plans), personalised-ads consent, AdMob SSV callback (ECDSA, once per transaction, daily cap).
+- Worker: hourly referral qualification and payout, analytics retention, pushes that respect preferences.
+- Mobile: invite screen (QR, share, code entry), invite deep links claimed after sign-up, push settings, UMP consent and ad privacy choices, feed native ads, interstitials at natural breaks with caps and an ad guard on calls, reports and safety screens, rewarded video, welcome reward, announcement banner, onboarding analytics; 6 locales.
+- Tests: 9 API growth integration tests, 1 worker test, 7 mobile tests.
+
+### Session log
+
+- 2026-12-05: Phase 12 implemented, with a pause at the owner's request mid-phase. Fixed during the session: per-test IPs for the claim rate limit, a ref updated during render, an undefined variable in OTP verification, an orphaned French string from the locale script.
+
+### Next
+
+Phase 13 (admin dashboard). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; resume here.
+
 ## Phase 11 — Minglo Coins and virtual gifts · status: complete (2026-12-05, standing owner approval)
 
 ### Done
@@ -16,7 +34,7 @@
 
 ### Next
 
-Phase 12 (ads and growth).
+Phase 12 (ads and growth), done.
 
 ## Phase 10 — Premium memberships · status: complete (2026-12-04, standing owner approval)
 

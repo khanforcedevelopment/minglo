@@ -93,6 +93,16 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
 
+## Phase 12 (ads and growth) gaps
+
+- **All off**: `ads.enabled`, `ads.rewarded`, `ads.interstitial`, `growth.referrals`, `growth.welcomeReward`, `growth.announcements` and `analytics.onboarding` are off. Dev builds use Google's public test ad units only; there is no AdMob account or real unit id yet.
+- **AdMob SSV not tried with a real callback**: the ECDSA check follows Google's documented format (signature over the query string before `&signature=`, keys from `verifier-keys.json`) and was tested with a local key server and self-signed callbacks. Whether Google signs the raw or decoded query must be confirmed on the first real callback.
+- **No ads on a device**: native, interstitial and rewarded ads and the UMP consent form were not seen on a phone. iOS App Tracking Transparency text is set but untested.
+- **Invite links need a domain**: `growth.inviteBaseUrl` is a placeholder (`minglo.example`). Android App Links and iOS universal links need the real domain with `assetlinks.json` / `apple-app-site-association`; until then only `minglo://invite/<code>` opens the app.
+- **Referral fraud is heuristic**: same device (installation hash) and inviter caps are enforced; same network is not checked because raw IPs are not stored. Rejected referrals can only be reviewed with SQL until the admin dashboard (Phase 13).
+- **Announcements are managed with SQL** until the admin dashboard; no campaign push sending yet (marketing pushes are opt-in and there is no sender).
+- **Push categories** cover messages, matches, calls and gifts; social, live and rewards toggles are stored but those pushes do not exist yet.
+
 ## Phase 11 (coins and gifts) gaps
 
 - **Purchases and gifts are off**: `payments.coins` and `coins.gifts` are off and no coin products exist in the stores or RevenueCat yet. The wallet shows the balance, packages without prices and a notice.
