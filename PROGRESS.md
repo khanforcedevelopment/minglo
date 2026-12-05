@@ -1,5 +1,18 @@
 # Progress
 
+## Phase 14 — Analytics and experimentation · status: complete (2026-12-05, standing owner approval)
+
+### Done
+
+- Migration 17: experiments and exposures, `analytics.experiments` flag (off), `experiments:manage` permission.
+- API: stable variant assignment, exposure logging, admin experiment controls, admin analytics (funnel, daily sign-ups, day-7 retention).
+- Console: Experiments and Analytics pages. Mobile: `useExperiment` hook.
+- Tests: 3 assignment unit tests, 3 integration tests.
+
+### Next (resume here)
+
+Phase 15 (internationalisation polish: translation QA, RTL audit, locale content). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; continue from here when they say so.
+
 ## Phase 13 — Admin dashboard · status: complete (2026-12-05, standing owner approval)
 
 ### Done
@@ -16,7 +29,7 @@
 
 ### Next (resume here)
 
-Phase 14 (analytics and experimentation). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; continue from here when they say so.
+Phase 14 (analytics and experimentation), done.
 
 ## Phase 12 — Advertising and user growth · status: complete (2026-12-05, standing owner approval)
 

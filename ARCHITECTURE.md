@@ -69,6 +69,10 @@ Live video never touches Minglo servers: the host (and up to `live.maxGuests` gu
 
 The worker sweep (every minute) ends streams whose host went silent for 90 s or that passed `live.maxMinutes`, adds a minute of usage per live stream (host and guests as broadcaster minutes, counted viewers as viewer minutes), raises spending alerts once per threshold per month, and deletes comments after 30 days. Going live is refused at `live.maxConcurrentStreams` and, with `live.stopAtBudget`, once the monthly budget is used. Reports escalate a stream to moderators, and the `live:terminate` command ends any stream immediately.
 
+## Analytics and experiments (Phase 14)
+
+Product analytics stay in Postgres for now: whitelisted onboarding events (Phase 12) and experiment exposures, read by aggregate queries for the admin Analytics page. Experiment variants come from a SHA-256 of the experiment key and member id, so assignment is stable across devices and needs no table; only exposures are written, once per member. Moving events to a warehouse (BigQuery, ClickHouse) is a later scale step.
+
 ## Admin dashboard (Phase 13)
 
 The console (`apps/admin`, Next.js) never talks to the database. It keeps the admin's opaque session token in an httpOnly, SameSite=strict cookie and calls the API's `/v1/admin` routes from the server with `Authorization: Admin <token>`. The API checks the session (stage, idle time, expiry, account status) and the route's permission from `admin_role_permissions` on every request, so a disabled admin or a reset authenticator takes effect at once. Server actions do the writes; every write and every member-detail view lands in the append-only, monthly-partitioned `admin_audit_logs`. The first Super Admin comes from the `admin:create` worker command; there is no signup.
