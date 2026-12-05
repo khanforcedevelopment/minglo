@@ -7,6 +7,7 @@ import { signOut } from '@/app/login/actions';
 
 const NAV = [
   { href: '/', label: 'Overview', icon: '◎', permission: 'dashboard:read' },
+  { href: '/analytics', label: 'Analytics', icon: '◔', permission: 'dashboard:read' },
   { href: '/users', label: 'Users', icon: '◉', permission: 'users:read' },
   { href: '/moderation', label: 'Moderation', icon: '⚑', permission: 'reports:review' },
   { href: '/finance', label: 'Finance', icon: '◈', permission: 'finance:read' },

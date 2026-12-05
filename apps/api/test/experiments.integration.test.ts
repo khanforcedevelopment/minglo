@@ -118,4 +118,16 @@ describe('experiments: admin setup, stable assignment, single exposure', () => {
     expect(gone.status).toBe(404);
     await h.setFlag('analytics.experiments', false);
   });
+  it('reports the onboarding funnel and daily sign-ups as aggregates', async () => {
+    await h.pool.query(
+      `INSERT INTO analytics_events (anonymous_id, name, occurred_at)
+       SELECT gen_random_uuid(), 'app.opened', now() FROM generate_series(1, 3)`,
+    );
+    const res = await adminCall('GET', '/v1/admin/analytics?days=7');
+    expect(res.status).toBe(200);
+    expect(res.body.funnel[0]).toEqual({ name: 'app.opened', people: 3 });
+    expect(res.body.daily).toHaveLength(7);
+    expect(res.body.daily[6].signups).toBeGreaterThanOrEqual(2);
+    expect(res.body.day7Retention).toHaveProperty('cohort');
+  });
 });
