@@ -11,7 +11,7 @@ pnpm docker:up && pnpm build:packages && pnpm db:migrate && pnpm db:seed:dev
 pnpm --filter @minglo/api dev        # :4000
 pnpm --filter @minglo/realtime dev   # :4100
 pnpm --filter @minglo/worker dev     # :4200
-ADMIN_DEV_PREVIEW=true pnpm --filter @minglo/admin dev   # :3001
+pnpm --filter @minglo/admin dev   # :3001 (create an admin first with `pnpm --filter @minglo/worker admin:create`)
 pnpm --filter @minglo/landing dev    # :3002
 ```
 

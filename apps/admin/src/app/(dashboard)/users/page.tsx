@@ -71,7 +71,7 @@ export default async function UsersPage({
                     <Link href={`/users/${u.id}`} className="font-semibold hover:underline">
                       {u.displayName ?? '(no profile)'}
                     </Link>
-                    {u.isSynthetic ? (
+                    {u.isSynthetic && !u.displayName?.includes('(Dev)') ? (
                       <span className="ml-2 text-xs text-ink-400">(Dev)</span>
                     ) : null}
                   </td>

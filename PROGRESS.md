@@ -1,5 +1,23 @@
 # Progress
 
+## Phase 13 — Admin dashboard · status: in progress (paused 2026-12-05 at 9:50 PM Dubai, owner's stop time)
+
+Branch `phase-13-admin` (pushed, no PR yet).
+
+### Done so far
+
+- Migration 16 (`20261205000016_admin_auth.sql`, applied locally): admin password hash, sealed TOTP secret, lockout counters, `admin_sessions` (hashed opaque tokens, stages `pending_mfa`, `enroll_mfa`, `active`), setting `admin.security`.
+- API (`apps/api/src/admin/`): `POST /v1/admin/auth/login`, `mfa/setup`, `mfa/verify`, `logout`, `GET me`; `AdminGuard` with `@RequirePermission` and `Authorization: Admin <token>`; dashboard counts, member search and details (viewing is audited), suspend, ban (needs `users:ban`), restore, report queue and decisions, audit log. Every action writes `admin_audit_logs`.
+- Worker: `pnpm --filter @minglo/worker admin:create <email> <role> "<name>"` creates an admin and prints a one-time password.
+- Admin web (`apps/admin`): sign-in with password then authenticator code (enrolment on first sign-in), httpOnly session cookie, sidebar filtered by role, sign out; real overview counts, users search and detail with suspend, ban and restore, moderation report queue, audit log. The dev preview gate (`ADMIN_DEV_PREVIEW`) is gone.
+- Tests: `apps/api/test/admin.integration.test.ts`, 6 passing. A real browser run (Playwright against local API and `next start`) signed in with TOTP, opened overview, users, a member and the audit log, then signed out.
+
+### Next (resume here)
+
+1. Console sections still placeholders: finance (coin ledger, purchases, fraud flags, `coins:adjust` in the UI), configuration (feature flags and settings with `config:write`), content queues (photos, posts, verification, live terminate), marketing (announcements, referral reviews), admin management (create admins, roles, disable, reset MFA) for `admins:manage`.
+2. Password change for admins after the one-time password; session list and revoke.
+3. Docs (CHANGELOG 0.13.0, API, DATABASE, ARCHITECTURE, TESTING, phase report, OWNER_TODO: create the first super admin, admin hosting behind a private network or IP allow-list), full checks, PR, merge.
+
 ## Phase 12 — Advertising and user growth · status: complete (2026-12-05, standing owner approval)
 
 ### Done
@@ -16,7 +34,7 @@
 
 ### Next
 
-Phase 13 (admin dashboard). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; resume here.
+Phase 13 (admin dashboard), in progress.
 
 ## Phase 11 — Minglo Coins and virtual gifts · status: complete (2026-12-05, standing owner approval)
 

@@ -51,7 +51,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <PageHeader
-        title={`${u.displayName ?? '(no profile)'}${u.isSynthetic ? ' (Dev)' : ''}`}
+        title={`${u.displayName ?? '(no profile)'}${u.isSynthetic && !u.displayName?.includes('(Dev)') ? ' (Dev)' : ''}`}
         description={u.id}
       />
       <div className="grid gap-4 lg:grid-cols-2">

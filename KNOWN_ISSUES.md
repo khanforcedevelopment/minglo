@@ -7,7 +7,7 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - Live (Phase 9) is real but behind `live.enabled` and an empty country allow-list. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
 - Memberships (Phase 10) are real but behind `payments.subscriptions` and need RevenueCat keys.
 - Minglo Coins and gifts (Phase 11) are real but behind `payments.coins` and `coins.gifts` and need the coin products in both stores and RevenueCat.
-- Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
+- Admin dashboard (Phase 13, in progress): sign-in with mandatory TOTP, overview counts, members, suspensions and bans, report queue and audit log work. Finance, configuration changes, content queues and admin management are not wired yet.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
 - Terraform is a scaffold (provider pins only, no resources).
 

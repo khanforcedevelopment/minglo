@@ -14,7 +14,7 @@
 - **Realtime**: every socket must authenticate with an access token within 10 s (4401 otherwise, in every environment), frame cap 16 KB, backpressure disconnect, connection cap.
 - **Database**: RLS enabled everywhere (deny by default), append-only audit and consent tables, partitioned audit log, synthetic-data flag, seed refuses outside dev/test.
 - **Location privacy**: helpers to coarsen coordinates and bucket distances so exact location never leaves the server.
-- **Admin**: no public signup; Phase 1 UI reachable only when `NODE_ENV !== 'production'` and `ADMIN_DEV_PREVIEW=true`. Admin RBAC + MFA schema is in place; real admin auth is Phase 13. Security headers + `noindex`.
+- **Admin**: no public signup; accounts come from `admin:create` or a Super Admin. Sign-in needs an argon2id password and a TOTP code (mandatory, enrolled on first sign-in), sessions are opaque httpOnly cookies checked with the API on every page (30-minute idle, 12-hour max), 5 failed attempts lock the account for 15 minutes, and every route checks one RBAC permission. Security headers + `noindex`.
 - **Mobile**: refresh token and installation id in SecureStore; access token in memory only. Unimplemented actions are disabled rather than faked.
 - **Supply chain**: lockfile committed, `pnpm audit` in CI, Dependabot, restricted `onlyBuiltDependencies`.
 
