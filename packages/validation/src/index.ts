@@ -1214,3 +1214,32 @@ export const adminLiveTerminateSchema = z
   .object({ reason: z.string().trim().min(3).max(500) })
   .strict();
 export type AdminLiveTerminateInput = z.infer<typeof adminLiveTerminateSchema>;
+
+export const adminAnnouncementSchema = z
+  .object({
+    kind: z.enum(['feature', 'campaign']),
+    title: z.string().trim().min(1).max(80),
+    body: z.string().trim().min(1).max(400),
+    actionPath: z
+      .string()
+      .regex(/^\/[a-z0-9/_-]{1,80}$/)
+      .optional(),
+    actionLabel: z.string().trim().min(1).max(30).optional(),
+    audience: z.enum(['all', 'free', 'paid', 'new']).default('all'),
+    locale: z
+      .string()
+      .regex(/^[a-z]{2}$/)
+      .optional(),
+    countries: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(250)
+      .default([]),
+    priority: z.number().int().min(-100).max(100).default(0),
+    days: z.number().int().min(1).max(365).optional(),
+  })
+  .strict()
+  .refine((v) => (v.actionPath === undefined) === (v.actionLabel === undefined), {
+    message: 'actionPath and actionLabel go together',
+    path: ['actionLabel'],
+  });
+export type AdminAnnouncementInput = z.infer<typeof adminAnnouncementSchema>;

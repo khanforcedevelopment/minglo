@@ -10,6 +10,7 @@ import { AdminContentController } from './admin-content.controller';
 import { AdminContentService } from './admin-content.service';
 import { AdminFinanceController } from './admin-finance.controller';
 import { AdminFinanceService } from './admin-finance.service';
+import { AdminMarketingController, AdminMarketingService } from './admin-marketing';
 import { AdminStaffController } from './admin-staff.controller';
 import { AdminStaffService } from './admin-staff.service';
 import { AdminGuard } from './admin.guard';
@@ -22,6 +23,7 @@ import { AdminGuard } from './admin.guard';
     AdminStaffController,
     AdminFinanceController,
     AdminContentController,
+    AdminMarketingController,
   ],
   providers: [
     AdminAuthService,
@@ -30,6 +32,7 @@ import { AdminGuard } from './admin.guard';
     AdminStaffService,
     AdminFinanceService,
     AdminContentService,
+    AdminMarketingService,
     PasswordService,
   ],
   exports: [AdminAuthService, AdminGuard],

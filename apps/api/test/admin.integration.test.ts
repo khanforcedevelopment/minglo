@@ -422,4 +422,31 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
     );
     expect(st.rows[0]).toEqual({ status: 'terminated', n: 1 });
   });
+  it('publishes and stops announcements that members then see', async () => {
+    await createAdmin('marketing', 'ads@minglo.invalid');
+    const mk = (await signIn('ads@minglo.invalid')).token;
+    const bad = await call('POST', '/v1/admin/marketing/announcements', {
+      token: mk,
+      body: { kind: 'feature', title: 'x', body: 'y', actionPath: 'https://evil.example' },
+    });
+    expect(bad.status).toBe(400);
+    const made = await call('POST', '/v1/admin/marketing/announcements', {
+      token: mk,
+      body: { kind: 'feature', title: 'Voice notes', body: 'Send voice notes in chat', days: 7 },
+    });
+    expect(made.status).toBe(201);
+    await h.setFlag('growth.announcements', true);
+    const member = await h.register();
+    const seen = await h.call('GET', '/v1/growth/announcements', { token: member.token });
+    expect((seen.body as unknown as Json[]).map((a: Json) => a.id)).toContain(made.body.id);
+    expect(
+      (await call('POST', `/v1/admin/marketing/announcements/${made.body.id}/stop`, { token: mk }))
+        .status,
+    ).toBe(204);
+    const after = await h.call('GET', '/v1/growth/announcements', { token: member.token });
+    expect((after.body as unknown as Json[]).map((a: Json) => a.id)).not.toContain(made.body.id);
+    await h.setFlag('growth.announcements', false);
+    const ov = await call('GET', '/v1/admin/marketing', { token: mk });
+    expect(ov.body.announcements[0].title).toBe('Voice notes');
+  });
 });
