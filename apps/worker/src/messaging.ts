@@ -61,12 +61,38 @@ export async function approveMessageMedia(
   return true;
 }
 
+/** Push categories a member can turn off (see notification_preferences). */
+export type PushCategory =
+  'messages' | 'matches' | 'calls' | 'gifts' | 'social' | 'live' | 'rewards' | 'marketing';
+
+/** Defaults when a member never changed their preferences: marketing is opt-in. */
+const CATEGORY_DEFAULT: Record<PushCategory, boolean> = {
+  messages: true,
+  matches: true,
+  calls: true,
+  gifts: true,
+  social: true,
+  live: true,
+  rewards: true,
+  marketing: false,
+};
+
+export async function wantsPush(db: Db, userId: string, category: PushCategory): Promise<boolean> {
+  const { rows } = await db.query<{ on: boolean }>(
+    `SELECT ${category} AS on FROM notification_preferences WHERE user_id = $1`,
+    [userId],
+  );
+  return rows[0]?.on ?? CATEGORY_DEFAULT[category];
+}
+
 export async function sendToUser(
   db: Db,
   push: PushProvider,
   userId: string,
   message: Omit<PushMessage, 'to'>,
+  category?: PushCategory,
 ): Promise<number> {
+  if (category && !(await wantsPush(db, userId, category))) return 0;
   const tokens = await db.query<{ token: string }>(
     'SELECT token FROM push_tokens WHERE user_id = $1 ORDER BY last_seen_at DESC LIMIT 10',
     [userId],
@@ -113,11 +139,17 @@ export async function pushNewMessage(
     [event.conversationId, event.recipientId, event.messageId],
   );
   if (!rows[0]) return { sent: 0, skipped: 'muted_or_unavailable' };
-  const sent = await sendToUser(db, push, event.recipientId, {
-    title: rows[0].display_name ?? 'Minglo',
-    body: KIND_TEXT[event.kind] ?? 'sent you a message',
-    data: { type: 'message', conversationId: event.conversationId },
-  });
+  const sent = await sendToUser(
+    db,
+    push,
+    event.recipientId,
+    {
+      title: rows[0].display_name ?? 'Minglo',
+      body: KIND_TEXT[event.kind] ?? 'sent you a message',
+      data: { type: 'message', conversationId: event.conversationId },
+    },
+    'messages',
+  );
   return { sent };
 }
 
@@ -138,27 +170,39 @@ export async function pushSocialEvent(
       [a, b],
       [b, a],
     ] as const) {
-      sent += await sendToUser(db, push, to, {
-        title: 'Minglo',
-        body: "It's a match! Say hello.",
-        data: { type: 'match', userId: from },
-      });
+      sent += await sendToUser(
+        db,
+        push,
+        to,
+        {
+          title: 'Minglo',
+          body: "It's a match! Say hello.",
+          data: { type: 'match', userId: from },
+        },
+        'matches',
+      );
     }
     return sent;
   }
   const to = name === 'message_request.created' ? str('recipientId') : str('senderId');
   if (!to) return 0;
-  return sendToUser(db, push, to, {
-    title: 'Minglo',
-    body:
-      name === 'message_request.created'
-        ? 'You have a new message request.'
-        : 'Your message request was accepted.',
-    data: {
-      type: name === 'message_request.created' ? 'message_request' : 'conversation',
-      ...(str('conversationId') ? { conversationId: str('conversationId')! } : {}),
+  return sendToUser(
+    db,
+    push,
+    to,
+    {
+      title: 'Minglo',
+      body:
+        name === 'message_request.created'
+          ? 'You have a new message request.'
+          : 'Your message request was accepted.',
+      data: {
+        type: name === 'message_request.created' ? 'message_request' : 'conversation',
+        ...(str('conversationId') ? { conversationId: str('conversationId')! } : {}),
+      },
     },
-  });
+    'matches',
+  );
 }
 
 /** Keeps the next months of message (and audit log) partitions in place. */

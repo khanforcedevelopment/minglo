@@ -107,9 +107,15 @@ export async function pushGift(
             (SELECT name FROM gift_catalog WHERE id = $2) AS gift`,
     [event.senderId, event.giftId],
   );
-  return sendToUser(db, push, event.recipientId, {
-    title: rows[0]?.sender ?? 'Minglo',
-    body: `Sent you a ${rows[0]?.gift ?? 'gift'}`,
-    data: { type: 'gift', giftTransactionId: event.giftTransactionId },
-  });
+  return sendToUser(
+    db,
+    push,
+    event.recipientId,
+    {
+      title: rows[0]?.sender ?? 'Minglo',
+      body: `Sent you a ${rows[0]?.gift ?? 'gift'}`,
+      data: { type: 'gift', giftTransactionId: event.giftTransactionId },
+    },
+    'gifts',
+  );
 }
