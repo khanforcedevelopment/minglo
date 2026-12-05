@@ -26,6 +26,15 @@ export interface RcSubscription {
   transactionId: string | null;
 }
 
+/** One consumable purchase (v1 `subscriber.non_subscriptions[product][]`). */
+export interface RcPurchase {
+  productId: string;
+  transactionId: string;
+  store: string;
+  sandbox: boolean;
+  purchasedAt: Date;
+}
+
 export interface BillingProvider {
   readonly name: string;
   /** Whether the server can look up a subscriber (needed for restore and sync). */
@@ -34,6 +43,8 @@ export interface BillingProvider {
   readonly webhookConfigured: boolean;
   verifyWebhook(headers: Record<string, unknown>, rawBody: Buffer, now?: number): boolean;
   subscriptions(appUserId: string): Promise<RcSubscription[]>;
+  /** One-time purchases such as coin packages. */
+  purchases(appUserId: string): Promise<RcPurchase[]>;
 }
 
 const SIGNATURE_TOLERANCE_SECONDS = 300;
@@ -125,6 +136,35 @@ export function parseSubscriber(body: unknown): RcSubscription[] {
   return out;
 }
 
+/** Reads `non_subscriptions` defensively; entries without an id or date are skipped. */
+export function parseNonSubscriptions(body: unknown): RcPurchase[] {
+  const all = (body as { subscriber?: { non_subscriptions?: Record<string, unknown> } })?.subscriber
+    ?.non_subscriptions;
+  if (!all || typeof all !== 'object') return [];
+  const out: RcPurchase[] = [];
+  for (const [productId, list] of Object.entries(all)) {
+    if (!Array.isArray(list)) continue;
+    for (const raw of list as Record<string, unknown>[]) {
+      const purchasedAt = date(raw?.purchase_date);
+      const id =
+        typeof raw?.store_transaction_id === 'string'
+          ? raw.store_transaction_id
+          : typeof raw?.id === 'string'
+            ? raw.id
+            : null;
+      if (!purchasedAt || !id) continue;
+      out.push({
+        productId,
+        transactionId: id,
+        store: typeof raw.store === 'string' ? raw.store : 'unknown',
+        sandbox: raw.is_sandbox === true,
+        purchasedAt,
+      });
+    }
+  }
+  return out;
+}
+
 export function createBillingProvider(
   env: Pick<
     ApiEnv,
@@ -136,6 +176,16 @@ export function createBillingProvider(
   fetchImpl: typeof fetch = fetch,
 ): BillingProvider {
   const secret = env.REVENUECAT_SECRET_API_KEY;
+  const lookup = async (appUserId: string): Promise<unknown> => {
+    if (!secret) throw new Error('REVENUECAT_SECRET_API_KEY is not set');
+    const url = `${env.REVENUECAT_API_URL.replace(/\/$/, '')}/v1/subscribers/${encodeURIComponent(appUserId)}`;
+    const res = await fetchImpl(url, {
+      headers: { authorization: `Bearer ${secret}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new Error(`RevenueCat subscriber lookup failed (${res.status})`);
+    return res.json();
+  };
   const config = {
     auth: env.REVENUECAT_WEBHOOK_AUTH,
     signingSecret: env.REVENUECAT_WEBHOOK_SIGNING_SECRET,
@@ -147,14 +197,10 @@ export function createBillingProvider(
     verifyWebhook: (headers, rawBody, now) =>
       verifyRevenueCatWebhook(config, headers, rawBody, now),
     async subscriptions(appUserId) {
-      if (!secret) throw new Error('REVENUECAT_SECRET_API_KEY is not set');
-      const url = `${env.REVENUECAT_API_URL.replace(/\/$/, '')}/v1/subscribers/${encodeURIComponent(appUserId)}`;
-      const res = await fetchImpl(url, {
-        headers: { authorization: `Bearer ${secret}`, accept: 'application/json' },
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) throw new Error(`RevenueCat subscriber lookup failed (${res.status})`);
-      return parseSubscriber(await res.json());
+      return parseSubscriber(await lookup(appUserId));
+    },
+    async purchases(appUserId) {
+      return parseNonSubscriptions(await lookup(appUserId));
     },
   };
 }

@@ -442,8 +442,10 @@ export class MatchService {
       super_likes: number | null;
       boost_ends: Date | null;
       boosts_used: string;
+      credits: number | null;
     }>(
       `SELECT q.likes, q.super_likes,
+              (SELECT remaining FROM consumable_credits WHERE user_id = $1 AND kind = 'super_like') AS credits,
               (SELECT max(ends_at) FROM profile_boosts WHERE user_id = $1 AND ends_at > now()) AS boost_ends,
               (SELECT count(*) FROM profile_boosts WHERE user_id = $1 AND source = 'membership'
                   AND starts_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS boosts_used
@@ -458,6 +460,7 @@ export class MatchService {
       likesLeft:
         limits.dailyLikes === 'unlimited' ? 'unlimited' : Math.max(0, limits.dailyLikes - likes),
       superLikesLeft: Math.max(0, limits.dailySuperLikes - (r?.super_likes ?? 0)),
+      superLikeCredits: r?.credits ?? 0,
       boostsLeft: Math.max(0, limits.monthlyBoosts - Number(r?.boosts_used ?? 0)),
       canRewind: limits.canRewind,
       canSeeWhoLikedYou: limits.canSeeWhoLikedYou,
@@ -583,14 +586,25 @@ export class MatchService {
       column === 'likes'
         ? 'You have used your likes for today.'
         : 'You have used your Super Likes for today.';
-    if (max !== null && max <= 0) throw Errors.tooMany(code, message);
-    const res = await tx.query(
-      `INSERT INTO swipe_quotas (user_id, day, ${column}) VALUES ($1, $2, 1)
-       ON CONFLICT (user_id, day) DO UPDATE SET ${column} = swipe_quotas.${column} + 1
-       WHERE $3::int IS NULL OR swipe_quotas.${column} < $3::int
-       RETURNING 1`,
-      [userId, utcDay(), max],
-    );
+    const res =
+      max !== null && max <= 0
+        ? { rowCount: 0 }
+        : await tx.query(
+            `INSERT INTO swipe_quotas (user_id, day, ${column}) VALUES ($1, $2, 1)
+             ON CONFLICT (user_id, day) DO UPDATE SET ${column} = swipe_quotas.${column} + 1
+             WHERE $3::int IS NULL OR swipe_quotas.${column} < $3::int
+             RETURNING 1`,
+            [userId, utcDay(), max],
+          );
+    if (res.rowCount === 0 && column === 'super_likes') {
+      // Past the daily allowance, use a Super Like bought with coins.
+      const credit = await tx.query(
+        `UPDATE consumable_credits SET remaining = remaining - 1, updated_at = now()
+          WHERE user_id = $1 AND kind = 'super_like' AND remaining > 0 RETURNING 1`,
+        [userId],
+      );
+      if (credit.rowCount) return;
+    }
     if (res.rowCount === 0) throw Errors.tooMany(code, message);
   }
 

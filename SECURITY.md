@@ -96,6 +96,14 @@
 - **No recording**: streams are not recorded and no cloud recording is configured. Comments are kept 30 days for safety review.
 - **Not yet**: automated video moderation (provider snapshots), moderator alerts outside the logs, and provider-side kicking (removal relies on refusing token renewal within 10 minutes plus the app leaving the channel).
 
+## Coins and gifts (Phase 11)
+
+- **Server-only balances**: no endpoint accepts an amount to credit. Purchases are credited only from RevenueCat's verified webhook or REST API, once per store transaction (`UNIQUE (store, transaction_id)`).
+- **Ledger integrity**: balances cannot go negative (check constraint and the `apply_coin_delta` function); `coin_ledger`, `gift_transactions` and `coin_admin_adjustments` reject updates and deletes by trigger (account deletion still cascades); every spend carries an idempotency key, and reusing a key for a different request is refused.
+- **No transfers or cash-out**: members cannot send coins to each other; gifts are not credited to the recipient's wallet. Creator earnings and withdrawals are not built and their flag stays off.
+- **Fraud controls**: daily spend limits (lower for new accounts), a per-minute gift limit, refunds after spending flag and then freeze the wallet, hourly ledger reconciliation, and gift-farming detection (many new accounts gifting one person). Flags are stored in `coin_fraud_flags` for review.
+- **Admin adjustments**: only active `super_admin` or `finance` staff, with a written reason, through `pnpm --filter @minglo/worker coins:adjust`; each one writes `coin_admin_adjustments` and `admin_audit_logs`.
+
 ## Memberships and payments (Phase 10)
 
 - **Server-side entitlements only**: the tier is read from `membership_grants`, which only verified RevenueCat webhooks, the RevenueCat REST API, admin grants and server promo codes can write. The app never reports what it bought; `/v1/billing/sync` ignores any body and asks RevenueCat.

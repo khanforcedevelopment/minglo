@@ -19,6 +19,7 @@ import { FormMessage } from '@/components/FormMessage';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Composer, type OutgoingMedia } from '@/components/chat/Composer';
 import { MessageActions, MessageReportPanel } from '@/components/chat/MessageActions';
+import { GiftSheet } from '@/components/gifts/GiftSheet';
 import { MessageBubble, type Tick } from '@/components/chat/MessageBubble';
 import {
   Avatar,
@@ -34,6 +35,7 @@ import {
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
 import { startCall, useCallAvailability } from '@/lib/calls';
+import { useWallet } from '@/lib/coins';
 import { imageContentType, uploadLocalFile } from '@/lib/media';
 import {
   MESSAGING_KEY,
@@ -78,6 +80,8 @@ export default function ChatScreen() {
   const [selected, setSelected] = useState<ChatMessage | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [menu, setMenu] = useState(false);
+  const [giftSheet, setGiftSheet] = useState(false);
+  const giftsOn = useWallet().data?.gifts.available === true;
   const callsAvailable = useCallAvailability();
   const [calling, setCalling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -370,6 +374,13 @@ export default function ChatScreen() {
             onPress={() => void placeCall('video')}
           />
         ) : null}
+        {giftsOn && c.canMessage ? (
+          <IconButton
+            icon="gift-outline"
+            accessibilityLabel={t('gifts.sendTo', { name: c.peer.displayName })}
+            onPress={() => setGiftSheet(true)}
+          />
+        ) : null}
         <IconButton
           icon="ellipsis-vertical"
           accessibilityLabel={t('chat.options')}
@@ -511,6 +522,16 @@ export default function ChatScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      {giftsOn ? (
+        <GiftSheet
+          visible={giftSheet}
+          onClose={() => setGiftSheet(false)}
+          recipientId={c.peer.userId}
+          recipientName={c.peer.displayName}
+          context="chat"
+          contextId={conversationId}
+        />
+      ) : null}
     </Screen>
   );
 }

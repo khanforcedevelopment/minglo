@@ -314,6 +314,8 @@ export interface MatchQuota {
   tier: MembershipTier;
   likesLeft: number | 'unlimited';
   superLikesLeft: number;
+  /** Extra Super Likes bought with coins, used after the daily allowance. */
+  superLikeCredits: number;
   boostsLeft: number;
   canRewind: boolean;
   canSeeWhoLikedYou: boolean;
@@ -785,7 +787,8 @@ export type LiveEvent =
   | {
       type: 'live.moderated';
       data: { streamId: string; action: LiveModerationAction };
-    };
+    }
+  | { type: 'live.gift'; data: LiveGiftEvent };
 
 export type RealtimeEvent =
   | { type: 'message.new'; data: ChatMessage }
@@ -803,6 +806,7 @@ export type RealtimeEvent =
   | { type: 'call.incoming'; data: Call }
   | { type: 'call.updated'; data: Call }
   | { type: 'conversation.updated'; data: { conversationId: string } }
+  | { type: 'gift.received'; data: GiftTransaction }
   | LiveEvent;
 
 /* ------------------------------ memberships ------------------------------- */
@@ -855,4 +859,89 @@ export interface Membership {
   /** Extra configurable feature keys unlocked by this tier. */
   exclusiveFeatures: string[];
   purchases: { available: boolean; promoCodes: boolean };
+}
+
+/* ---------------------------- coins and gifts ----------------------------- */
+
+export interface CoinWallet {
+  balance: number;
+  /** Spending is paused while the wallet is under review. */
+  frozen: boolean;
+  superLikeCredits: number;
+  prices: { boost: number; superLike: number };
+  purchases: { available: boolean };
+  gifts: { available: boolean };
+}
+
+export interface CoinPackage {
+  id: string;
+  productId: string;
+  coins: number;
+  bonusCoins: number;
+}
+
+export type CoinLedgerKind =
+  | 'purchase'
+  | 'purchase_refund'
+  | 'gift'
+  | 'boost'
+  | 'super_like'
+  | 'customization'
+  | 'feature'
+  | 'admin_adjustment';
+
+export interface CoinLedgerEntry {
+  id: string;
+  delta: number;
+  balanceAfter: number;
+  kind: CoinLedgerKind;
+  referenceType: string;
+  referenceId: string;
+  createdAt: string;
+}
+
+export interface CoinLedgerPage {
+  items: CoinLedgerEntry[];
+  nextCursor: string | null;
+}
+
+export interface Gift {
+  id: string;
+  name: string;
+  coins: number;
+  animation: string;
+  tier: 'standard' | 'premium' | 'legendary';
+}
+
+export type GiftContext = 'chat' | 'live' | 'profile';
+
+export interface GiftTransaction {
+  id: string;
+  gift: Gift;
+  coins: number;
+  context: GiftContext;
+  contextId: string | null;
+  sender: { userId: string; displayName: string };
+  recipient: { userId: string; displayName: string };
+  createdAt: string;
+}
+
+export interface GiftPage {
+  items: GiftTransaction[];
+  nextCursor: string | null;
+}
+
+export interface SendGiftResult {
+  gift: GiftTransaction;
+  balance: number;
+}
+
+export interface LiveGiftEvent {
+  streamId: string;
+  giftId: string;
+  animation: string;
+  coins: number;
+  senderId: string;
+  senderName: string;
+  recipientId: string;
 }

@@ -9,11 +9,14 @@ import { Alert, FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { RtcSurfaceView } from 'react-native-agora';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MessageReportPanel } from '@/components/chat/MessageActions';
+import { GiftBurst } from '@/components/gifts/GiftBurst';
+import { GiftSheet } from '@/components/gifts/GiftSheet';
 import { FloatingHearts } from '@/components/live/FloatingHearts';
 import { HostPanel } from '@/components/live/HostPanel';
 import { Avatar, Button, LiveBadge, PressableScale, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { describeError } from '@/lib/auth';
+import { useWallet } from '@/lib/coins';
 import { LIVE_KEY, createHeartBatcher, formatCount, useLiveRoom } from '@/lib/live';
 import { joinLiveRoom, leaveLiveRoom } from '@/lib/messaging';
 import { type LinkState, liveEngine } from '@/lib/rtc';
@@ -78,6 +81,8 @@ export default function LiveRoom() {
   const [micMuted, setMicMuted] = useState(false);
   const [following, setFollowing] = useState<boolean | null>(null);
   const [requested, setRequested] = useState(false);
+  const [giftSheet, setGiftSheet] = useState(false);
+  const giftsOn = useWallet().data?.gifts.available === true;
   const [panel, setPanel] = useState(false);
   const [reporting, setReporting] = useState(false);
   const connected = useRef(false);
@@ -517,11 +522,13 @@ export default function LiveRoom() {
                   active={requested}
                   onPress={() => void askToJoin()}
                 />
-                <RoundIcon
-                  icon="gift-outline"
-                  label={t('liveRoom.gifts')}
-                  onPress={() => Alert.alert(t('liveRoom.gifts'), t('liveRoom.giftsSoon'))}
-                />
+                {giftsOn ? (
+                  <RoundIcon
+                    icon="gift-outline"
+                    label={t('liveRoom.gifts')}
+                    onPress={() => setGiftSheet(true)}
+                  />
+                ) : null}
               </>
             )}
             <RoundIcon icon="heart" label={t('liveRoom.sendHeart')} onPress={tapHeart} />
@@ -529,6 +536,17 @@ export default function LiveRoom() {
         )}
       </SafeAreaView>
       <FloatingHearts tick={heartTick} />
+      <GiftBurst />
+      {giftsOn && join && !isHost ? (
+        <GiftSheet
+          visible={giftSheet}
+          onClose={() => setGiftSheet(false)}
+          recipientId={join.stream.host.userId}
+          recipientName={join.stream.host.displayName}
+          context="live"
+          contextId={streamId}
+        />
+      ) : null}
       {isHost ? (
         <HostPanel streamId={streamId} visible={panel} onClose={() => setPanel(false)} />
       ) : null}

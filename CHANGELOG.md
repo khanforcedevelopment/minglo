@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.11.0] — 2026-12-05 — Phase 11: Minglo Coins and virtual gifts
+
+### Added
+
+- Coins tables (migration 14): wallets with a non-negative balance, an append-only ledger with idempotency keys and the `apply_coin_delta` function, coin packages (100, 500, 1000, 5000, 10000), store purchases, gift catalog (Rose, Heart, Teddy Bear, Crown, Diamond, Luxury Car, Private Jet, Galaxy), append-only gift transactions, Super Like credits, audited admin adjustments and fraud flags; flags `coins.gifts`, `coins.customization`, `creator.earnings` (off).
+- Coins API: wallet, packages, ledger history, sync from RevenueCat, boosts and Super Likes bought with coins; gifts API: catalog, send (chat, live, profile), history. Coin purchases and refunds handled from the RevenueCat webhook.
+- Fraud controls: daily spend limits (lower for new accounts), gift rate limit, refund-after-spend freeze, hourly ledger reconciliation and gift-farming detection in the worker.
+- Worker: `coins:adjust` command for finance staff, gift push notifications.
+- Mobile: wallet with live balance, store prices, purchase, perks, coin activity and gift history; gift sheet in chat and live rooms; gift animations in live rooms; received-gift notice; 6 locales.
+
+### Changed
+
+- Match uses bought Super Like credits after the daily allowance; the quota reports `superLikeCredits`.
+- The RevenueCat adapter also reads one-time purchases.
+
 ## [0.10.0] — 2026-12-04 — Phase 10: Premium memberships
 
 ### Added

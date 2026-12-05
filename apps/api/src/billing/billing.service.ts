@@ -13,6 +13,7 @@ import type {
 } from '@minglo/types';
 import { type RevenueCatEvent, revenueCatWebhookSchema } from '@minglo/validation';
 import { type Queryable, insertOutboxEvent } from '../auth/db';
+import { CoinsService } from '../coins/coins.service';
 import { AppError, Errors } from '../common/app-error';
 import { LOGGER, PG_POOL } from '../infra/tokens';
 import { MatchSettingsService } from '../match/settings.service';
@@ -88,6 +89,7 @@ export class BillingService {
     @Inject(LOGGER) private readonly logger: Logger,
     private readonly features: FeaturesService,
     private readonly tiers: MatchSettingsService,
+    private readonly coins: CoinsService,
   ) {}
 
   /* ------------------------------- reading -------------------------------- */
@@ -384,6 +386,7 @@ export class BillingService {
   ): Promise<{ outcome: 'applied' | 'ignored'; note?: string; userId?: string }> {
     if (e.type === 'TEST') return { outcome: 'ignored', note: 'test event' };
     if (e.type === 'TRANSFER') return this.transfer(e);
+    if (e.product_id && (await this.coins.isCoinProduct(e.product_id))) return this.coinEvent(e);
     if (!STATE_EVENTS.has(e.type)) return { outcome: 'ignored', note: 'event type not used' };
 
     const userId = await this.userFor([
@@ -489,6 +492,43 @@ export class BillingService {
       });
       return { outcome: 'applied' as const, userId };
     });
+  }
+
+  /** Coin packages are consumables: a purchase credits coins once, a refund takes them back. */
+  private async coinEvent(
+    e: RevenueCatEvent,
+  ): Promise<{ outcome: 'applied' | 'ignored'; note?: string; userId?: string }> {
+    const userId = await this.userFor([
+      e.app_user_id,
+      e.original_app_user_id,
+      ...(e.aliases ?? []),
+    ]);
+    const transactionId = e.transaction_id ?? e.original_transaction_id;
+    if (!userId) return { outcome: 'ignored', note: 'no matching Minglo account' };
+    if (!transactionId) return { outcome: 'ignored', note: 'no transaction id', userId };
+    const store = (e.store ?? 'unknown').toLowerCase();
+    if (e.type === 'NON_RENEWING_PURCHASE' || e.type === 'INITIAL_PURCHASE') {
+      const result = await this.coins.creditPurchase({
+        userId,
+        productId: e.product_id!,
+        transactionId,
+        store,
+        sandbox: e.environment === 'SANDBOX',
+        purchasedAt: ms(e.purchased_at_ms) ?? new Date(),
+        priceUsd: typeof e.price === 'number' ? e.price : null,
+        source: 'webhook',
+      });
+      return result === 'credited'
+        ? { outcome: 'applied', userId }
+        : { outcome: 'ignored', note: `coins ${result}`, userId };
+    }
+    if (e.type === 'CANCELLATION' && e.cancel_reason === 'CUSTOMER_SUPPORT') {
+      const result = await this.coins.refundPurchase({ store, transactionId });
+      return result === 'refunded'
+        ? { outcome: 'applied', userId }
+        : { outcome: 'ignored', note: `coin refund ${result}`, userId };
+    }
+    return { outcome: 'ignored', note: 'coin event not used', userId };
   }
 
   /** RevenueCat moved purchases from one app user to another. */

@@ -993,3 +993,47 @@ export const revenueCatWebhookSchema = z.object({
 export type RedeemPromoInput = z.infer<typeof redeemPromoSchema>;
 export type RevenueCatWebhook = z.infer<typeof revenueCatWebhookSchema>;
 export type RevenueCatEvent = RevenueCatWebhook['event'];
+
+/* ---------------------------- coins and gifts ----------------------------- */
+
+const idempotencyKey = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{8,100}$/, 'Use 8 to 100 letters, digits, - or _');
+
+export const sendGiftSchema = z
+  .object({
+    recipientId: z.string().uuid(),
+    giftId: z.string().regex(/^[a-z0-9_]{2,40}$/),
+    context: z.enum(['chat', 'live', 'profile']),
+    contextId: z.string().uuid().optional(),
+    idempotencyKey,
+  })
+  .strict()
+  .refine((v) => v.context === 'profile' || v.contextId !== undefined, {
+    message: 'contextId is required for chat and live gifts',
+    path: ['contextId'],
+  });
+
+export const coinSpendSchema = z
+  .object({ idempotencyKey, quantity: z.number().int().min(1).max(10).default(1) })
+  .strict();
+
+export const coinHistoryQuerySchema = z.object({
+  kind: z.enum(['all', 'purchases', 'spending']).default('all'),
+  cursor: z
+    .string()
+    .regex(/^\d{1,19}$/)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const giftHistoryQuerySchema = z.object({
+  direction: z.enum(['sent', 'received']).default('received'),
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export type SendGiftInput = z.infer<typeof sendGiftSchema>;
+export type CoinSpendInput = z.infer<typeof coinSpendSchema>;
+export type CoinHistoryQuery = z.infer<typeof coinHistoryQuerySchema>;
+export type GiftHistoryQuery = z.infer<typeof giftHistoryQuerySchema>;

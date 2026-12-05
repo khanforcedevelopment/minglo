@@ -75,6 +75,14 @@ const CODE_TO_KEY: Record<string, string> = {
   PROMO_EXHAUSTED: 'membership.errors.PROMO_EXHAUSTED',
   PROMO_NOT_ELIGIBLE: 'membership.errors.PROMO_NOT_ELIGIBLE',
   BILLING_PROVIDER_ERROR: 'membership.errors.BILLING_PROVIDER_ERROR',
+  INSUFFICIENT_COINS: 'coins.errors.INSUFFICIENT_COINS',
+  WALLET_FROZEN: 'coins.errors.WALLET_FROZEN',
+  COIN_SPEND_LIMIT: 'coins.errors.COIN_SPEND_LIMIT',
+  GIFT_RATE_LIMITED: 'coins.errors.GIFT_RATE_LIMITED',
+  IDEMPOTENCY_KEY_REUSED: 'coins.errors.IDEMPOTENCY_KEY_REUSED',
+  BOOST_ACTIVE: 'coins.errors.BOOST_ACTIVE',
+  GIFT_NOT_FOUND: 'coins.errors.GIFT_NOT_FOUND',
+  RECIPIENT_UNAVAILABLE: 'coins.errors.RECIPIENT_UNAVAILABLE',
 };
 
 /** Translates API errors into user-facing text; field errors are returned separately. */

@@ -1,11 +1,12 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-04 (end of Phase 10)._
+_Last updated: 2026-12-05 (end of Phase 11)._
 
 ## Not implemented (by design, later phases)
 
 - Live (Phase 9) is real but behind `live.enabled` and an empty country allow-list. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
-- Memberships (Phase 10) are real but behind `payments.subscriptions` and need RevenueCat keys; the wallet screen is still a preview until Phase 11.
+- Memberships (Phase 10) are real but behind `payments.subscriptions` and need RevenueCat keys.
+- Minglo Coins and gifts (Phase 11) are real but behind `payments.coins` and `coins.gifts` and need the coin products in both stores and RevenueCat.
 - Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
 - Terraform is a scaffold (provider pins only, no resources).
@@ -91,6 +92,17 @@ _Last updated: 2026-12-04 (end of Phase 10)._
 - **Never run with a real Agora project or on phones**: tokens are verified by decoding them in tests, but no real two-device call, network switch, Bluetooth headset or reconnect was tried.
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
+
+## Phase 11 (coins and gifts) gaps
+
+- **Purchases and gifts are off**: `payments.coins` and `coins.gifts` are off and no coin products exist in the stores or RevenueCat yet. The wallet shows the balance, packages without prices and a notice.
+- **Never run against real RevenueCat or the stores**: coin credits and refunds follow RevenueCat's documented `NON_RENEWING_PURCHASE` events and REST `non_subscriptions` fields and were tested with signed sample events and a local stand-in.
+- **Refund shortfall**: if a member already spent refunded coins, the balance goes to zero (never negative), the shortfall is recorded and the wallet is flagged and frozen after the set number of refunds. Unfreezing is SQL-only until the admin dashboard (Phase 13).
+- **Fraud review has no screen yet**: `coin_fraud_flags` and admin adjustments are handled with SQL and the `coins:adjust` command until Phase 13.
+- **Profile customization with coins** is not built (`coins.customization` off, shown as coming soon). Profile gifts work through the API but the profile screen has no gift button yet; chat and live do.
+- **Creator earnings and withdrawals** are not built and `creator.earnings` must stay off; recipients get the gift, not coins.
+- **Gift animations** are original simple icon animations, not tested on a device.
+- **Legal**: virtual currency terms, store rules for consumables and local gambling/consumer rules need a legal review before launch.
 
 ## Phase 10 (memberships) gaps
 

@@ -15,6 +15,7 @@ import { useEffect, useMemo } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GiftToast } from '@/components/gifts/GiftToast';
 import { ErrorState, OfflineBanner } from '@/components/ui';
 import i18n, { initI18n } from '@/i18n';
 import { usePreferences } from '@/stores/preferences';
@@ -92,6 +93,7 @@ function AppStack() {
         />
       </Stack>
       <OfflineBanner />
+      <GiftToast />
     </>
   );
 }

@@ -1,6 +1,9 @@
-import type { Membership } from '@minglo/types';
+import type { CoinWallet, Membership } from '@minglo/types';
 import { Platform } from 'react-native';
-import Purchases, { type PurchasesPackage } from 'react-native-purchases';
+import Purchases, {
+  type PurchasesPackage,
+  type PurchasesStoreProduct,
+} from 'react-native-purchases';
 import { useSession } from '@/stores/session';
 import { api } from './api';
 
@@ -79,4 +82,35 @@ export async function restore(userId: string): Promise<Membership> {
   await ensurePurchases(userId);
   await Purchases.restorePurchases();
   return api.billing.sync();
+}
+
+/** Coin packages as the store sells them (localized prices), by product id. */
+export async function coinProducts(
+  userId: string,
+  productIds: string[],
+): Promise<Map<string, PurchasesStoreProduct>> {
+  if (productIds.length === 0 || !(await ensurePurchases(userId))) return new Map();
+  const products = await Purchases.getProducts(
+    productIds,
+    Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION,
+  );
+  return new Map(products.map((p) => [p.identifier, p]));
+}
+
+/**
+ * Buys a coin package, then asks the server to credit it after checking with
+ * RevenueCat. The app never adds coins itself. Returns null when cancelled.
+ */
+export async function buyCoins(
+  userId: string,
+  product: PurchasesStoreProduct,
+): Promise<CoinWallet | null> {
+  await ensurePurchases(userId);
+  try {
+    await Purchases.purchaseStoreProduct(product);
+  } catch (err) {
+    if (isCancel(err)) return null;
+    throw err;
+  }
+  return api.coins.sync();
 }

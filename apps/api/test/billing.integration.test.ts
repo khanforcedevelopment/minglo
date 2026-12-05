@@ -251,7 +251,7 @@ describe('memberships (RevenueCat)', () => {
       (
         await deliver(
           event('NON_RENEWING_PURCHASE', a.userId, {
-            product_id: 'minglo_coins_100',
+            product_id: 'minglo_sticker_pack',
             entitlement_ids: [],
           }),
         )

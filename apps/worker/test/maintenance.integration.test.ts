@@ -26,6 +26,7 @@ import {
 import { approvePostMedia, fanOutPost, trimFeeds } from '../src/social';
 import { pushIncomingCall, sweepCalls } from '../src/calls';
 import { sweepBilling } from '../src/billing';
+import { adjustCoins, reconcileCoins } from '../src/coins';
 import { sweepLive, terminateLiveStream } from '../src/live';
 
 const adminUrl = process.env.DATABASE_URL;
@@ -631,5 +632,89 @@ describe.skipIf(!adminUrl)('maintenance jobs (integration)', () => {
       [free]: false,
     });
     expect(await sweepBilling(pool)).toEqual({ expired: 0, incognitoOff: 0 });
+  });
+
+  it('reconciles coin ledgers, flags gift farming and audits admin adjustments', async () => {
+    const payer = await createUser('coins-payer@minglo.invalid');
+    const star = await createUser('coins-star@minglo.invalid');
+    await pool.query(
+      `SELECT * FROM apply_coin_delta($1, 500, 'purchase', 'coin_purchase', 'p1', 'purchase:test:p1', NULL)`,
+      [payer],
+    );
+    expect(await reconcileCoins(pool)).toEqual({ mismatches: 0, farming: 0 });
+
+    // Five brand-new accounts gifting the same person in a day.
+    for (let i = 0; i < 5; i++) {
+      const sender = await createUser(`coins-new-${i}@minglo.invalid`);
+      const { rows } = await pool.query<{ ledger_id: string }>(
+        `SELECT * FROM apply_coin_delta($1, 100, 'purchase', 'coin_purchase', $2, $3, NULL)`,
+        [sender, `p-${i}`, `purchase:test:${i}`],
+      );
+      const spent = await pool.query<{ ledger_id: string }>(
+        `SELECT * FROM apply_coin_delta($1, -10, 'gift', 'gift', 'rose', $2, NULL)`,
+        [sender, `gift:test:${i}`],
+      );
+      expect(rows[0]).toBeDefined();
+      await pool.query(
+        `INSERT INTO gift_transactions (sender_id, recipient_id, gift_id, coins, context, ledger_id, idempotency_key)
+         VALUES ($1, $2, 'rose', 10, 'profile', $3, $4)`,
+        [sender, star, spent.rows[0]!.ledger_id, `k-${i}-abcdef`],
+      );
+    }
+    // A wallet edited outside the ledger function is caught.
+    await pool.query('UPDATE coin_wallets SET balance = balance + 1 WHERE user_id = $1', [payer]);
+    expect(await reconcileCoins(pool)).toEqual({ mismatches: 1, farming: 1 });
+    const flags = await pool.query<{ user_id: string; kind: string }>(
+      `SELECT user_id, kind FROM coin_fraud_flags WHERE resolved_at IS NULL ORDER BY kind`,
+    );
+    expect(flags.rows).toEqual([
+      { user_id: star, kind: 'gift_farming' },
+      { user_id: payer, kind: 'ledger_mismatch' },
+    ]);
+    await pool.query('UPDATE coin_wallets SET balance = balance - 1 WHERE user_id = $1', [payer]);
+
+    const role = async (key: string) =>
+      (await pool.query<{ id: number }>('SELECT id FROM admin_roles WHERE key = $1', [key]))
+        .rows[0]!.id;
+    const finance = await pool.query<{ id: string }>(
+      `INSERT INTO admin_users (email, display_name, role_id) VALUES ('fin@minglo.invalid', 'Finance', $1) RETURNING id`,
+      [await role('finance')],
+    );
+    const support = await pool.query<{ id: string }>(
+      `INSERT INTO admin_users (email, display_name, role_id) VALUES ('sup@minglo.invalid', 'Support', $1) RETURNING id`,
+      [await role('support')],
+    );
+    const adminId = finance.rows[0]!.id;
+    await expect(
+      adjustCoins(pool, {
+        userId: payer,
+        delta: 50,
+        adminId: support.rows[0]!.id,
+        reason: 'goodwill credit',
+      }),
+    ).rejects.toThrow(/not allowed/);
+    await expect(
+      adjustCoins(pool, { userId: payer, delta: 50, adminId, reason: 'no' }),
+    ).rejects.toThrow(/reason/);
+    await expect(
+      adjustCoins(pool, { userId: payer, delta: -100_000, adminId, reason: 'remove fraud coins' }),
+    ).rejects.toMatchObject({ code: 'MC001' });
+    const done = await adjustCoins(pool, {
+      userId: payer,
+      delta: 50,
+      adminId,
+      reason: 'goodwill credit',
+    });
+    expect(done.balance).toBe(550);
+    const audit = await pool.query(
+      `SELECT action, target_id, metadata->>'delta' AS delta FROM admin_audit_logs WHERE admin_user_id = $1`,
+      [adminId],
+    );
+    expect(audit.rows).toEqual([{ action: 'coins.adjust', target_id: payer, delta: '50' }]);
+    const adj = await pool.query('SELECT reason FROM coin_admin_adjustments WHERE user_id = $1', [
+      payer,
+    ]);
+    expect(adj.rows).toEqual([{ reason: 'goodwill credit' }]);
+    expect((await reconcileCoins(pool)).mismatches).toBe(0);
   });
 });
