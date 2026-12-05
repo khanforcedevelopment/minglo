@@ -723,6 +723,14 @@ export function createApiClient(options: ApiClientOptions) {
           method: 'POST',
         }),
     },
+    experiments: {
+      assignments: () => request<{ assignments: Record<string, string> }>('/v1/experiments'),
+      expose: (key: string) =>
+        request<{ variant: string; recorded: boolean }>(
+          `/v1/experiments/${encodeURIComponent(key)}/exposure`,
+          { method: 'POST' },
+        ),
+    },
     notificationPreferences: {
       get: () => request<NotificationPreferences>('/v1/notification-preferences'),
       update: (body: Partial<NotificationPreferences>) =>

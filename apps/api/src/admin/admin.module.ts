@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { PasswordService } from '../auth/password.service';
 import { ProfilesModule } from '../profiles/profiles.module';
+import { AdminAnalyticsController, AdminAnalyticsService } from './admin-analytics';
 import { AdminAuthController } from './admin-auth.controller';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminController } from './admin.controller';
@@ -24,6 +25,7 @@ import { AdminGuard } from './admin.guard';
     AdminFinanceController,
     AdminContentController,
     AdminMarketingController,
+    AdminAnalyticsController,
   ],
   providers: [
     AdminAuthService,
@@ -33,6 +35,7 @@ import { AdminGuard } from './admin.guard';
     AdminFinanceService,
     AdminContentService,
     AdminMarketingService,
+    AdminAnalyticsService,
     PasswordService,
   ],
   exports: [AdminAuthService, AdminGuard],

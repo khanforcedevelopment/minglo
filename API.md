@@ -225,6 +225,17 @@ Emergency termination (moderators): `pnpm --filter @minglo/worker live:terminate
 
 Socket: send `live.join` / `live.leave` `{ streamId }` after joining through the API (the gateway checks the member set). Room events: `live.comment`, `live.comment.hidden`, `live.stats`, `live.likes`, `live.guests`, `live.settings`, `live.ended`, `live.kick`. Personal events: `live.guestRequest` (host), `live.guestDecision`, `live.moderated`.
 
+## Experiments and analytics (Phase 14)
+
+Experiments need `analytics.experiments` (off). While it is off, `GET /v1/experiments` returns `{ assignments: {} }` and the app uses its defaults.
+
+| Method     | Path                                                                 | Purpose                                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET        | `/v1/experiments`                                                    | `{ assignments: { key: variant } }` for running experiments. Same member, same variant every time.                                                                                            |
+| POST       | `/v1/experiments/:key/exposure`                                      | Records once that the member saw their variant: `{ variant, recorded }`. Members outside the traffic share and dev accounts are not recorded. `NOT_FOUND` when the experiment is not running. |
+| GET / POST | `/v1/admin/experiments`, `/v1/admin/experiments/:key/start`, `/stop` | `experiments:manage`. Create with `{ key, description, variants: [{ key, weight }], traffic }`. Draft → running → stopped; a stopped experiment cannot restart (`EXPERIMENT_STATE`, 409).     |
+| GET        | `/v1/admin/analytics?days=14`                                        | `dashboard:read`. Onboarding funnel (distinct people per step), daily sign-ups and last-seen counts, day-7 retention. Aggregates only.                                                        |
+
 ## Admin (Phase 13)
 
 Separate from member auth. Sign in with `POST /v1/admin/auth/login {email, password}` (returns a short session at stage `enroll_mfa` or `pending_mfa`), then `POST /v1/admin/auth/mfa/setup` (first time only, returns the TOTP secret) and `POST /v1/admin/auth/mfa/verify {code}` (returns the active session). Send it as `Authorization: Admin <token>`. Member tokens never work here. Errors: `INVALID_CREDENTIALS` (401, same for unknown emails), `ADMIN_LOCKED` (429), `MFA_SETUP_REQUIRED` / `MFA_REQUIRED` (403), `ADMIN_FORBIDDEN` (403, with the missing permission).

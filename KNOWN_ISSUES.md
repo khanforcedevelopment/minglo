@@ -93,6 +93,13 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
 
+## Phase 14 (analytics and experiments) gaps
+
+- **Postgres only**: no event warehouse or streaming pipeline; fine for early traffic, revisit in Phase 16.
+- **No statistics**: the console shows exposures per variant, not conversion or significance. Conversion goals per experiment are not built.
+- **No screen uses an experiment yet**: `useExperiment` exists but no feature is wired to a variant.
+- **Analytics events** are only the onboarding whitelist; feature-usage events are not collected.
+
 ## Phase 13 (admin dashboard) gaps
 
 - **Never run on a real server**: tested with integration tests and one local browser run (Playwright, local API and `next start`). Host it on a private network or behind an IP allow-list; it should never be on the public internet.

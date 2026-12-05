@@ -47,19 +47,19 @@
 - **Realtime**: live room membership check, room fan-out, kick drops the removed user, ended stream unsubscribes.
 - **Mobile**: live room events (comments de-duplicated and capped, hearts, stats, guests, end, host decisions), heart batching, count formatting.
 
-## Latest results (2026-12-05, Phase 13, sandbox container, real runs)
+## Latest results (2026-12-05, Phase 14, sandbox container, real runs)
 
-| Suite                                                                       | Result                                                                                                                                   |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 27 passed                                                                                                       |
-| api / realtime / worker (unit)                                              | 12 / 11 / 12 passed (incl. RevenueCat webhook verification; worker integration tests skipped in unit run)                                |
-| mobile (Jest)                                                               | 61 passed (incl. invite codes, analytics queue and ad rules)                                                                             |
-| integration: database + Redis                                               | 10 passed                                                                                                                                |
-| integration: API (real Postgres + Redis)                                    | 109 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social, 10 messaging, 7 calls, 8 live, 9 billing, 10 coins, 9 growth, 12 admin) |
-| integration: worker                                                         | 13 passed (incl. calls, live, billing, coins and referral jobs)                                                                          |
-| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                                                                                                    |
-| builds                                                                      | 13/13; Android Hermes bundle export OK                                                                                                   |
-| `pnpm audit --prod --audit-level high`                                      | no high/critical (9 moderate, transitive; the 3 new mobile packages add none)                                                            |
+| Suite                                                                       | Result                                                                                                                                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 27 passed                                                                                                                                    |
+| api / realtime / worker (unit)                                              | 12 / 11 / 12 passed (incl. RevenueCat webhook verification; worker integration tests skipped in unit run)                                                             |
+| mobile (Jest)                                                               | 61 passed (incl. invite codes, analytics queue and ad rules)                                                                                                          |
+| integration: database + Redis                                               | 10 passed                                                                                                                                                             |
+| integration: API (real Postgres + Redis)                                    | 112 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social, 10 messaging, 7 calls, 8 live, 9 billing, 10 coins, 9 growth, 12 admin, 3 experiments and analytics) |
+| integration: worker                                                         | 13 passed (incl. calls, live, billing, coins and referral jobs)                                                                                                       |
+| format + lint + typecheck + test                                            | all Turbo tasks green; Prettier clean                                                                                                                                 |
+| builds                                                                      | 13/13; Android Hermes bundle export OK                                                                                                                                |
+| `pnpm audit --prod --audit-level high`                                      | no high/critical (9 moderate, transitive; the 3 new mobile packages add none)                                                                                         |
 
 The profiles integration suite covers: editing and completion %, contact-info rejection, photo upload through a signed URL with crop and EXIF/GPS removal, visibility only after approval, tampered signed URLs, wrong type / oversized / non-image uploads, the 9-photo limit, reorder and delete, duplicate photos, privacy (pause, incognito, hidden distance, bucketed distance, hidden online status), share links and revoke, the verification badge (trigger refuses a badge without an approved request; selfie challenge, submission and decision), intro video duration and metadata stripping.
 

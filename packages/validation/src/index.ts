@@ -1243,3 +1243,27 @@ export const adminAnnouncementSchema = z
     path: ['actionLabel'],
   });
 export type AdminAnnouncementInput = z.infer<typeof adminAnnouncementSchema>;
+
+/* ---------------------------- experiments (Phase 14) ---------------------------- */
+
+export const experimentCreateSchema = z
+  .object({
+    key: z.string().regex(/^[a-z][a-z0-9_.]{2,60}$/),
+    description: z.string().trim().min(3).max(300),
+    variants: z
+      .array(
+        z
+          .object({
+            key: z.string().regex(/^[a-z0-9_]{1,40}$/),
+            weight: z.number().int().min(0).max(100),
+          })
+          .strict(),
+      )
+      .min(2)
+      .max(6)
+      .refine((v) => new Set(v.map((x) => x.key)).size === v.length, { message: 'duplicate' })
+      .refine((v) => v.some((x) => x.weight > 0), { message: 'weights' }),
+    traffic: z.number().int().min(0).max(100).default(100),
+  })
+  .strict();
+export type ExperimentCreateInput = z.infer<typeof experimentCreateSchema>;

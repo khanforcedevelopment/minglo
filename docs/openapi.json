@@ -4700,6 +4700,45 @@
         ]
       }
     },
+    "/v1/admin/config": {
+      "get": {
+        "operationId": "AdminController_config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Feature flags and app settings",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/config/flags/{key}": {
+      "patch": {
+        "operationId": "AdminController_updateFlag",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Turn a feature flag on or off, or set its countries (logged)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/audit": {
       "get": {
         "operationId": "AdminController_audit",
@@ -4719,6 +4758,347 @@
           }
         },
         "summary": "Admin audit log, newest first",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/admins": {
+      "get": {
+        "operationId": "AdminStaffController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Admin accounts",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "AdminStaffController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create an admin; returns a one-time password",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/admins/{id}/disable": {
+      "post": {
+        "operationId": "AdminStaffController_disable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/admins/{id}/enable": {
+      "post": {
+        "operationId": "AdminStaffController_enable",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/admins/{id}/reset-mfa": {
+      "post": {
+        "operationId": "AdminStaffController_resetMfa",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/auth/password": {
+      "post": {
+        "operationId": "AdminStaffController_password",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Change your own password (ends your other sessions)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/finance": {
+      "get": {
+        "operationId": "AdminFinanceController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Coin purchases, gifts, open fraud flags and recent adjustments",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/finance/adjust": {
+      "post": {
+        "operationId": "AdminFinanceController_adjust",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Audited coin adjustment (never below zero)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/finance/flags/{id}/resolve": {
+      "post": {
+        "operationId": "AdminFinanceController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/content/queue": {
+      "get": {
+        "operationId": "AdminContentController_queue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pending photos, verification selfies and held-back posts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/content/photos/{id}": {
+      "post": {
+        "operationId": "AdminContentController_photo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/content/verifications/{id}": {
+      "post": {
+        "operationId": "AdminContentController_verification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/content/posts/{id}": {
+      "post": {
+        "operationId": "AdminContentController_post",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/content/live": {
+      "get": {
+        "operationId": "AdminContentController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Live streams now, flagged first",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/content/live/{id}/terminate": {
+      "post": {
+        "operationId": "AdminContentController_terminate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Emergency stop of a live stream (logged)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/marketing": {
+      "get": {
+        "operationId": "AdminMarketingController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Announcements and referral results (30 days)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/marketing/announcements": {
+      "post": {
+        "operationId": "AdminMarketingController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Publish an announcement or campaign (in-app links only)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/marketing/announcements/{id}/stop": {
+      "post": {
+        "operationId": "AdminMarketingController_stop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
         "tags": [
           "admin"
         ]

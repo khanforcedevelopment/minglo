@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.14.0] — 2026-12-05 — Phase 14: Analytics and experimentation
+
+### Added
+
+- A/B experiments (migration 17): `experiments` (variants with weights, traffic share, draft, running or stopped) and `experiment_exposures` (once per member); flag `analytics.experiments` (off); permission `experiments:manage` for Super Admin, Administrator and Marketing.
+- Stable assignment from a hash of experiment and member, so no assignment is stored until the member sees the variant.
+- API: `GET /v1/experiments`, `POST /v1/experiments/:key/exposure`; admin list, create, start and stop; admin analytics (onboarding funnel, daily sign-ups and last-seen, day-7 retention).
+- Admin console: Experiments and Analytics pages. Mobile: `useExperiment(key)` hook.
+
 ## [0.13.0] — 2026-12-05 — Phase 13: Admin dashboard
 
 ### Added
