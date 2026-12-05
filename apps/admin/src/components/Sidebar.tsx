@@ -3,17 +3,22 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { signOut } from '@/app/login/actions';
+
 const NAV = [
-  { href: '/', label: 'Overview', icon: '◎' },
-  { href: '/users', label: 'Users', icon: '◉' },
-  { href: '/moderation', label: 'Moderation', icon: '⚑' },
-  { href: '/finance', label: 'Finance', icon: '◈' },
-  { href: '/configuration', label: 'Configuration', icon: '⚙' },
-  { href: '/infrastructure', label: 'Infrastructure', icon: '▤' },
-  { href: '/audit', label: 'Audit log', icon: '☰' },
+  { href: '/', label: 'Overview', icon: '◎', permission: 'dashboard:read' },
+  { href: '/users', label: 'Users', icon: '◉', permission: 'users:read' },
+  { href: '/moderation', label: 'Moderation', icon: '⚑', permission: 'reports:review' },
+  { href: '/finance', label: 'Finance', icon: '◈', permission: 'finance:read' },
+  { href: '/marketing', label: 'Marketing', icon: '✦', permission: 'marketing:manage' },
+  { href: '/configuration', label: 'Configuration', icon: '⚙', permission: 'config:read' },
+  { href: '/infrastructure', label: 'Infrastructure', icon: '▤', permission: 'infra:read' },
+  { href: '/audit', label: 'Audit log', icon: '☰', permission: 'audit:read' },
+  { href: '/admins', label: 'Admins', icon: '♜', permission: 'admins:manage' },
 ];
 
-export function Sidebar() {
+/** Shows only the sections the admin's role allows; the API enforces the same rules. */
+export function Sidebar({ role, permissions }: { role: string; permissions: string[] }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink-800 bg-ink-900 px-4 py-6 md:flex">
@@ -27,7 +32,7 @@ export function Sidebar() {
         </div>
       </div>
       <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
-        {NAV.map((item) => {
+        {NAV.filter((item) => permissions.includes(item.permission)).map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
             <Link
@@ -48,9 +53,19 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-200">
-        Local development preview. No admin authentication yet — never expose this build publicly.
-      </div>
+      <form action={signOut} className="rounded-xl border border-ink-700 p-3 text-xs text-ink-300">
+        <p>
+          Signed in as <span className="font-semibold text-ink-50">{role.replace('_', ' ')}</span>
+        </p>
+        <div className="mt-2 flex gap-3">
+          <Link href="/account" className="text-ink-50 underline">
+            Password
+          </Link>
+          <button type="submit" className="text-ink-50 underline">
+            Sign out
+          </button>
+        </div>
+      </form>
     </aside>
   );
 }

@@ -37,7 +37,8 @@ pnpm db:seed:dev                # synthetic, clearly labelled dev users (refuses
 pnpm --filter @minglo/api dev        # http://localhost:4000  (Swagger: /docs)
 pnpm --filter @minglo/realtime dev   # ws://localhost:4100/ws
 pnpm --filter @minglo/worker dev     # health: http://localhost:4200/health
-ADMIN_DEV_PREVIEW=true pnpm --filter @minglo/admin dev   # http://localhost:3001
+pnpm --filter @minglo/worker admin:create you@example.com super_admin "Your name"   # first admin, prints a one-time password
+pnpm --filter @minglo/admin dev   # http://localhost:3001 (password + authenticator app)
 pnpm --filter @minglo/landing dev    # http://localhost:3002
 pnpm mobile                          # Expo dev server
 ```

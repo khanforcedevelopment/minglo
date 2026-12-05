@@ -1,5 +1,23 @@
 # Progress
 
+## Phase 13 — Admin dashboard · status: complete (2026-12-05, standing owner approval)
+
+### Done
+
+- Migration 16: admin passwords, sealed TOTP, lockout, `admin_sessions`, `admin.security` setting.
+- API `/v1/admin`: sign-in with mandatory TOTP, RBAC guard, dashboard counts, members, suspend, ban and restore, reports, photo, selfie and post review, live list and emergency stop, feature flags, finance with fraud flags and coin adjustments, announcements and referral results, admin accounts, own password, audit log.
+- Worker: `admin:create` for the first Super Admin.
+- Console: sign-in, role-filtered navigation and all sections above; dev preview gate removed.
+- Tests: 12 admin integration tests; one local Playwright run of the console.
+
+### Session log
+
+- 2026-12-05: Phase 13 implemented. Fixed during the session: a missing provider registration, report enum and response-shape mistakes in the new tests, a duplicated "(Dev)" label.
+
+### Next (resume here)
+
+Phase 14 (analytics and experimentation). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; continue from here when they say so.
+
 ## Phase 12 — Advertising and user growth · status: complete (2026-12-05, standing owner approval)
 
 ### Done
@@ -16,7 +34,7 @@
 
 ### Next
 
-Phase 13 (admin dashboard). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; resume here.
+Phase 13 (admin dashboard), in progress.
 
 ## Phase 11 — Minglo Coins and virtual gifts · status: complete (2026-12-05, standing owner approval)
 

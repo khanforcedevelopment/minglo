@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.13.0] — 2026-12-05 — Phase 13: Admin dashboard
+
+### Added
+
+- Admin sign-in (migration 16): argon2id passwords, mandatory TOTP enrolled on first sign-in, opaque server-side sessions (hashed tokens, 30-minute idle, 12-hour max), lockout after 5 failures, `admin.security` setting.
+- Admin API under `/v1/admin` with `Authorization: Admin <token>` and one RBAC permission per route: dashboard counts, member search and details, suspend, ban and restore, report queue, photo, verification and post review, live streams and emergency stop, feature flags, finance overview with fraud flags and audited coin adjustments, announcements and referral results, admin accounts (create with a one-time password, disable, reset authenticator), own password change, audit log.
+- Worker command `admin:create` for the first Super Admin.
+- Admin console (Next.js): sign-in with password and authenticator code, role-filtered navigation, overview, users, moderation (live, photos, selfies, posts, reports), finance, marketing, configuration, audit log, admins, account.
+
+### Changed
+
+- The admin dev preview (`ADMIN_DEV_PREVIEW`) is removed; every console page now needs a verified admin session.
+
 ## [0.12.0] — 2026-12-05 — Phase 12: Advertising and user growth
 
 ### Added

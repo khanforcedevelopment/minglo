@@ -7,7 +7,7 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - Live (Phase 9) is real but behind `live.enabled` and an empty country allow-list. Messaging (Phase 7) is real but behind `messaging.enabled`. Match (Phase 4) and Discover (Phase 5) are real but behind the `match.enabled` and `discover.enabled` flags; with a flag off, dev builds show the synthetic preview and other builds show "coming soon".
 - Memberships (Phase 10) are real but behind `payments.subscriptions` and need RevenueCat keys.
 - Minglo Coins and gifts (Phase 11) are real but behind `payments.coins` and `coins.gifts` and need the coin products in both stores and RevenueCat.
-- Admin dashboard has **no authentication**; it is reachable only in non-production with `ADMIN_DEV_PREVIEW=true`. Users/moderation/finance/audit pages are placeholders.
+- Admin dashboard (Phase 13, in progress): sign-in with mandatory TOTP, overview counts, members, suspensions and bans, report queue and audit log work. Finance, configuration changes, content queues and admin management are not wired yet.
 - Sentry / OpenTelemetry not wired yet (logger and request ids are in place).
 - Terraform is a scaffold (provider pins only, no resources).
 
@@ -92,6 +92,13 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - **Never run with a real Agora project or on phones**: tokens are verified by decoding them in tests, but no real two-device call, network switch, Bluetooth headset or reconnect was tried.
 - **Spending alerts are stored and logged only**: the outbox event `calls.spending_alert` has no email or admin notification yet (admin dashboard is Phase 13). Usage is estimated from call durations, not read from the Agora usage API.
 - Caller sees "ringing" for the whole ring time even if the callee's phone is offline (no delivery receipt for the ring push).
+
+## Phase 13 (admin dashboard) gaps
+
+- **Never run on a real server**: tested with integration tests and one local browser run (Playwright, local API and `next start`). Host it on a private network or behind an IP allow-list; it should never be on the public internet.
+- **Not in the console yet**: message reports with message context, appeals, intro video and post media review (photos, selfies and post text are), editing app settings (flags work; settings are read-only), refunds (the stores handle them), membership grants, and charts over time. Analyst and infrastructure views are the Phase 1 health page.
+- **Admin sessions** are not cleaned up by a job yet (expired rows stay until a later cleanup task).
+- **No second-admin approval** for bans or large coin adjustments, and no WebAuthn keys.
 
 ## Phase 12 (ads and growth) gaps
 

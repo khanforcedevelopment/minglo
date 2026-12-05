@@ -1,23 +1,19 @@
-import { Card, PageHeader, PhaseNotice, StatusDot } from '@/components/ui';
+import { Card, PageHeader, StatusDot } from '@/components/ui';
 import { adminApi } from '@/lib/api';
+import { adminFetch } from '@/lib/session';
 
 const KPIS = [
-  'Registered users',
-  'Daily active users',
-  'Monthly active users',
-  'Concurrent users',
-  'New registrations (24h)',
-  'Verified profiles',
-  'Matches',
-  'Messages (24h)',
-  'Active live streams',
-  'Active subscriptions',
-  'Revenue (30d)',
-  'Open reports',
-];
+  ['totalUsers', 'Registered users'],
+  ['newUsers24h', 'New registrations (24h)'],
+  ['activeUsers24h', 'Active users (24h)'],
+  ['activeMemberships', 'Active memberships'],
+  ['openReports', 'Open reports'],
+  ['restrictedUsers', 'Suspended or banned'],
+] as const;
 
 export default async function Overview() {
-  const [health, ready, config] = await Promise.all([
+  const [stats, health, ready, config] = await Promise.all([
+    adminFetch<Record<string, number>>('/v1/admin/dashboard'),
     adminApi.health(),
     adminApi.ready(),
     adminApi.appConfig(),
@@ -30,22 +26,21 @@ export default async function Overview() {
   return (
     <>
       <PageHeader title="Overview" description="Platform health and key metrics." />
-      <div className="mb-6">
-        <PhaseNotice phase={13}>
-          Business metrics are computed from aggregated analytics tables once users exist. No
-          numbers are shown until real data is available — nothing on this page is simulated.
-        </PhaseNotice>
-      </div>
+      {!stats.ok ? (
+        <p className="mb-6 text-sm text-red-400">Metrics unavailable: {stats.message}</p>
+      ) : null}
 
       <section
         aria-label="Key metrics"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {KPIS.map((k) => (
-          <Card key={k}>
-            <p className="text-xs uppercase tracking-wider text-ink-400">{k}</p>
-            <p className="mt-3 text-3xl font-bold text-ink-600">—</p>
-            <p className="mt-1 text-xs text-ink-400">No data yet</p>
+        {KPIS.map(([key, label]) => (
+          <Card key={key}>
+            <p className="text-xs uppercase tracking-wider text-ink-400">{label}</p>
+            <p className="mt-3 text-3xl font-bold">
+              {stats.ok ? (stats.data[key] ?? 0).toLocaleString('en') : '—'}
+            </p>
+            <p className="mt-1 text-xs text-ink-400">Real accounts only (dev data excluded)</p>
           </Card>
         ))}
       </section>

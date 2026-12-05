@@ -1119,3 +1119,127 @@ export type ClaimReferralInput = z.infer<typeof claimReferralSchema>;
 export type NotificationPreferencesInput = z.infer<typeof notificationPreferencesSchema>;
 export type AnalyticsBatchInput = z.infer<typeof analyticsBatchSchema>;
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
+
+/* ------------------------------ admin (Phase 13) ----------------------------- */
+
+export const adminLoginSchema = z
+  .object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(200) })
+  .strict();
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+
+export const adminMfaSchema = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
+export type AdminMfaInput = z.infer<typeof adminMfaSchema>;
+
+export const adminUserSearchSchema = z
+  .object({
+    q: z.string().trim().max(120).optional(),
+    status: z.enum(['active', 'pending_verification', 'suspended', 'banned', 'deleted']).optional(),
+    cursor: z.string().max(100).optional(),
+  })
+  .strict();
+export type AdminUserSearchInput = z.infer<typeof adminUserSearchSchema>;
+
+export const adminSuspendSchema = z
+  .object({
+    kind: z.enum(['suspension', 'ban']),
+    reasonCode: z.string().regex(/^[a-z_]{2,60}$/),
+    days: z.number().int().min(1).max(365).optional(),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .strict()
+  .refine((v) => v.kind === 'ban' || v.days !== undefined, { message: 'days', path: ['days'] });
+export type AdminSuspendInput = z.infer<typeof adminSuspendSchema>;
+
+export const adminReportDecisionSchema = z
+  .object({ status: z.enum(['reviewing', 'actioned', 'dismissed']) })
+  .strict();
+export type AdminReportDecisionInput = z.infer<typeof adminReportDecisionSchema>;
+
+export const adminFlagUpdateSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    allowedCountries: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(250)
+      .optional(),
+  })
+  .strict()
+  .refine((v) => v.enabled !== undefined || v.allowedCountries !== undefined, {
+    message: 'empty',
+  });
+export type AdminFlagUpdateInput = z.infer<typeof adminFlagUpdateSchema>;
+
+export const adminCreateSchema = z
+  .object({
+    email: z.string().trim().email().max(254),
+    displayName: z.string().trim().min(2).max(60),
+    role: z.enum([
+      'super_admin',
+      'administrator',
+      'moderator',
+      'support',
+      'finance',
+      'marketing',
+      'analyst',
+    ]),
+  })
+  .strict();
+export type AdminCreateInput = z.infer<typeof adminCreateSchema>;
+
+export const adminPasswordChangeSchema = z
+  .object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(12).max(200) })
+  .strict();
+export type AdminPasswordChangeInput = z.infer<typeof adminPasswordChangeSchema>;
+
+export const adminCoinAdjustSchema = z
+  .object({
+    userId: z.string().uuid(),
+    delta: z
+      .number()
+      .int()
+      .min(-1_000_000)
+      .max(1_000_000)
+      .refine((d) => d !== 0),
+    reason: z.string().trim().min(5).max(500),
+  })
+  .strict();
+export type AdminCoinAdjustInput = z.infer<typeof adminCoinAdjustSchema>;
+
+export const adminContentDecisionSchema = z
+  .object({ approved: z.boolean(), reason: z.string().trim().max(200).optional() })
+  .strict();
+export type AdminContentDecisionInput = z.infer<typeof adminContentDecisionSchema>;
+
+export const adminLiveTerminateSchema = z
+  .object({ reason: z.string().trim().min(3).max(500) })
+  .strict();
+export type AdminLiveTerminateInput = z.infer<typeof adminLiveTerminateSchema>;
+
+export const adminAnnouncementSchema = z
+  .object({
+    kind: z.enum(['feature', 'campaign']),
+    title: z.string().trim().min(1).max(80),
+    body: z.string().trim().min(1).max(400),
+    actionPath: z
+      .string()
+      .regex(/^\/[a-z0-9/_-]{1,80}$/)
+      .optional(),
+    actionLabel: z.string().trim().min(1).max(30).optional(),
+    audience: z.enum(['all', 'free', 'paid', 'new']).default('all'),
+    locale: z
+      .string()
+      .regex(/^[a-z]{2}$/)
+      .optional(),
+    countries: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(250)
+      .default([]),
+    priority: z.number().int().min(-100).max(100).default(0),
+    days: z.number().int().min(1).max(365).optional(),
+  })
+  .strict()
+  .refine((v) => (v.actionPath === undefined) === (v.actionLabel === undefined), {
+    message: 'actionPath and actionLabel go together',
+    path: ['actionLabel'],
+  });
+export type AdminAnnouncementInput = z.infer<typeof adminAnnouncementSchema>;
