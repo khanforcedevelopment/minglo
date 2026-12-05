@@ -11,7 +11,7 @@ Branch `phase-15-i18n` (pushed, no PR yet).
 
 ### Next (resume here)
 
-1. Locale-specific formatting: check every date, time, number and currency display uses the app language (`Intl` with the i18n locale), including Arabic-Indic digits choice for `ar` and `ur`.
+1. Locale formatting: chat message times, the boost end time and older post dates now use the app language (others already did). Still to decide: Arabic-Indic digits for `ar` and `ur`, and compact live viewer counts (`1.2K`) per language.
 2. RTL review of gesture-driven screens (swipe deck stamps, live hearts, audio progress bar) and a native-speaker review list for `ar`, `ur`, `es`, `fr`, `pt` in OWNER_TODO.
 3. Locale content: store listing text per language, legal pages note, docs, full checks, PR, merge. Then Phase 16.
 

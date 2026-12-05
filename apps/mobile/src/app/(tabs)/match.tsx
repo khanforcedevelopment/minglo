@@ -127,7 +127,7 @@ export default function MatchScreen() {
 
 /** Real candidates from the recommendation engine. */
 function LiveMatch() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, spacing } = useTheme();
   const qc = useQueryClient();
   const deck = useRef<SwipeDeckHandle>(null);
@@ -271,7 +271,7 @@ function LiveMatch() {
       {q?.activeBoostEndsAt ? (
         <Text variant="caption" tone="accent" style={{ marginBottom: spacing.sm }}>
           {t('match.boostActiveUntil', {
-            time: new Date(q.activeBoostEndsAt).toLocaleTimeString([], {
+            time: new Date(q.activeBoostEndsAt).toLocaleTimeString(i18n.language, {
               hour: '2-digit',
               minute: '2-digit',
             }),

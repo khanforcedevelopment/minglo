@@ -58,10 +58,10 @@ export function MessageBubble({
   onLongPress?: () => void;
   onRetry?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, gradients, radii, spacing } = useTheme();
   const mine = message.mine;
-  const time = new Date(message.createdAt).toLocaleTimeString([], {
+  const time = new Date(message.createdAt).toLocaleTimeString(i18n.language, {
     hour: '2-digit',
     minute: '2-digit',
   });
