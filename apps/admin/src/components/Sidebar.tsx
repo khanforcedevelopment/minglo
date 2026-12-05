@@ -11,6 +11,7 @@ const NAV = [
   { href: '/moderation', label: 'Moderation', icon: '⚑', permission: 'reports:review' },
   { href: '/finance', label: 'Finance', icon: '◈', permission: 'finance:read' },
   { href: '/marketing', label: 'Marketing', icon: '✦', permission: 'marketing:manage' },
+  { href: '/experiments', label: 'Experiments', icon: '⚗', permission: 'experiments:manage' },
   { href: '/configuration', label: 'Configuration', icon: '⚙', permission: 'config:read' },
   { href: '/infrastructure', label: 'Infrastructure', icon: '▤', permission: 'infra:read' },
   { href: '/audit', label: 'Audit log', icon: '☰', permission: 'audit:read' },
