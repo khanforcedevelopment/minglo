@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Query,
@@ -12,9 +13,11 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type AdminFlagUpdateInput,
   type AdminReportDecisionInput,
   type AdminSuspendInput,
   type AdminUserSearchInput,
+  adminFlagUpdateSchema,
   adminReportDecisionSchema,
   adminSuspendSchema,
   adminUserSearchSchema,
@@ -106,6 +109,26 @@ export class AdminController {
     @Req() req: FastifyRequest,
   ) {
     await this.admin.decideReport(a.adminId, id, body.status, req.ip);
+  }
+
+  @Get('config')
+  @RequirePermission('config:read')
+  @ApiOperation({ summary: 'Feature flags and app settings' })
+  config() {
+    return this.admin.config();
+  }
+
+  @Patch('config/flags/:key')
+  @HttpCode(204)
+  @RequirePermission('config:write')
+  @ApiOperation({ summary: 'Turn a feature flag on or off, or set its countries (logged)' })
+  async updateFlag(
+    @CurrentAdmin() a: AdminContext,
+    @Param('key') key: string,
+    @Body(new ZodBody(adminFlagUpdateSchema)) body: AdminFlagUpdateInput,
+    @Req() req: FastifyRequest,
+  ) {
+    await this.admin.updateFlag(a.adminId, key, body, req.ip);
   }
 
   @Get('audit')

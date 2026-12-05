@@ -1,9 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Pool } from '@minglo/database';
-import type { AdminSuspendInput, AdminUserSearchInput } from '@minglo/validation';
+import type { Redis } from 'ioredis';
+import type {
+  AdminFlagUpdateInput,
+  AdminSuspendInput,
+  AdminUserSearchInput,
+} from '@minglo/validation';
+import { APP_CONFIG_CACHE_KEY } from '../app-config/app-config.service';
 import { AccountService } from '../auth/account.service';
 import { AppError } from '../common/app-error';
-import { PG_POOL } from '../infra/tokens';
+import { PG_POOL, REDIS } from '../infra/tokens';
 import { AdminAuthService } from './admin-auth.service';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,6 +20,7 @@ const notFound = () => new AppError(404, 'NOT_FOUND', 'Not found.');
 export class AdminService {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
+    @Inject(REDIS) private readonly redis: Redis,
     private readonly accounts: AccountService,
     private readonly auth: AdminAuthService,
   ) {}
@@ -157,6 +164,47 @@ export class AdminService {
     );
     const items = rows.slice(0, 50);
     return { items, nextCursor: rows.length > 50 ? items[items.length - 1]?.id : null };
+  }
+
+  /** Feature flags and settings. Secrets never live in `app_settings`, so all of it can be shown. */
+  async config() {
+    const [flags, settings] = await Promise.all([
+      this.pool.query(
+        `SELECT key, enabled, description, allowed_countries AS "allowedCountries", updated_at AS "updatedAt"
+           FROM feature_flags ORDER BY key`,
+      ),
+      this.pool.query(
+        `SELECT key, value, description, is_public AS "isPublic", updated_at AS "updatedAt"
+           FROM app_settings ORDER BY key`,
+      ),
+    ]);
+    return { flags: flags.rows, settings: settings.rows };
+  }
+
+  async updateFlag(adminId: string, key: string, input: AdminFlagUpdateInput, ip: string) {
+    const { rows } = await this.pool.query<{ enabled: boolean; allowed_countries: string[] }>(
+      `SELECT enabled, allowed_countries FROM feature_flags WHERE key = $1`,
+      [key],
+    );
+    const before = rows[0];
+    if (!before) throw notFound();
+    await this.pool.query(
+      `UPDATE feature_flags SET enabled = coalesce($2, enabled),
+              allowed_countries = coalesce($3, allowed_countries), updated_by = $4
+        WHERE key = $1`,
+      [key, input.enabled ?? null, input.allowedCountries ?? null, adminId],
+    );
+    await this.redis.del(APP_CONFIG_CACHE_KEY).catch(() => undefined);
+    await this.auth.audit(
+      adminId,
+      'config.flag.updated',
+      ip,
+      { type: 'feature_flag', id: key },
+      {
+        before: { enabled: before.enabled, allowedCountries: before.allowed_countries },
+        after: input,
+      },
+    );
   }
 
   private async exists(userId: string) {

@@ -1154,3 +1154,17 @@ export const adminReportDecisionSchema = z
   .object({ status: z.enum(['reviewing', 'actioned', 'dismissed']) })
   .strict();
 export type AdminReportDecisionInput = z.infer<typeof adminReportDecisionSchema>;
+
+export const adminFlagUpdateSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    allowedCountries: z
+      .array(z.string().regex(/^[A-Z]{2}$/))
+      .max(250)
+      .optional(),
+  })
+  .strict()
+  .refine((v) => v.enabled !== undefined || v.allowedCountries !== undefined, {
+    message: 'empty',
+  });
+export type AdminFlagUpdateInput = z.infer<typeof adminFlagUpdateSchema>;

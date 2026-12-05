@@ -15,7 +15,7 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
   });
 
   const call = async (
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH',
     url: string,
     opts: { token?: string; body?: unknown } = {},
   ) => {
@@ -227,5 +227,37 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
         'report.dismissed',
       ]),
     );
+  });
+  it('reads config and changes flags only with config:write, clearing the public cache', async () => {
+    await createAdmin('marketing', 'promo@minglo.invalid');
+    const promo = (await signIn('promo@minglo.invalid')).token;
+    const cfg = await call('GET', '/v1/admin/config', { token: promo });
+    expect(cfg.status).toBe(200);
+    expect(cfg.body.flags.find((f: Json) => f.key === 'growth.referrals')).toBeTruthy();
+    const denied = await call('PATCH', '/v1/admin/config/flags/growth.referrals', {
+      token: promo,
+      body: { enabled: true },
+    });
+    expect(denied.status).toBe(403);
+
+    await createAdmin('administrator', 'flags@minglo.invalid');
+    const ops = (await signIn('flags@minglo.invalid')).token;
+    await h.call('GET', '/v1/app-config'); // warm the public cache
+    const on = await call('PATCH', '/v1/admin/config/flags/growth.referrals', {
+      token: ops,
+      body: { enabled: true, allowedCountries: ['PK', 'AE'] },
+    });
+    expect(on.status).toBe(204);
+    const pub = await h.call('GET', '/v1/app-config');
+    expect(pub.body.features['growth.referrals']).toBe(true);
+    expect(
+      (
+        await call('PATCH', '/v1/admin/config/flags/no.such', {
+          token: ops,
+          body: { enabled: true },
+        })
+      ).status,
+    ).toBe(404);
+    await h.setFlag('growth.referrals', false);
   });
 });
