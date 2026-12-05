@@ -140,6 +140,11 @@ export const apiEnvSchema = z.object({
     .optional()
     .or(z.literal('').transform(() => undefined)),
   REVENUECAT_API_URL: z.string().url().default('https://api.revenuecat.com'),
+  /** Google's public keys for AdMob rewarded-ad server-side verification. */
+  ADMOB_SSV_KEYS_URL: z
+    .string()
+    .url()
+    .default('https://gstatic.com/admob/reward/verifier-keys.json'),
   ...authEnv,
   ...storageEnv,
 });

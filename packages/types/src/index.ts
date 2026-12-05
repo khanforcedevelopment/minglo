@@ -945,3 +945,66 @@ export interface LiveGiftEvent {
   senderName: string;
   recipientId: string;
 }
+
+/* ------------------------------ growth and ads ----------------------------- */
+
+export interface ReferralSummary {
+  /** Referrals are switched on (flag `growth.referrals`). */
+  available: boolean;
+  code: string | null;
+  link: string | null;
+  invited: number;
+  pending: number;
+  rewarded: number;
+  pointsEarned: number;
+  rewards: { referrerPoints: number; referredPoints: number };
+  /** Whether this account can still enter someone's code. */
+  canClaim: boolean;
+}
+
+export interface WelcomeRewardResult {
+  points: number;
+  alreadyClaimed: boolean;
+}
+
+export interface Announcement {
+  id: string;
+  kind: 'feature' | 'campaign';
+  title: string;
+  body: string;
+  actionPath: string | null;
+  actionLabel: string | null;
+  startsAt: string;
+  endsAt: string | null;
+}
+
+export interface NotificationPreferences {
+  messages: boolean;
+  matches: boolean;
+  calls: boolean;
+  gifts: boolean;
+  social: boolean;
+  live: boolean;
+  rewards: boolean;
+  marketing: boolean;
+}
+
+export type NotificationCategory = keyof NotificationPreferences;
+
+export interface AdsConfig {
+  /** Ads may be shown at all (flag on and this member's plan is not ad-free). */
+  enabled: boolean;
+  adFree: boolean;
+  nativeEvery: number;
+  interstitial: {
+    available: boolean;
+    minSeconds: number;
+    perSession: number;
+    afterActions: number;
+  };
+  rewarded: {
+    available: boolean;
+    remainingToday: number;
+    reward: { kind: 'super_like' | 'none'; amount: number };
+  };
+}

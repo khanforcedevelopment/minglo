@@ -1037,3 +1037,85 @@ export type SendGiftInput = z.infer<typeof sendGiftSchema>;
 export type CoinSpendInput = z.infer<typeof coinSpendSchema>;
 export type CoinHistoryQuery = z.infer<typeof coinHistoryQuerySchema>;
 export type GiftHistoryQuery = z.infer<typeof giftHistoryQuerySchema>;
+
+/* ------------------------------ growth and ads ----------------------------- */
+
+export const referralCodeSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.toUpperCase())
+  .pipe(z.string().regex(/^[A-Z2-9]{6,12}$/, 'That code is not valid'));
+
+export const claimReferralSchema = z
+  .object({ code: referralCodeSchema, source: z.enum(['link', 'qr', 'code']).default('code') })
+  .strict();
+
+export const notificationPreferencesSchema = z
+  .object({
+    messages: z.boolean(),
+    matches: z.boolean(),
+    calls: z.boolean(),
+    gifts: z.boolean(),
+    social: z.boolean(),
+    live: z.boolean(),
+    rewards: z.boolean(),
+    marketing: z.boolean(),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' });
+
+/** Onboarding funnel events the API accepts; anything else is refused. */
+export const ANALYTICS_EVENTS = [
+  'app.opened',
+  'onboarding.started',
+  'onboarding.step_viewed',
+  'onboarding.step_completed',
+  'onboarding.completed',
+  'signup.method_selected',
+  'signup.completed',
+  'profile.photo_added',
+  'permission.location',
+  'permission.notifications',
+  'invite.opened',
+  'referral.claimed',
+] as const;
+
+const analyticsValue = z.union([
+  z.string().regex(/^[a-z0-9_.-]{1,40}$/),
+  z.number().finite(),
+  z.boolean(),
+]);
+
+export const analyticsBatchSchema = z
+  .object({
+    anonymousId: z.string().uuid(),
+    platform: z.enum(['android', 'ios', 'web']).optional(),
+    appVersion: z
+      .string()
+      .regex(/^[0-9A-Za-z.+-]{1,20}$/)
+      .optional(),
+    events: z
+      .array(
+        z
+          .object({
+            name: z.enum(ANALYTICS_EVENTS),
+            occurredAt: z.string().datetime(),
+            properties: z
+              .record(z.string().regex(/^[a-z][a-zA-Z0-9_]{0,30}$/), analyticsValue)
+              .refine((p) => Object.keys(p).length <= 8, { message: 'Too many properties' })
+              .default({}),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(20),
+  })
+  .strict();
+
+export const adsConsentSchema = z.object({ personalized: z.boolean() }).strict();
+
+export type ClaimReferralInput = z.infer<typeof claimReferralSchema>;
+export type NotificationPreferencesInput = z.infer<typeof notificationPreferencesSchema>;
+export type AnalyticsBatchInput = z.infer<typeof analyticsBatchSchema>;
+export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];

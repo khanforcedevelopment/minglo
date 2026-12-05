@@ -9,6 +9,7 @@ import { CallsModule } from './calls/calls.module';
 import { LiveModule } from './live/live.module';
 import { BillingModule } from './billing/billing.module';
 import { CoinsModule } from './coins/coins.module';
+import { GrowthModule } from './growth/growth.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { SocialModule } from './social/social.module';
 import { ProfilesModule } from './profiles/profiles.module';
@@ -33,6 +34,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     LiveModule,
     BillingModule,
     CoinsModule,
+    GrowthModule,
   ],
 })
 export class AppModule {}
