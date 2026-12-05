@@ -13,6 +13,7 @@ const NAV = [
   { href: '/configuration', label: 'Configuration', icon: '⚙', permission: 'config:read' },
   { href: '/infrastructure', label: 'Infrastructure', icon: '▤', permission: 'infra:read' },
   { href: '/audit', label: 'Audit log', icon: '☰', permission: 'audit:read' },
+  { href: '/admins', label: 'Admins', icon: '♜', permission: 'admins:manage' },
 ];
 
 /** Shows only the sections the admin's role allows; the API enforces the same rules. */
@@ -55,9 +56,14 @@ export function Sidebar({ role, permissions }: { role: string; permissions: stri
         <p>
           Signed in as <span className="font-semibold text-ink-50">{role.replace('_', ' ')}</span>
         </p>
-        <button type="submit" className="mt-2 text-ink-50 underline">
-          Sign out
-        </button>
+        <div className="mt-2 flex gap-3">
+          <Link href="/account" className="text-ink-50 underline">
+            Password
+          </Link>
+          <button type="submit" className="text-ink-50 underline">
+            Sign out
+          </button>
+        </div>
       </form>
     </aside>
   );

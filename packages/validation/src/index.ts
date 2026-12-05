@@ -1168,3 +1168,25 @@ export const adminFlagUpdateSchema = z
     message: 'empty',
   });
 export type AdminFlagUpdateInput = z.infer<typeof adminFlagUpdateSchema>;
+
+export const adminCreateSchema = z
+  .object({
+    email: z.string().trim().email().max(254),
+    displayName: z.string().trim().min(2).max(60),
+    role: z.enum([
+      'super_admin',
+      'administrator',
+      'moderator',
+      'support',
+      'finance',
+      'marketing',
+      'analyst',
+    ]),
+  })
+  .strict();
+export type AdminCreateInput = z.infer<typeof adminCreateSchema>;
+
+export const adminPasswordChangeSchema = z
+  .object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(12).max(200) })
+  .strict();
+export type AdminPasswordChangeInput = z.infer<typeof adminPasswordChangeSchema>;

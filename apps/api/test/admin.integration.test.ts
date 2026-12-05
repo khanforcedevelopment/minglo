@@ -260,4 +260,58 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
     ).toBe(404);
     await h.setFlag('growth.referrals', false);
   });
+  it('lets a super admin create, disable and reset admins; admins change their own password', async () => {
+    await createAdmin('super_admin', 'boss@minglo.invalid');
+    const boss = (await signIn('boss@minglo.invalid')).token;
+    const created = await call('POST', '/v1/admin/admins', {
+      token: boss,
+      body: { email: 'new@minglo.invalid', displayName: 'New (Dev)', role: 'support' },
+    });
+    expect(created.status).toBe(201);
+    const pw = created.body.oneTimePassword as string;
+    const dup = await call('POST', '/v1/admin/admins', {
+      token: boss,
+      body: { email: 'new@minglo.invalid', displayName: 'New (Dev)', role: 'support' },
+    });
+    expect(dup.body.error.code).toBe('ADMIN_EXISTS');
+
+    // The new admin signs in with the one-time password, enrols TOTP and changes the password.
+    const login = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'new@minglo.invalid', password: pw },
+    });
+    expect(login.body.stage).toBe('enroll_mfa');
+    const setup = await call('POST', '/v1/admin/auth/mfa/setup', { token: login.body.token });
+    const active = await call('POST', '/v1/admin/auth/mfa/verify', {
+      token: login.body.token,
+      body: { code: totpCode(setup.body.secret, totpStep()) },
+    });
+    const support = active.body.token as string;
+    expect((await call('GET', '/v1/admin/admins', { token: support })).status).toBe(403);
+    const change = await call('POST', '/v1/admin/auth/password', {
+      token: support,
+      body: { currentPassword: pw, newPassword: 'A-much-longer-pass-99' },
+    });
+    expect(change.status).toBe(204);
+
+    // Reset MFA ends their sessions; disable blocks sign-in.
+    const id = created.body.id as string;
+    expect((await call('POST', `/v1/admin/admins/${id}/reset-mfa`, { token: boss })).status).toBe(
+      204,
+    );
+    expect((await call('GET', '/v1/admin/auth/me', { token: support })).status).toBe(401);
+    expect((await call('POST', `/v1/admin/admins/${id}/disable`, { token: boss })).status).toBe(
+      204,
+    );
+    const blocked = await call('POST', '/v1/admin/auth/login', {
+      body: { email: 'new@minglo.invalid', password: 'A-much-longer-pass-99' },
+    });
+    expect(blocked.status).toBe(401);
+    const list = await call('GET', '/v1/admin/admins', { token: boss });
+    expect(list.body.items.find((x: Json) => x.id === id).status).toBe('disabled');
+
+    // Nobody can disable themselves (which also protects the last Super Admin).
+    const meRes = await call('GET', '/v1/admin/auth/me', { token: boss });
+    const self = await call('POST', `/v1/admin/admins/${meRes.body.id}/disable`, { token: boss });
+    expect(self.body.error.code).toBe('ADMIN_SELF');
+  });
 });
