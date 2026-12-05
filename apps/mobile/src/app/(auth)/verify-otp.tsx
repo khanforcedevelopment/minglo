@@ -7,6 +7,7 @@ import { AuthHeader } from '@/components/AuthHeader';
 import { FormMessage } from '@/components/FormMessage';
 import { Button, OtpInput, PreviewBanner, Screen, Text } from '@/components/ui';
 import { api } from '@/lib/api';
+import { analytics } from '@/lib/growth';
 import { describeError, handleAuthResult } from '@/lib/auth';
 import { getDeviceInfo } from '@/lib/device';
 import { useAuthFlow } from '@/stores/authFlow';
@@ -80,6 +81,12 @@ export default function VerifyOtp() {
         code,
         device: await getDeviceInfo(),
       });
+      if (challenge.purpose === 'register') {
+        analytics.track('signup.completed', {
+          method: challenge.channel === 'email' ? 'email' : 'phone',
+        });
+        void analytics.flush();
+      }
       await handleAuthResult(result);
     } catch (err) {
       setError(describeError(err, t).message);

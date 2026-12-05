@@ -9,6 +9,7 @@ import { Alert, StyleSheet, Switch, View } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Chip, ListGroup, ListItem, PreviewBanner, Screen, Text } from '@/components/ui';
 import { applyLocale } from '@/i18n';
+import { openAdPrivacyOptions, useAdsConfig } from '@/lib/ads';
 import { api, useApiHealth } from '@/lib/api';
 import { env } from '@/lib/env';
 import { type ThemePreference, usePreferences } from '@/stores/preferences';
@@ -20,6 +21,7 @@ export default function Settings() {
   const { t, i18n } = useTranslation();
   const { colors, spacing } = useTheme();
   const prefs = usePreferences();
+  const adsOn = useAdsConfig().data?.enabled === true;
   const health = useApiHealth();
   const [needsRestart, setNeedsRestart] = useState(false);
 
@@ -65,6 +67,26 @@ export default function Settings() {
             />
           }
         />
+      </ListGroup>
+
+      <ListGroup title={t('pushPrefs.group')}>
+        <ListItem
+          icon="notifications-outline"
+          title={t('pushPrefs.title')}
+          onPress={() => router.push('/notification-settings')}
+        />
+        <ListItem
+          icon="person-add-outline"
+          title={t('invite.title')}
+          onPress={() => router.push('/invite')}
+        />
+        {adsOn ? (
+          <ListItem
+            icon="shield-checkmark-outline"
+            title={t('ads.privacyChoices')}
+            onPress={() => void openAdPrivacyOptions().catch(() => undefined)}
+          />
+        ) : null}
       </ListGroup>
 
       <ListGroup title={t('settings.language')}>
