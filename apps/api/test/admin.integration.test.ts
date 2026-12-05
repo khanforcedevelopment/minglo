@@ -314,4 +314,34 @@ describe('admin dashboard auth: password, mandatory TOTP, sessions, RBAC, lockou
     const self = await call('POST', `/v1/admin/admins/${meRes.body.id}/disable`, { token: boss });
     expect(self.body.error.code).toBe('ADMIN_SELF');
   });
+  it('shows finance and makes audited coin adjustments that never go below zero', async () => {
+    await createAdmin('finance', 'cash@minglo.invalid');
+    const fin = (await signIn('cash@minglo.invalid')).token;
+    const member = await h.register();
+    const overview = await call('GET', '/v1/admin/finance', { token: fin });
+    expect(overview.status).toBe(200);
+    expect(overview.body.totals).toHaveProperty('purchases30d');
+
+    const add = await call('POST', '/v1/admin/finance/adjust', {
+      token: fin,
+      body: { userId: member.userId, delta: 500, reason: 'Goodwill for a failed purchase' },
+    });
+    expect(add.status).toBe(200);
+    expect(add.body.balance).toBe(500);
+    const tooMuch = await call('POST', '/v1/admin/finance/adjust', {
+      token: fin,
+      body: { userId: member.userId, delta: -600, reason: 'Take back too much' },
+    });
+    expect(tooMuch.body.error.code).toBe('INSUFFICIENT_COINS');
+    const wallet = await h.call('GET', '/v1/coins/wallet', { token: member.token });
+    expect(wallet.body.balance).toBe(500);
+
+    const after = await call('GET', '/v1/admin/finance', { token: fin });
+    expect(after.body.adjustments[0].adminEmail).toBe('cash@minglo.invalid');
+
+    // Support staff cannot see finance.
+    await createAdmin('support', 'desk@minglo.invalid');
+    const desk = (await signIn('desk@minglo.invalid')).token;
+    expect((await call('GET', '/v1/admin/finance', { token: desk })).status).toBe(403);
+  });
 });

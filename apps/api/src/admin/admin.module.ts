@@ -5,14 +5,23 @@ import { AdminAuthController } from './admin-auth.controller';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { AdminFinanceController } from './admin-finance.controller';
+import { AdminFinanceService } from './admin-finance.service';
 import { AdminStaffController } from './admin-staff.controller';
 import { AdminStaffService } from './admin-staff.service';
 import { AdminGuard } from './admin.guard';
 
 @Module({
   imports: [AuthModule],
-  controllers: [AdminAuthController, AdminController, AdminStaffController],
-  providers: [AdminAuthService, AdminGuard, AdminService, AdminStaffService, PasswordService],
+  controllers: [AdminAuthController, AdminController, AdminStaffController, AdminFinanceController],
+  providers: [
+    AdminAuthService,
+    AdminGuard,
+    AdminService,
+    AdminStaffService,
+    AdminFinanceService,
+    PasswordService,
+  ],
   exports: [AdminAuthService, AdminGuard],
 })
 export class AdminModule {}

@@ -1190,3 +1190,17 @@ export const adminPasswordChangeSchema = z
   .object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(12).max(200) })
   .strict();
 export type AdminPasswordChangeInput = z.infer<typeof adminPasswordChangeSchema>;
+
+export const adminCoinAdjustSchema = z
+  .object({
+    userId: z.string().uuid(),
+    delta: z
+      .number()
+      .int()
+      .min(-1_000_000)
+      .max(1_000_000)
+      .refine((d) => d !== 0),
+    reason: z.string().trim().min(5).max(500),
+  })
+  .strict();
+export type AdminCoinAdjustInput = z.infer<typeof adminCoinAdjustSchema>;
