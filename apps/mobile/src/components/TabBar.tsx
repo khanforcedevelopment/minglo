@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: -4,
-    right: 2,
+    end: 2,
     minWidth: 18,
     height: 18,
     borderRadius: 9,

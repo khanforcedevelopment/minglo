@@ -18,6 +18,7 @@ import { QUOTA_KEY } from '@/lib/match';
 import { MEMBERSHIP_KEY, useMembership } from '@/lib/membership';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
+import { formatDate } from '@/lib/format';
 
 const TIERS: PaidTier[] = ['plus', 'gold', 'vip'];
 
@@ -51,8 +52,7 @@ export default function Subscription() {
   const options = matchPackages(store.data ?? [], products.data ?? []);
   const option = optionFor(options, selected, period);
 
-  const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(i18n.language, { dateStyle: 'medium' });
+  const date = (iso: string) => formatDate(iso, i18n.language);
 
   const applied = (next: typeof m) => {
     if (!next) return;

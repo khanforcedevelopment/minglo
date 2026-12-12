@@ -1,5 +1,19 @@
 # Progress
 
+## Phase 15 — Internationalisation polish · status: complete (2026-12-12, standing owner approval)
+
+### Done
+
+- Translation audit: all 6 locales share the same keys and placeholders (existing parity test). Hard-coded English found and moved to i18n: swipe deck hint, verified badge label, LIVE badge.
+- RTL: start/end offsets everywhere (test refuses left/right margins and padding); swipe stamps pinned to the physical side because swipes stay physical (right = like) in every language. Live hearts and the audio progress bar mirror with the layout, which is intended.
+- Locale formatting: one `src/lib/format.ts` for times, dates, numbers and compact counts in the app language. Decision: Western digits (0-9) in every language, including Arabic and Urdu; owner can change this after the native-speaker review.
+- Locale content: store listing text in 6 languages (`apps/mobile/store/listing/*.json`, checked against store limits), localized iOS app name and permission prompts (`apps/mobile/languages/*.json` via `expo.locales`), OTP email and SMS in 6 languages (worker).
+- Tests: 3 format tests, 7 store listing tests (mobile), 3 OTP message tests (worker).
+
+### Next (resume here)
+
+Phase 16 (performance and scale).
+
 ## Phase 14 — Analytics and experimentation · status: complete (2026-12-05, standing owner approval)
 
 ### Done
@@ -11,7 +25,7 @@
 
 ### Next (resume here)
 
-Phase 15 (internationalisation polish: translation QA, RTL audit, locale content). Owner asked to stop at 9:50 PM Dubai on 2026-12-05; continue from here when they say so.
+Phase 15 (internationalisation polish), in progress.
 
 ## Phase 13 — Admin dashboard · status: complete (2026-12-05, standing owner approval)
 

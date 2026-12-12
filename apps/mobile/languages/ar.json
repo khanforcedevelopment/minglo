@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Minglo",
+  "NSPhotoLibraryUsageDescription": "يحتاج Minglo إلى الوصول إلى صورك لتتمكن من إضافتها إلى ملفك الشخصي.",
+  "NSCameraUsageDescription": "يستخدم Minglo الكاميرا لصور الملف الشخصي والتحقق بالصورة الذاتية ومكالمات الفيديو التي تختار إجراءها أو الرد عليها.",
+  "NSLocationWhenInUseUsageDescription": "يستخدم Minglo موقعك التقريبي لعرض الأشخاص القريبين منك. لا يُعرض موقعك الدقيق لأي أحد.",
+  "NSMicrophoneUsageDescription": "يستخدم Minglo الميكروفون أثناء تسجيل رسالة صوتية أو أثناء المكالمة. لا يتم تسجيل المكالمات أبدًا.",
+  "NSUserTrackingUsageDescription": "يستخدم Minglo هذا لعرض إعلانات أكثر صلة بك. يمكنك الرفض ومواصلة استخدام Minglo."
+}

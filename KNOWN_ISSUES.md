@@ -1,6 +1,6 @@
 # Known Issues & Incomplete Items
 
-_Last updated: 2026-12-05 (end of Phase 11)._
+_Last updated: 2026-12-12 (Phase 15)._
 
 ## Not implemented (by design, later phases)
 
@@ -19,7 +19,7 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - **No CAPTCHA widget in the app.** Server-side Turnstile/hCaptcha verification is ready, but `CAPTCHA_PROVIDER=none` by default, so high-risk sign-ups are refused instead of challenged.
 - **Suspension/ban has no admin screen or endpoint yet** (service methods only, tested). Admin authentication is Phase 13.
 - **Suspicious sign-in and deletion notifications** are recorded as outbox events only; push/email notifications arrive in Phase 6.
-- **OTP message templates are English only.**
+- **OTP messages** are in all 6 languages (Phase 15); the non-English copy has no native-speaker review yet.
 - **Redis revocation check fails open**: if Redis is down, a revoked access token keeps working until it expires (max 15 minutes). Logged as a warning.
 - **Country-based risk** needs a trusted edge header (`TRUSTED_COUNTRY_HEADER`, e.g. Cloudflare `cf-ipcountry`); without it only new-device + failed-attempts triggers step-up.
 - **No device attestation** (Play Integrity / App Attest) yet; device limits rely on the app-generated installation id, which a determined abuser can reset by reinstalling.
@@ -165,3 +165,11 @@ _Last updated: 2026-12-05 (end of Phase 11)._
 - Legal pages (privacy, terms, community guidelines, child safety) are **drafts** and need legal review before any release.
 - Landing download buttons show "Coming soon" until `NEXT_PUBLIC_*` download URLs are set; QR code appears only when an APK URL exists.
 - Translations for ar/ur/es/fr/pt were written without professional review.
+
+## Phase 15 (internationalisation) gaps
+
+- No native-speaker review of ar, ur, es, fr, pt yet (app strings, store listings, OTP messages, iOS permission prompts).
+- Digits are Western (0-9) in every language by decision; Arabic-Indic digits are not offered.
+- Android permission dialogs are system text; the app name on Android is not localized (the brand name is the same in every language).
+- Compact counts use `Intl` compact notation where the engine supports it, otherwise the English short form (1.2K).
+- RTL layouts were checked in code and by test only, not on a device.

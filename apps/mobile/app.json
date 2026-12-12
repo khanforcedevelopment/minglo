@@ -114,6 +114,13 @@
     },
     "experiments": {
       "typedRoutes": true
+    },
+    "locales": {
+      "ar": "./languages/ar.json",
+      "ur": "./languages/ur.json",
+      "es": "./languages/es.json",
+      "fr": "./languages/fr.json",
+      "pt": "./languages/pt.json"
     }
   }
 }

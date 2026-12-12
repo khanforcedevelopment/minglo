@@ -47,13 +47,13 @@
 - **Realtime**: live room membership check, room fan-out, kick drops the removed user, ended stream unsubscribes.
 - **Mobile**: live room events (comments de-duplicated and capped, hearts, stats, guests, end, host decisions), heart batching, count formatting.
 
-## Latest results (2026-12-05, Phase 14, sandbox container, real runs)
+## Latest results (2026-12-12, Phase 15, sandbox container, real runs)
 
 | Suite                                                                       | Result                                                                                                                                                                |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 6 / 27 passed                                                                                                                                    |
-| api / realtime / worker (unit)                                              | 12 / 11 / 12 passed (incl. RevenueCat webhook verification; worker integration tests skipped in unit run)                                                             |
-| mobile (Jest)                                                               | 61 passed (incl. invite codes, analytics queue and ad rules)                                                                                                          |
+| ui / security / database / api-client / observability / config / validation | 8 / 16 / 4 / 7 / 2 / 7 / 27 passed                                                                                                                                    |
+| api / realtime / worker (unit)                                              | 12 / 11 / 15 passed (incl. RevenueCat webhook verification and OTP messages in 6 languages; worker integration tests skipped in unit run)                             |
+| mobile (Jest)                                                               | 72 passed (incl. locale formatting, store listing limits, RTL style guard)                                                                                            |
 | integration: database + Redis                                               | 10 passed                                                                                                                                                             |
 | integration: API (real Postgres + Redis)                                    | 112 passed (13 auth, 7 profiles, 10 match, 7 discover, 7 social, 10 messaging, 7 calls, 8 live, 9 billing, 10 coins, 9 growth, 12 admin, 3 experiments and analytics) |
 | integration: worker                                                         | 13 passed (incl. calls, live, billing, coins and referral jobs)                                                                                                       |

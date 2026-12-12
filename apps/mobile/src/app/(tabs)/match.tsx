@@ -34,6 +34,7 @@ import {
 } from '@/lib/match';
 import { useMyProfile } from '@/lib/profile';
 import { useTheme } from '@/theme/ThemeProvider';
+import { formatTime } from '@/lib/format';
 
 function ActionButton({
   icon,
@@ -127,7 +128,7 @@ export default function MatchScreen() {
 
 /** Real candidates from the recommendation engine. */
 function LiveMatch() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, spacing } = useTheme();
   const qc = useQueryClient();
   const deck = useRef<SwipeDeckHandle>(null);
@@ -271,10 +272,7 @@ function LiveMatch() {
       {q?.activeBoostEndsAt ? (
         <Text variant="caption" tone="accent" style={{ marginBottom: spacing.sm }}>
           {t('match.boostActiveUntil', {
-            time: new Date(q.activeBoostEndsAt).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
+            time: formatTime(q.activeBoostEndsAt, i18n.language),
           })}
         </Text>
       ) : null}

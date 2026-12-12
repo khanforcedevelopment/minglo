@@ -2,6 +2,8 @@ import type { TranslationShape } from './en';
 
 const ur: TranslationShape = {
   common: {
+    verifiedLabel: 'تصدیق شدہ',
+    liveLabel: 'لائیو',
     continue: 'جاری رکھیں',
     next: 'اگلا',
     skip: 'چھوڑیں',
@@ -100,6 +102,7 @@ const ur: TranslationShape = {
     title: 'Minglo Match',
     like: 'پسند',
     nope: 'نہیں',
+    swipeHint: 'پسند کے لیے دائیں، چھوڑنے کے لیے بائیں سوائپ کریں',
     superLike: 'سپر',
     emptyTitle: 'آپ نے سب دیکھ لیے',
     emptyBody: 'بعد میں دوبارہ دیکھیں یا دریافت کی سیٹنگز بڑھائیں۔',

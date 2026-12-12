@@ -10,6 +10,7 @@ import { messagePreview } from '@/lib/messaging';
 import { useTheme } from '@/theme/ThemeProvider';
 import { VideoMessage, VoiceNote } from './MediaPlayers';
 import { Sticker, isStickerId } from './Sticker';
+import { formatTime } from '@/lib/format';
 
 export type Tick = 'sending' | 'failed' | 'sent' | 'delivered' | 'read' | null;
 
@@ -58,13 +59,10 @@ export function MessageBubble({
   onLongPress?: () => void;
   onRetry?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, gradients, radii, spacing } = useTheme();
   const mine = message.mine;
-  const time = new Date(message.createdAt).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const time = formatTime(message.createdAt, i18n.language);
 
   const reactions = message.reactions.length > 0 && (
     <View

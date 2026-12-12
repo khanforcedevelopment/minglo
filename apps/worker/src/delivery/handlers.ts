@@ -77,7 +77,7 @@ export async function handleDomainEvent(
         throw new PermanentDeliveryError('malformed otp event');
       // Bound to the challenge id: a payload copied to another job cannot be opened.
       const otp = JSON.parse(open(event.sealed, deps.sealingKey, event.challengeId)) as SealedOtp;
-      const message = otpMessage(otp.purpose, otp.code);
+      const message = otpMessage(otp.purpose, otp.code, otp.locale);
       if (event.channel === 'email') {
         await deps.email.send({ to: otp.to, subject: message.subject, text: message.text });
       } else {

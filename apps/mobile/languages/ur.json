@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Minglo",
+  "NSPhotoLibraryUsageDescription": "Minglo کو آپ کی تصاویر تک رسائی چاہیے تاکہ آپ انہیں اپنی پروفائل میں شامل کر سکیں۔",
+  "NSCameraUsageDescription": "Minglo کیمرہ پروفائل تصاویر، سیلفی تصدیق اور ان ویڈیو کالز کے لیے استعمال کرتا ہے جو آپ خود کرتے یا اٹھاتے ہیں۔",
+  "NSLocationWhenInUseUsageDescription": "Minglo آپ کا اندازاً مقام قریبی لوگوں کو دکھانے کے لیے استعمال کرتا ہے۔ آپ کا درست مقام کبھی کسی کو نہیں دکھایا جاتا۔",
+  "NSMicrophoneUsageDescription": "Minglo مائیکروفون صرف وائس نوٹ ریکارڈ کرتے وقت یا کال کے دوران استعمال کرتا ہے۔ کالز کبھی ریکارڈ نہیں ہوتیں۔",
+  "NSUserTrackingUsageDescription": "Minglo اسے آپ کے لیے زیادہ متعلقہ اشتہارات دکھانے کے لیے استعمال کرتا ہے۔ آپ انکار کر کے بھی Minglo استعمال کر سکتے ہیں۔"
+}

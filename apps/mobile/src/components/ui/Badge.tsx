@@ -7,18 +7,20 @@ import { Text } from './Text';
 
 export function VerifiedBadge({ size = 18 }: { size?: number }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <Ionicons
       name="checkmark-circle"
       size={size}
       color={colors.superLike}
-      accessibilityLabel="Verified"
+      accessibilityLabel={t('common.verifiedLabel')}
     />
   );
 }
 
 export function LiveBadge() {
   const { gradients, radii, spacing } = useTheme();
+  const { t } = useTranslation();
   return (
     <LinearGradient
       colors={gradients.live}
@@ -26,7 +28,7 @@ export function LiveBadge() {
     >
       <View style={styles.dot} />
       <Text variant="overline" tone="onBrand">
-        LIVE
+        {t('common.liveLabel')}
       </Text>
     </LinearGradient>
   );

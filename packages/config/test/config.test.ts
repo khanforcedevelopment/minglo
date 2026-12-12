@@ -53,6 +53,18 @@ describe('parseEnv', () => {
     expect(env.CAPTCHA_PROVIDER).toBe('none');
   });
 
+  it('treats empty values as not set', () => {
+    const env = parseEnv(apiEnvSchema, {
+      DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+      REDIS_URL: 'redis://localhost:6379',
+      S3_ENDPOINT: '',
+      API_PORT: '',
+      ...authVars,
+    });
+    expect(env.S3_ENDPOINT).toBeUndefined();
+    expect(env.API_PORT).toBe(4000);
+  });
+
   it('rejects weak auth secrets', () => {
     expect(() =>
       parseEnv(apiEnvSchema, {

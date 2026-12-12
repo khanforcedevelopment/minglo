@@ -221,5 +221,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   video: { width: 96, height: 120, alignItems: 'center', justifyContent: 'center' },
-  remove: { position: 'absolute', top: 4, right: 4 },
+  remove: { position: 'absolute', top: 4, end: 4 },
 });

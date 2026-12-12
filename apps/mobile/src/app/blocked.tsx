@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Button, EmptyState, ListGroup, ListItem, Screen, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
+import { formatDate } from '@/lib/format';
 
 /** People you blocked; unblocking makes you visible to each other again. */
 export default function Blocked() {
@@ -27,7 +28,7 @@ export default function Blocked() {
               key={b.userId}
               icon="person-circle-outline"
               title={b.displayName}
-              subtitle={new Date(b.blockedAt).toLocaleDateString(i18n.language)}
+              subtitle={formatDate(b.blockedAt, i18n.language)}
               right={
                 <Button
                   label={t('safety.unblock')}

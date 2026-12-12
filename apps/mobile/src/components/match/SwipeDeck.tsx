@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { I18nManager, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -142,7 +142,7 @@ export const SwipeDeck = forwardRef<SwipeDeckHandle, SwipeDeckProps>(function Sw
         <Animated.View
           key={current.id}
           style={[StyleSheet.absoluteFill, topStyle]}
-          accessibilityHint="Swipe right to like, left to pass"
+          accessibilityHint={t('match.swipeHint')}
         >
           <ProfileCard profile={current} onOpen={onOpen ? () => onOpen(current) : undefined} />
           <Animated.View
@@ -196,7 +196,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
-  stampLeft: { left: 24, transform: [{ rotate: '-14deg' }] },
-  stampRight: { right: 24, transform: [{ rotate: '14deg' }] },
+  // Swipes are physical (right = like in every language). React Native swaps
+  // left/right in RTL, so pick the side that lands physically left or right.
+  stampLeft: {
+    ...(I18nManager.isRTL ? { right: 24 } : { left: 24 }),
+    transform: [{ rotate: '-14deg' }],
+  },
+  stampRight: {
+    ...(I18nManager.isRTL ? { left: 24 } : { right: 24 }),
+    transform: [{ rotate: '14deg' }],
+  },
   stampCenter: { alignSelf: 'center', top: undefined, bottom: 200 },
 });

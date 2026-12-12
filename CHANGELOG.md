@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.15.0] — 2026-12-12 — Phase 15: Internationalisation polish
+
+### Added
+
+- `apps/mobile/src/lib/format.ts`: times, dates, numbers and compact counts in the app language, always with Western digits.
+- Store listing text in en, ar, ur, es, fr, pt (`apps/mobile/store/listing`), with a test for store field limits.
+- Localized iOS app name and permission prompts (`apps/mobile/languages`, `expo.locales`).
+- OTP email and SMS text in all 6 languages, picked from the member's locale (English fallback).
+- RTL style test that refuses left/right margins and padding.
+
+### Changed
+
+- Swipe stamps stay on the physical side in RTL; badge labels and the swipe hint are translated.
+- Chat times, boost end time, post dates, wallet, subscription, security and blocked dates use the shared formatter.
+
 ## [0.14.0] — 2026-12-05 — Phase 14: Analytics and experimentation
 
 ### Added
