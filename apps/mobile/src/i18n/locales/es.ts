@@ -2,6 +2,8 @@ import type { TranslationShape } from './en';
 
 const es: TranslationShape = {
   common: {
+    verifiedLabel: 'Verificado',
+    liveLabel: 'EN VIVO',
     continue: 'Continuar',
     next: 'Siguiente',
     skip: 'Omitir',
@@ -100,6 +102,7 @@ const es: TranslationShape = {
     title: 'Minglo Match',
     like: 'ME GUSTA',
     nope: 'NO',
+    swipeHint: 'Desliza a la derecha para dar me gusta y a la izquierda para pasar',
     superLike: 'SÚPER',
     emptyTitle: 'Ya lo has visto todo',
     emptyBody: 'Vuelve más tarde o amplía tus ajustes de descubrimiento.',

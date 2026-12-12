@@ -23,6 +23,7 @@ import { describeError } from '@/lib/auth';
 import { useAuthFlow } from '@/stores/authFlow';
 import { signOutLocally, useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
+import { formatDate as formatLocaleDate } from '@/lib/format';
 
 type Panel = null | 'email' | 'phone' | 'password' | 'mfaSetup' | 'mfaDisable' | 'delete';
 
@@ -160,7 +161,7 @@ export default function Security() {
     }
   };
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(i18n.language);
+  const formatDate = (iso: string) => formatLocaleDate(iso, i18n.language);
   const deviceTitle = (s: SessionInfo) =>
     [s.deviceModel ?? s.platform ?? '—', s.current ? `· ${t('security.thisDevice')}` : '']
       .join(' ')

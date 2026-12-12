@@ -209,7 +209,10 @@ export function parseEnv<S extends z.ZodType>(
   schema: S,
   source: Record<string, string | undefined> = process.env,
 ): z.infer<S> {
-  const result = schema.safeParse(source);
+  // An empty value (`KEY=` copied from .env.example) means "not set", so
+  // optional settings stay unset and defaults apply.
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const result = schema.safeParse(cleaned);
   if (!result.success) {
     throw new EnvValidationError(
       result.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`),

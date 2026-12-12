@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Minglo",
+  "NSPhotoLibraryUsageDescription": "Minglo a besoin d'accéder à vos photos pour que vous puissiez les ajouter à votre profil.",
+  "NSCameraUsageDescription": "Minglo utilise l'appareil photo pour les photos de profil, la vérification par selfie et les appels vidéo que vous choisissez de passer ou de prendre.",
+  "NSLocationWhenInUseUsageDescription": "Minglo utilise votre position approximative pour vous montrer des personnes à proximité. Votre position exacte n'est jamais montrée à personne.",
+  "NSMicrophoneUsageDescription": "Minglo utilise le micro pendant l'enregistrement d'un message vocal ou pendant un appel. Les appels ne sont jamais enregistrés.",
+  "NSUserTrackingUsageDescription": "Minglo l'utilise pour vous montrer des publicités plus pertinentes. Vous pouvez refuser et continuer à utiliser Minglo."
+}

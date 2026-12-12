@@ -15,6 +15,7 @@ import { COINS_KEY, WALLET_KEY, newSpendKey, useGiftCatalog, useWallet } from '@
 import { QUOTA_KEY } from '@/lib/match';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
+import { formatDateTime, formatNumber } from '@/lib/format';
 
 type Tab = 'activity' | 'received' | 'sent';
 type Busy = string | null;
@@ -144,8 +145,7 @@ export default function Wallet() {
       return t('coins.superLikeAdded');
     });
 
-  const date = (iso: string) =>
-    new Date(iso).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+  const date = (iso: string) => formatDateTime(iso, i18n.language);
 
   const ledgerRow = (e: CoinLedgerEntry) => (
     <View key={e.id} style={[styles.row, { paddingVertical: spacing.sm, gap: spacing.md }]}>
@@ -206,7 +206,7 @@ export default function Wallet() {
             style={{ marginStart: spacing.md }}
             accessibilityLabel={t('coins.balanceLabel', { count: w?.balance ?? 0 })}
           >
-            {w ? w.balance.toLocaleString(i18n.language) : '—'}
+            {w ? formatNumber(w.balance, i18n.language) : '—'}
           </Text>
         </View>
         {w && w.superLikeCredits > 0 ? (

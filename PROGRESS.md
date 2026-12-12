@@ -1,19 +1,18 @@
 # Progress
 
-## Phase 15 — Internationalisation polish · status: in progress (paused 2026-12-05 at 9:50 PM Dubai, owner's stop time)
+## Phase 15 — Internationalisation polish · status: complete (2026-12-12, standing owner approval)
 
-Branch `phase-15-i18n` (pushed, no PR yet).
+### Done
 
-### Done so far
-
-- Translation audit: all 6 locales have the same 987 keys and matching placeholders (existing test). Strings identical to English are brand names or common loan words (Minglo Match, Live, Chat, Emoji, Online); nothing obviously untranslated.
-- RTL audit: physical right offsets on the tab badge, call self-view, live guest column and badge, and the compose remove button changed to `end` / `paddingEnd`; new test `__tests__/rtl.test.ts` refuses left/right margins and padding. Back arrows and chevrons already flip with `I18nManager.isRTL`.
+- Translation audit: all 6 locales share the same keys and placeholders (existing parity test). Hard-coded English found and moved to i18n: swipe deck hint, verified badge label, LIVE badge.
+- RTL: start/end offsets everywhere (test refuses left/right margins and padding); swipe stamps pinned to the physical side because swipes stay physical (right = like) in every language. Live hearts and the audio progress bar mirror with the layout, which is intended.
+- Locale formatting: one `src/lib/format.ts` for times, dates, numbers and compact counts in the app language. Decision: Western digits (0-9) in every language, including Arabic and Urdu; owner can change this after the native-speaker review.
+- Locale content: store listing text in 6 languages (`apps/mobile/store/listing/*.json`, checked against store limits), localized iOS app name and permission prompts (`apps/mobile/languages/*.json` via `expo.locales`), OTP email and SMS in 6 languages (worker).
+- Tests: 3 format tests, 7 store listing tests (mobile), 3 OTP message tests (worker).
 
 ### Next (resume here)
 
-1. Locale formatting: chat message times, the boost end time and older post dates now use the app language (others already did). Still to decide: Arabic-Indic digits for `ar` and `ur`, and compact live viewer counts (`1.2K`) per language.
-2. RTL review of gesture-driven screens (swipe deck stamps, live hearts, audio progress bar) and a native-speaker review list for `ar`, `ur`, `es`, `fr`, `pt` in OWNER_TODO.
-3. Locale content: store listing text per language, legal pages note, docs, full checks, PR, merge. Then Phase 16.
+Phase 16 (performance and scale).
 
 ## Phase 14 — Analytics and experimentation · status: complete (2026-12-05, standing owner approval)
 

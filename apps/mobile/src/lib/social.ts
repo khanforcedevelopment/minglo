@@ -3,6 +3,7 @@ import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import i18next, { type TFunction } from 'i18next';
 import { useAppConfig } from './api';
 import { useSession } from '@/stores/session';
+import { formatDate } from './format';
 
 export const SOCIAL_KEY = ['social'] as const;
 
@@ -49,7 +50,7 @@ export function timeAgo(iso: string, t: TFunction, now = Date.now()): string {
   if (seconds < 3600) return t('social.time.minutes', { count: Math.floor(seconds / 60) });
   if (seconds < 86_400) return t('social.time.hours', { count: Math.floor(seconds / 3600) });
   if (seconds < 7 * 86_400) return t('social.time.days', { count: Math.floor(seconds / 86_400) });
-  return new Date(iso).toLocaleDateString(i18next.language || undefined);
+  return formatDate(iso, i18next.language || undefined, 'short');
 }
 
 /** Splits text into plain, #hashtag and @mention pieces for rendering. */

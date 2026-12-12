@@ -1,5 +1,7 @@
 const en = {
   common: {
+    verifiedLabel: 'Verified',
+    liveLabel: 'LIVE',
     continue: 'Continue',
     next: 'Next',
     skip: 'Skip',
@@ -96,6 +98,7 @@ const en = {
     title: 'Minglo Match',
     like: 'LIKE',
     nope: 'NOPE',
+    swipeHint: 'Swipe right to like, left to pass',
     superLike: 'SUPER',
     emptyTitle: "You're all caught up",
     emptyBody: 'Check back later or widen your discovery settings.',

@@ -12,6 +12,7 @@ import { create } from 'zustand';
 import { api } from './api';
 import { useGiftFeed } from './coins';
 import { useFlag } from './social';
+import { formatCompact } from './format';
 
 export const LIVE_KEY = ['live'] as const;
 /** Comments kept on screen; older ones scroll away. */
@@ -192,8 +193,6 @@ export function createHeartBatcher(
 }
 
 /** 950, 1.2K, 3.4M. */
-export function formatCount(n: number): string {
-  if (n < 1000) return String(Math.max(0, Math.floor(n)));
-  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0).replace(/\.0$/, '')}K`;
-  return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+export function formatCount(n: number, language?: string): string {
+  return formatCompact(n, language);
 }

@@ -34,6 +34,7 @@ import {
 } from '@/lib/match';
 import { useMyProfile } from '@/lib/profile';
 import { useTheme } from '@/theme/ThemeProvider';
+import { formatTime } from '@/lib/format';
 
 function ActionButton({
   icon,
@@ -271,10 +272,7 @@ function LiveMatch() {
       {q?.activeBoostEndsAt ? (
         <Text variant="caption" tone="accent" style={{ marginBottom: spacing.sm }}>
           {t('match.boostActiveUntil', {
-            time: new Date(q.activeBoostEndsAt).toLocaleTimeString(i18n.language, {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
+            time: formatTime(q.activeBoostEndsAt, i18n.language),
           })}
         </Text>
       ) : null}
